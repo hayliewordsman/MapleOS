@@ -1,0 +1,15 @@
+/build/
+/out/
+*.iso
+*.qcow2
+*.img
+*.apk
+*.flatpak
+*.user
+.cache/
+.env
+.env.*
+!.env.example
+*.key
+*.keystore
+*.jks
