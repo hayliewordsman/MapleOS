@@ -4,11 +4,21 @@ MapleOS is a Linux operating system project for phones, tablets and desktops on
 x86-64 and ARM64. The first goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-**Status** — Early prototype. The repository contains a C++ policy for selecting
-a layout per display and tests for that policy. Bootable images, the graphical
-shell and Android support are planned.
+## Try MapleOS 0.1 dev
 
-## Run the tests
+- [Boot the x86-64 or ARM64 ISO](docs/images.md) in QEMU. Each image starts
+  a temporary Linux console and tests the shell layout policy on the guest CPU.
+- [Try the interactive Hub preview](docs/shell.md) on a Qt desktop. Open Hub
+  with a mouse, keyboard or an up-and-right swipe. Pin it beside a note on wide
+  screens. The preview uses sample data and the default dark maple palette.
+
+![MapleOS Hub beside Notes](docs/screenshots/hub-desktop.png)
+
+The Qt preview runs separately from the console ISOs. A full Fedora Atomic
+desktop, real inbox providers, Android support and physical phone support are
+planned.
+
+## Run the display policy tests
 
 On Linux with GNU Make and a C++17 compiler, run the following from the repository root.
 

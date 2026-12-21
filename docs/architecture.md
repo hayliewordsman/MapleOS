@@ -17,6 +17,9 @@ A touchscreen laptop currently needs a desktop override. Test keyboard
 attachment, hinge posture and touch monitors before refining the heuristic.
 Do not treat a keyboard plugged into a dock as a global mode switch.
 
+The [shell roadmap](shell.md) covers the dark maple theme, gesture navigation,
+pointer and keyboard equivalents, and the unified Hub.
+
 ## Proposed system
 
 | Area | Starting point | First verification |
@@ -28,17 +31,46 @@ Do not treat a keyboard plugged into a dock as a global mode switch.
 | Mobile | ModemManager, NetworkManager and PipeWire | Verify suspend, call wake-up and audio routing on a reference phone |
 | Android | [Optional Waydroid environment](android.md) | Install and launch an app from the shell on ARM64 |
 
+## Why Fedora Atomic
+
+[Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/) is the
+first candidate for the full desktop because it integrates KDE Plasma, KWin
+and Qt. The [0.1 boot test](images.md) uses lightweight Alpine VM components.
+That work verifies CPU and console bring-up. Fedora deployment is a separate
+milestone.
+
+With a conventional rpm-ostree deployment, the running system uses a read-only
+`/usr`. An update stages a new bootable tree. Reboot to switch trees and retain
+the previous deployment for recovery. Local configuration in `/etc` is merged
+across upgrades. Mutable state under `/var`, including home directories, is
+shared across deployments. Maintain backups and test data migrations in both
+directions. Booting the older system cannot reverse a broken database migration.
+
+- Keep the compositor, MapleOS shell, input stack, firmware and critical
+  services in a tested base. Compare a custom OSTree compose with a bootc
+  image build before selecting the distribution pipeline.
+- Ship independent GUI apps as Flatpaks. Use Toolbx for developer toolchains.
+  Reserve package layering for host integrations that genuinely require it.
+- Test Waydroid's Binder requirements and SELinux policy on the host. Plan
+  Android security updates and app data recovery separately.
+
+See Fedora's [OSTree architecture guide](https://docs.fedoraproject.org/en-US/fedora-silverblue/technical-information/)
+for filesystem layout and [update and rollback guide](https://docs.fedoraproject.org/en-US/fedora-silverblue/updates-upgrades-rollbacks/)
+for deployment behaviour shared by the Atomic desktops.
+
 ## Milestones
 
-1. **Simulated outputs.** Run the policy tests on x86-64 and ARM64. The current
-   GitHub Actions workflow targets x86-64. Record ARM64 results separately.
+1. **Development images and preview.** Boot both VM targets and run the
+   policy checks inside each guest. Exercise the standalone Qt Hub preview
+   with a pointer, simulated touch and keyboard.
 2. **Nested session.** Connect the policy to a Qt shell running inside a nested
-   Wayland compositor. Type in a notes window, move it between outputs, then
-   remove the external output. Verify the same process, text, selection and
-   undo history survive. Test a manual override on just one output.
-3. **Boot and recovery.** Build images for an x86-64 VM and an ARM64 VM.
-   Verify boot, an update and rollback with user data intact. Select a phone
-   with working external display support before the physical docking test.
+   Wayland compositor. Type in a notes window, open Hub, move the window
+   between outputs, then remove the external output. Verify the same process,
+   text, selection and undo history survive. Test a manual override on one output.
+3. **Fedora deployment and recovery.** Build a desktop image for both VM
+   targets. Stage an update, boot it, roll back and check user data, settings
+   and Android state. Select a phone with working external display support
+   before the physical docking test.
 4. **Hardware and Android.** Repeat the notes test with a physical dock.
    Run the Android acceptance tests and compare idle power consumption with
    the runtime enabled and disabled.
