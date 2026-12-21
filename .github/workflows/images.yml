@@ -1,0 +1,45 @@
+name: VM images
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'image/**'
+      - 'Makefile'
+      - 'shell/*.hpp'
+      - 'tests/boot.py'
+      - 'tests/presentation.cpp'
+      - '.github/workflows/images.yml'
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install image tools and emulator
+        run: |
+          sudo apt-get update
+          if [ "$ARCH" = aarch64 ]; then
+            packages=(g++-aarch64-linux-gnu qemu-system-arm qemu-efi-aarch64)
+          else
+            packages=(g++ qemu-system-x86)
+          fi
+          sudo apt-get install -y --no-install-recommends xorriso cpio "${packages[@]}"
+      - run: make image
+      - run: make smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MapleOS-0.1-dev-${{ matrix.arch }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 14

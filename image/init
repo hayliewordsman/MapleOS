@@ -1,0 +1,25 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+/bin/busybox --install -s /usr/bin
+mount -t devtmpfs devtmpfs /dev || exit 1
+mount -t proc proc /proc || exit 1
+mount -t sysfs sysfs /sys || exit 1
+mkdir -p /tmp /dev/pts /root
+mount -t devpts devpts /dev/pts || exit 1
+hostname maple
+. /etc/os-release
+printf '\n%s   |   %s   |   Linux %s\n\n' "$PRETTY_NAME" "$(uname -m)" "$(uname -r)"
+if /maple-test; then
+    echo "MapleOS ready on $(uname -m)"
+else
+    echo 'MapleOS self-test failed'
+fi
+echo 'Ephemeral VM. Type /maple-test to retest or exit to power off.'
+export HOME=/root PS1='maple# '
+cd "$HOME"
+case "$(uname -m)" in
+    aarch64) tty=/dev/ttyAMA0 ;;
+    x86_64) tty=/dev/ttyS0 ;;
+esac
+setsid /bin/sh -c 'exec /bin/sh -i <"$1" >"$1" 2>&1' sh "$tty"
+poweroff -f
