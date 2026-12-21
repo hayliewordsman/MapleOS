@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QPointF, Qt
+from PySide6.QtCore import QObject, QPoint, QPointF, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem
@@ -76,3 +76,17 @@ QTest.mouseClick(window, Qt.LeftButton, pos=QPoint(120, 235))
 assert window.property("unread") == 2
 click("close")
 print("PASS simulated touch and unread count")
+
+
+def luminance(color):
+    channels = (color.redF(), color.greenF(), color.blueF())
+    return sum((v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) * weight
+               for v, weight in zip(channels, (0.2126, 0.7152, 0.0722)))
+
+
+theme = window.findChild(QObject, "theme")
+for surface in ("canvas", "panel", "raised", "line"):
+    for text in ("ink", "muted", "maple", "amber", "sage"):
+        ratio = (luminance(theme.property(text)) + 0.05) / (luminance(theme.property(surface)) + 0.05)
+        assert ratio >= 4.5, (surface, text, ratio)
+print("PASS text contrast on dark surfaces including hover")

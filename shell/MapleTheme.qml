@@ -5,7 +5,7 @@ QtObject {
     readonly property color canvas: "#191617"
     readonly property color panel: "#272122"
     readonly property color raised: "#392e2d"
-    readonly property color line: "#51423f"
+    readonly property color line: "#493a37"
     readonly property color ink: "#f5eae0"
     readonly property color muted: "#cfbdb2"
     readonly property color maple: "#e49b82"

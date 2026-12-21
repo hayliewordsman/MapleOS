@@ -11,7 +11,7 @@ ApplicationWindow {
     visible: true
     title: "MapleOS  •  Hub preview"
     color: theme.canvas
-    MapleTheme { id: theme }
+    MapleTheme { id: theme; objectName: "theme" }
 
     readonly property bool wide: width >= 800
     property bool pinned: false
@@ -56,7 +56,7 @@ ApplicationWindow {
             color: action.accent ? (action.hovered ? theme.focus : theme.maple)
                                 : (action.hovered || action.down ? theme.line : theme.raised)
             border.width: action.visualFocus ? 2 : 0
-            border.color: theme.focus
+            border.color: action.accent ? theme.canvas : theme.focus
         }
     }
 
