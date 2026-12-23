@@ -22,6 +22,23 @@ ApplicationWindow {
     // A docked session can give the existing editor a real Wayland window.
     property Item noteHost: null
     property bool shellOnly: false
+    property bool liveSession: false
+    property var tasks: []
+    property var media: null
+    property alias musicPage: phone.musicPage
+    readonly property bool musicActive: phone.activeApp === "Music"
+    function showMusic() { phone.navigate(1); phone.activeApp = "Music" }
+    property bool musicEnabled: false
+    property bool musicVisible: false
+    property bool musicFocused: false
+    signal taskAction(int ident, string verb)
+    signal showTasks(string key)
+    signal launchPinned(string key)
+    signal requestMusic()
+    function taskLabel() {
+        for (const g of tasks) if (g.windows.some(w => w.focused)) return g.label
+        return musicFocused ? "Music" : minimized ? "Overview" : "Notes"
+    }
     signal requestNotes()
     signal hideNotes()
     signal resizeNotes()
@@ -73,7 +90,8 @@ ApplicationWindow {
             }
             note.forceActiveFocus()
         } else if (name === "overview" || name === "apps") {
-            if (mobile) phone.navigate(name === "overview" ? 1 : 2)
+            if (liveSession && !mobile && name === "overview") showTasks("")
+            else if (mobile) phone.navigate(name === "overview" ? 1 : 2)
             else {
                 if (opened) dismiss()
                 if (name === "overview") {
@@ -147,7 +165,14 @@ ApplicationWindow {
             Image { visible: !root.mobile; source: "maple.svg"; sourceSize: Qt.size(22, 22) }
             MapleText { text: root.mobile ? "9:41" : "MapleOS"; emphasis: 700; font.pixelSize: 15 }
             Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
-            Tool { visible: !root.mobile; text: "Notes"; onClicked: root.shellOnly ? (root.minimized ? root.requestNotes() : root.hideNotes()) : root.minimized = !root.minimized }
+            Tool {
+                visible: !root.mobile
+                text: root.taskLabel()
+                onClicked: {
+                    if (root.liveSession) root.showTasks("")
+                    else root.minimized = !root.minimized
+                }
+            }
             Tool {
                 visible: !root.mobile && !root.opened && !root.controlsOpen
                 objectName: "peek"; text: "Peek"; symbol: "eye"; size: 16
@@ -196,6 +221,12 @@ ApplicationWindow {
         enabled: !root.controlsOpen
         theme: root.paletteTokens
         draft: note.text
+        tasks: root.tasks
+        liveSession: root.liveSession
+        musicEnabled: root.musicEnabled
+        musicOpen: root.musicVisible
+        onMusicRequested: root.requestMusic()
+        onTaskAction: (ident,verb) => root.taskAction(ident,verb)
         onActiveAppChanged: {
             if (root.noteHost && activeApp === "Notes") {
                 navigate(1)
@@ -243,10 +274,18 @@ ApplicationWindow {
         unread: root.unread
         hubVisible: root.opened
         notesVisible: !root.minimized
+        tasks: root.tasks
+        musicEnabled: root.musicEnabled
+        musicVisible: root.musicVisible
+        onTaskAction: (ident,verb) => root.taskAction(ident,verb)
+        onStartPinned: key => root.launchPinned(key)
+        onOptions: key => root.showTasks(key)
         x: (parent.width - width) / 2 + (root.alongside ? Math.min(root.hubWidth / 2, (parent.width - width) / 2 - 5) : 0)
         y: parent.height - height - 6
         onLaunch: destination => {
-            if (destination === "Controls") root.setControls(true)
+            if (destination === "Overview" && root.liveSession) root.showTasks("")
+            else if (destination === "Music") root.requestMusic()
+            else if (destination === "Controls") root.setControls(true)
             else if (destination === "Notes" && root.shellOnly) root.requestNotes()
             else if (destination === "Notes") {
                 root.minimized = false
@@ -350,6 +389,7 @@ ApplicationWindow {
             width: Math.min(420, parent.width - 16)
             height: Math.min(implicitHeight, parent.height - 8)
             onDismiss: root.setControls(false)
+            media: root.media
             hasShortcutKeys: !!root.shortcuts
             onEditKeys: {
                 root.setControls(false)

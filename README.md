@@ -4,10 +4,16 @@ MapleOS is a Linux operating system project for phones, tablets and desktops on
 x86-64 and ARM64. The first goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
+**0.5-dev** adds a live Dock and Overview, native local Music and an
+[experimental rounded Wine frame](experiments/wine/README.md). The
+[roadmap to 1.0 beta](docs/roadmap.md) tracks working features, remaining
+Android tests and hardware requirements.
+
 ## Try MapleOS
 
-- [Test the 0.4 Fedora and Wayland prototype](image/atomic/README.md).
-  Run `make docking-test` to move Notes between a virtual phone and monitor
+- [Build the 0.5 development session](image/atomic/README.md).
+  Run `make session-build` for the session archive. Use `make docking-test`
+  to move Notes between a virtual phone and monitor
   and verify the selection and undo stack after two disconnections.
 - [Run the 0.3 Wayland session](image/session/README.md) on ARM64 or x86-64
   in QEMU. Edit a note, switch builds and roll back with a separate home disk.
@@ -25,8 +31,8 @@ a docked monitor, then unplug and keep the same cursor position and undo history
 ![MapleOS Hub beside Notes](docs/screenshots/hub-desktop.png)
 
 The Qt preview runs separately from the console ISOs. A full Fedora Atomic
-desktop, real inbox providers, Android support and physical phone support are
-planned.
+desktop, real inbox providers, integrated Android and Windows runtimes and
+physical phone support are planned.
 
 ## Run the display policy and deployment tests
 
@@ -44,6 +50,7 @@ a physical dock or administrator privileges.
 - [Shell policy](shell/presentation.hpp) chooses a layout for one display.
 - [Test cases](tests/presentation.cpp) cover docking, rotation, size boundaries and manual overrides.
 - [Architecture and milestones](docs/architecture.md) describe the proposed platform and the first hardware tests.
+- [App compatibility](docs/compatibility.md) prioritizes windowed Android apps and tracks Windows program support, including a 7-Zip experiment.
 - [Android integration](docs/android.md) covers Waydroid, microG, Aurora Store and F-Droid.
 
 When changing a layout rule, add a test with the logical dimensions, input

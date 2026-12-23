@@ -122,7 +122,7 @@ text and 3:1 for control boundaries and focus indicators.
 
 ## Next milestones
 
-1. **System navigation.** Move edge recognition into a nested KWin session.
+1. **System navigation.** Test system-wide edge recognition in a nested Sway session.
    Swipe up and release to see running app cards, hold to peek, then slide
    right to enter Hub. Reverse to cancel. Add a taskbar overview button and
    Meta+Tab, clickable cards, a system-wide Control Center gesture and a

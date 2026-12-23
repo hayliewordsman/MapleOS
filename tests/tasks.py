@@ -1,0 +1,53 @@
+"""Exercise task grouping without Qt, including a hidden window and duplicate titles."""
+
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "image/atomic"))
+from tasks import records, groups, launcher, action
+
+
+def client(ident, key, pid=0):
+    return dict(id=ident, name="Same title", shell="xdg_shell", app_id=key, pid=pid)
+
+
+class Tasks(unittest.TestCase):
+    def test_mixed_session(self):
+        tree = dict(
+            nodes=[
+                client(1, "maple", 99),
+                client(2, "7zfm.exe"),
+                client(3, "waydroid.org.example.music"),
+            ],
+            floating_nodes=[
+                dict(
+                    type="workspace",
+                    name="__i3_scratch",
+                    floating_nodes=[client(4, "7zfm.exe")],
+                )
+            ],
+        )
+        rows = list(records(tree, 99))
+        self.assertEqual([r["id"] for r in rows], [2, 3, 4])
+        apps = groups(rows, [], [])
+        self.assertEqual([g["label"] for g in apps], ["7-Zip", "Music"])
+        self.assertEqual(len(apps[0]["windows"]), 2)
+        self.assertTrue(rows[-1]["hidden"])
+        self.assertEqual(action(rows[-1], "focus"), "[con_id=4] scratchpad show, focus")
+        self.assertEqual(action(rows[0], "hide"), "[con_id=2] move scratchpad")
+        self.assertIsNone(action(rows[-1], "hide"))
+
+    def test_pinning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "music.desktop").touch()
+            self.assertEqual(groups([], ["music"], [tmp])[0]["windows"], [])
+            self.assertFalse(launcher("../music", [tmp]))
+            self.assertFalse(launcher("foo; exec bar", [tmp]))
+        with self.assertRaises(ValueError):
+            action({"id": "42] kill"}, "focus")
+
+
+if __name__ == "__main__":
+    unittest.main()

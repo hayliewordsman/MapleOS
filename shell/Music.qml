@@ -1,0 +1,274 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Dialogs
+import QtQuick.Layouts
+import "MapleUI"
+
+Surface {
+    id: music
+    required property var player
+    property bool mobile: false
+    readonly property bool narrow: width < 600
+    readonly property bool tiny: height < 390
+    readonly property bool full: Window.window?.visibility === Window.FullScreen
+    floating: !mobile && !full
+    signal minimize
+    signal dismiss
+    color: "#221e1f"
+    function time(ms) {
+        let seconds = Math.floor(Math.max(0, ms) / 1000);
+        return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    }
+
+    FolderDialog {
+        id: folder
+        title: "Choose a music folder"
+        onAccepted: music.player.openFolder(selectedFolder)
+    }
+    Shortcut {
+        sequence: "Space"
+        enabled: music.visible && !folder.visible
+        onActivated: music.player.toggle()
+    }
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+        MapleBar {
+            label: "Music"
+            glyph: "headphones"
+            Layout.fillWidth: true
+            mobile: music.mobile
+            compact: music.tiny
+            expanded: music.full
+            onStartMove: if (!music.full)
+                music.Window.window.startSystemMove()
+            onMinimize: music.minimize()
+            onCloseWindow: music.dismiss()
+            onResizeWindow: music.full ? music.Window.window.showNormal() : music.Window.window.showFullScreen()
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            height: 1
+            color: Style.rule
+        }
+        RowLayout {
+            Layout.fillHeight: true
+            Layout.fillWidth: true
+            Layout.margins: music.tiny ? 10 : 21
+            spacing: 22
+            ColumnLayout {
+                visible: !music.narrow
+                Layout.preferredWidth: Math.min(255, music.width * .37)
+                Layout.maximumWidth: Layout.preferredWidth
+                spacing: 10
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: width
+                    visible: !music.tiny && music.height > width + 238
+                    radius: 18
+                    color: "#563b35"
+                    Gradient {
+                        id: wash
+                        GradientStop {
+                            position: 0
+                            color: "#8d5947"
+                        }
+                        GradientStop {
+                            position: 1
+                            color: "#392731"
+                        }
+                    }
+                    gradient: wash
+                    Glyph {
+                        anchors.centerIn: parent
+                        symbol: "headphones"
+                        size: 74
+                        tint: "#ffd0bd"
+                    }
+                    Image {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectFit
+                        source: music.player?.artwork || ""
+                        sourceSize.width: 520
+                        asynchronous: true
+                    }
+                }
+                MapleText {
+                    text: music.player?.title || ""
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    emphasis: 600
+                    font.pixelSize: 22
+                }
+                MapleText {
+                    text: music.player?.subtitle || ""
+                    color: "#cfbdb2"
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                spacing: music.tiny ? 3 : 9
+                RowLayout {
+                    Layout.fillWidth: true
+                    MapleText {
+                        text: music.narrow ? music.player?.title || "" : "Play queue"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
+                        font.pixelSize: music.tiny ? 16 : 21
+                        emphasis: 600
+                    }
+                    Tool {
+                        objectName: "musicFolder"
+                        symbol: "folder"
+                        hint: "Choose a music folder"
+                        text: music.narrow ? "" : "Open folder"
+                        solid: true
+                        onClicked: folder.open()
+                    }
+                }
+                MapleText {
+                    visible: music.narrow
+                    text: music.player?.subtitle || ""
+                    color: "#cfbdb2"
+                    font.pixelSize: 13
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+                ListView {
+                    id: queue
+                    Layout.fillHeight: true
+                    Layout.fillWidth: true
+                    Layout.minimumHeight: 0
+                    clip: true
+                    spacing: 3
+                    model: music.player?.tracks || []
+                    currentIndex: music.player?.index ?? -1
+                    ScrollBar.vertical: ScrollBar {}
+                    delegate: Button {
+                        id: track
+                        required property int index
+                        required property string modelData
+                        objectName: "track" + index
+                        width: queue.width - 6
+                        height: music.tiny ? 38 : 48
+                        onClicked: music.player.select(index)
+                        Accessible.name: modelData
+                        background: Rectangle {
+                            color: track.ListView.isCurrentItem ? Style.selected : track.hovered ? "#382f2d" : "transparent"
+                            radius: 12
+                            border.color: track.visualFocus ? "#ffd49b" : "transparent"
+                        }
+                        contentItem: RowLayout {
+                            MapleText {
+                                text: track.index + 1
+                                Layout.preferredWidth: 30
+                                horizontalAlignment: Text.AlignHCenter
+                                color: "#cfbdb2"
+                                font.pixelSize: 14
+                            }
+                            MapleText {
+                                text: track.modelData
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                color: track.ListView.isCurrentItem ? Style.accentText : "#f5eae0"
+                            }
+                            Glyph {
+                                visible: track.ListView.isCurrentItem
+                                symbol: music.player?.playing ? "volume-2" : "headphones"
+                                tint: "#edac92"
+                                size: 17
+                                Layout.rightMargin: 8
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            color: Style.rule
+            height: 1
+        }
+        GridLayout {
+            columns: music.narrow ? 1 : 2
+            rowSpacing: 1
+            columnSpacing: 18
+            Layout.fillWidth: true
+            Layout.margins: music.tiny ? 6 : 14
+            enabled: (music.player?.index ?? -1) >= 0
+            opacity: enabled ? 1 : .5
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: 14
+                Tool {
+                    symbol: "skip"
+                    hint: "Previous"
+                    rotation: 180
+                    onClicked: music.player.step(-1)
+                }
+                Tool {
+                    objectName: "musicPlay"
+                    symbol: music.player?.playing ? "pause" : "play"
+                    selected: true
+                    hint: music.player?.playing ? "Pause" : "Play"
+                    implicitWidth: 55
+                    implicitHeight: music.tiny ? 37 : 44
+                    onClicked: music.player.toggle()
+                }
+                Tool {
+                    symbol: "skip"
+                    hint: "Next"
+                    onClicked: music.player.step(1)
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                MapleText {
+                    text: music.time(slider.value)
+                    font.pixelSize: 13
+                }
+                Slider {
+                    id: slider
+                    Layout.fillWidth: true
+                    to: Math.max(1, music.player?.duration || 0)
+                    Accessible.name: "Seek"
+                    palette.highlight: "#e49b82"
+                    value: music.player?.position || 0
+                    onMoved: music.player.seek(Math.round(value))
+                    background: Rectangle {
+                        x: slider.leftPadding
+                        y: (slider.height - height) / 2
+                        width: slider.availableWidth
+                        height: 5
+                        radius: 3
+                        color: "#584440"
+                        Rectangle {
+                            width: slider.visualPosition * parent.width
+                            height: 5
+                            radius: 3
+                            color: "#e49b82"
+                        }
+                    }
+                    handle: Rectangle {
+                        x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
+                        y: (slider.height - height) / 2
+                        width: 14
+                        height: 14
+                        radius: 7
+                        color: slider.pressed ? "#ffd49b" : "#f1b097"
+                    }
+                }
+                MapleText {
+                    text: music.time(music.player?.duration || 0)
+                    font.pixelSize: 13
+                }
+            }
+        }
+    }
+}

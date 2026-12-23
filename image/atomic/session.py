@@ -10,6 +10,8 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6 import QtQuick  # Register QQuickWindow with the QML engine.
+from tracker import Tracker
+from music import Music
 
 
 def sway(*args):
@@ -30,12 +32,19 @@ def windows(node):
 class Session:
     def __init__(self, app, root):
         self.app, self.root = app, root
+        self.music = Music(root)
+        root.setProperty("player", self.music)
+        self.tracker = Tracker(root, sway)
+        app.aboutToQuit.connect(self.tracker.stop)
         self.builtin = os.getenv("MAPLE_HANDSET") or app.primaryScreen().name()
         self.external = None
         self.layout = QTimer(app)
         self.layout.setSingleShot(True)
         self.layout.timeout.connect(self.place)
         self.attempts = 0
+        self.musicLayout = QTimer(root, singleShot=True, interval=125)
+        self.musicLayout.timeout.connect(self.place_music)
+        root.focusPlayer.connect(self.musicLayout.start)
         root.layoutRequested.connect(self.request)
         root.notesFocusRequested.connect(self.focus)
         app.screenAdded.connect(self.watch)
@@ -64,6 +73,17 @@ class Session:
         self.external = external
         self.root.dock()
         self.request()
+
+    def place_music(self):
+        target = self.external or self.builtin
+        if not re.fullmatch(r"[a-zA-Z0-9_.:-]+", target):
+            return
+        try:
+            node = dict(windows(sway("-t", "get_tree"))).get("Maple Music")
+            if node:
+                sway(f'[con_id={node["id"]}] floating enable, move to output {target}, focus')
+        except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+            print("MapleOS Music placement:", exc, file=sys.stderr)
 
     def focus(self):
         if self.external or self.root.property("standalone"):
@@ -102,6 +122,8 @@ class Session:
             sway(f"[con_id={note}] floating enable, move to output {target}, "
                  f"resize set {w} {h}, move absolute position {x} {y}, focus")
             self.root.property("note").forceActiveFocus()
+            if self.root.property("musicOpen") and not self.root.property("musicMinimized"):
+                self.musicLayout.start()
             print(f"MapleOS: Notes window on {target}", flush=True)
         except (RuntimeError, KeyError, StopIteration, subprocess.TimeoutExpired) as exc:
             self.attempts += 1

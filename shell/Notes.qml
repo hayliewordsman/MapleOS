@@ -22,36 +22,23 @@ Surface {
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 20
-            Layout.rightMargin: 9
-            Layout.preferredHeight: notes.compact ? 38 : 50
-            spacing: 8
-            Glyph { symbol: "notebook-pen"; tint: notes.theme.maple; size: 19 }
-            MapleText { text: "Notes"; emphasis: 600 }
-            Item {
-                Layout.fillWidth: true; Layout.fillHeight: true
-                MouseArea {
-                    anchors.fill: parent
-                    enabled: !notes.mobile
-                    property point start
-                    onPressed: mouse => {
-                        if (notes.nativeWindow) notes.Window.window.startSystemMove()
-                        else start = mapToItem(null, mouse.x, mouse.y)
-                    }
-                    onPositionChanged: mouse => {
-                        const p = mapToItem(null, mouse.x, mouse.y)
-                        if (pressed && !notes.maximized && !notes.nativeWindow)
-                            notes.moved(p.x - start.x, p.y - start.y)
-                        start = p
-                    }
-                    onDoubleClicked: notes.maximize()
-                }
-            }
-            Tool { visible: !notes.mobile; symbol: "minus"; size: 17; hint: "Minimize"; onClicked: notes.minimize() }
-            Tool { visible: !notes.mobile; symbol: notes.maximized ? "copy" : "square"; size: 14; hint: "Toggle size"; onClicked: notes.maximize() }
-            Tool { symbol: notes.mobile ? "arrow-left" : "x"; size: 18; hint: "Return to workspace"; onClicked: notes.closeNote() }
+        MapleBar {
+            Layout.fillWidth:true
+            Layout.preferredHeight: notes.mobile && !notes.compact ? 50 : implicitHeight
+            Layout.maximumHeight: notes.mobile ? Infinity : implicitHeight
+            Layout.fillHeight: notes.mobile
+            Layout.minimumHeight: 36
+            label:"Notes"
+            glyph:"notebook-pen"
+            accent:notes.theme.maple
+            expanded:notes.maximized
+            compact:notes.compact
+            mobile:notes.mobile
+            onMinimize: notes.minimize()
+            onResizeWindow: notes.maximize()
+            onCloseWindow: notes.closeNote()
+            onStartMove: if(notes.nativeWindow) notes.Window.window.startSystemMove()
+            onMoveWindow:(dx,dy)=>{if(!notes.nativeWindow&&!notes.maximized)notes.moved(dx,dy)}
         }
         Rectangle { Layout.fillWidth: true; height: 1; color: Style.rule }
         RowLayout {

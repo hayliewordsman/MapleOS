@@ -7,6 +7,7 @@ Rectangle {
     id: center
     required property MapleTheme theme
     readonly property bool compact: height < 310
+    property var media: null
     property bool hasShortcutKeys: false
     signal editKeys()
     signal dismiss()
@@ -43,6 +44,13 @@ Rectangle {
                     background: Rectangle { radius: 11; color: center.theme.raised }
                     onClicked: center.dismiss()
                 }
+            }
+            RowLayout {
+                visible: (center.media?.index ?? -1) >= 0
+                Layout.fillWidth: true
+                MapleText { text: center.media?.title || ""; Layout.fillWidth:true; elide: Text.ElideRight }
+                Tool { symbol:center.media?.playing ? "pause" : "play";hint:center.media?.playing ? "Pause" : "Play";onClicked:center.media.toggle() }
+                Tool { symbol:"skip";hint:"Next track";onClicked:center.media.step(1) }
             }
             GridLayout {
                 Layout.fillWidth: true

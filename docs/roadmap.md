@@ -1,0 +1,91 @@
+# MapleOS roadmap to 1.0 beta
+
+The current build is **0.5-dev**, a development session. Each milestone below
+has a test the team can repeat. Versions describe proposed scope, with no
+promised dates. Publish results separately for desktop, tablet and each
+phone board, including the CPU, GPU, display path and tested runtime versions.
+
+## 0.5 · Windows, Music and continuity
+
+- **Working on x86-64 with virtual displays.** Sway reports open and hidden
+  windows to Dock and Overview. Minimize and restore the same client. Edit
+  Notes through two disconnects without losing selection or undo. Keep one
+  local [Music queue](../image/atomic/README.md) across the switch. Audio
+  decoding has been checked with generated WAV files. Speaker output is open.
+- **Experiment.** Run Windows 7-Zip under Wine with the [rounded Maple
+  frame](../experiments/wine/README.md). Exercise the archive at 358 × 360
+  logical pixels. The UI still has desktop-sized controls.
+- **Required to finish 0.5.** Run the [two-app Android test](android.md) on
+  a Binder-capable host. Confirm both apps alongside Notes, minimize and
+  restore each from the Dock and verify its identity after relaunch. Test
+  audio output, focus, title-bar controls and recovery from resize glitches.
+  Keep the Wine adapter in the lab until the supported cases are documented.
+
+**Start the hardware work now.** Ask the ODM for a Linux board support package,
+kernel sources, firmware redistribution rights, boot and recovery instructions,
+input event map and a display block diagram. Require a live demonstration of
+the internal panel plus an independent external desktop while charging on the
+proposed Helio G99 board. Confirm graphics drivers and modem access before
+locking the design. If the board cannot do this, revisit the board or display
+bridge while the shell work continues.
+
+## 0.6 · Install, update and recover
+
+Build signed Fedora bootc deployments for x86-64 and ARM64. Boot from an
+installer on reference machines, create a user, start Sway, update, interrupt
+an update, roll back and recover offline. Keep encrypted user data, Notes
+and shortcut settings intact. Test startup, crash recovery, logout, display
+hotplug and suspend with real audio and GPU drivers. Automate these checks in CI.
+
+## 0.7 · A usable shell and Hub
+
+Prove the same workflows with touch, a physical keyboard, mouse and assistive
+technology across phone, tablet and desktop. Test the grab bar over third-party
+apps, swipeable pages, persistent shell navigation outside apps and top swipe
+for Control Center only. Finish lock screen, Settings, network, Bluetooth,
+files, search, playback controls and accessible focus.
+
+Replace Hub samples with notifications, SMS and mail. Check category filtering,
+read state, offline drafts, direct replies, retries without duplicates and
+lock-screen privacy. Test IMAP and POP3 retrieval, SMTP sending and OAuth 2.0
+or SSO with named providers. Keep credentials in the system secret store.
+
+## 0.8 · App compatibility and permissions
+
+Ship the optional Android path first. Test Waydroid per app on each supported
+architecture, including files, clipboard, Hub actions, audio, updates and
+uninstall. Check F-Droid and Aurora Store separately and make microG opt-in.
+Document apps that require unsupported Google services or device integrity.
+
+Use portals for native apps. Test isolated Wine prefixes with a separate
+sandbox, trusted file access and reset. Qualify Windows programs individually
+for desktop and small screens, covering dialogs, focus, scaling and safe close.
+Measure ARM64 translation such as FEX on hardware before promising support.
+List DRM, anti-cheat and driver limitations.
+
+## 0.9 · Maple Keys and a physical dock
+
+On the selected LTE board, verify boot, cameras, sensors, storage, charging,
+thermals, battery life and overnight suspend. Test cellular data, SMS, call
+wake-up, VoLTE and audio routing with target carriers. Arrange authorized
+emergency-call validation with carriers and certification labs. Verify the
+fingerprint scanner sends no Home action, both adjacent keys are remappable
+during setup and the capacitive keyboard can control a pointer. Repeat the
+Notes and Music tests while physically docking, sleeping and unplugging.
+
+## 1.0 alpha · Integrate the release
+
+Freeze the feature set per device. Run clean installs and upgrades from prior
+builds. Exercise a full day of calls, mail, offline work, media, docking and
+recovery. Compare boot time, idle drain, wake latency, frame pacing and crash
+rates against published per-device budgets. Audit permissions, accessibility,
+updates, data deletion and backup restore. Triage every failure by device.
+
+## 1.0 beta · Open testing on qualified devices
+
+Publish signed images, checksums, install and recovery instructions, a tested
+app and device matrix, known issues and a privacy-preserving bug reporting
+path. Require repeatable install, upgrade and rollback, working recovery,
+and no open release blockers for data loss, security, essential input or
+device safety. Require validated cellular and emergency functions before
+listing any phone as supported. A desktop can enter beta independently.

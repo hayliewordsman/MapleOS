@@ -1,7 +1,7 @@
 FROM registry.fedoraproject.org/fedora-bootc:44
-RUN dnf -y --setopt=install_weak_deps=False install sway seatd python3-pyside6 qt6-qtwayland qt6-qtsvg && dnf clean all
+RUN dnf -y --setopt=install_weak_deps=False install sway seatd python3-pyside6 qt6-qtwayland qt6-qtsvg qt6-qtmultimedia glib2 && dnf clean all
 COPY shell/ /usr/share/mapleos/
-COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py /usr/share/mapleos/
+COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py /usr/share/mapleos/
 COPY image/atomic/sway.conf /usr/share/mapleos/sway.conf
 COPY image/atomic/maple.desktop /usr/share/wayland-sessions/maple.desktop
 RUN chmod -R u=rwX,go=rX /usr/share/mapleos && chmod 644 /usr/share/wayland-sessions/maple.desktop && bootc container lint

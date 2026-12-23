@@ -8,7 +8,14 @@ SwipeView {
     required property MapleTheme theme
     required property string draft
     property alias hubPage: hubPage
+    property alias musicPage: musicPage
+    property bool musicOpen: false
     property alias notePage: notePage
+    property bool liveSession: false
+    property var tasks: []
+    property bool musicEnabled: false
+    signal musicRequested()
+    signal taskAction(int ident, string verb)
     signal categoryRequested(string category)
     property string activeApp: ""
     // Horizontal drags inside a running app belong to its content.
@@ -22,10 +29,12 @@ SwipeView {
         {name: "Calls", icon: "phone", tone: 4, type: "Calls"},
         {name: "Weather", icon: "cloud-sun", tone: 3, type: "Apps"},
         {name: "Hub", icon: "inbox", tone: 0, type: "All categories"},
-        {name: "Controls", icon: "settings-2", tone: 5}
+        {name: "Controls", icon: "settings-2", tone: 5},
+        {name:"Music",icon:"headphones",tone:2}
     ]
     function launch(app) {
-        if (app.name === "Notes") {
+        if (app.name === "Music") musicRequested()
+        else if (app.name === "Notes") {
             setCurrentIndex(1)
             activeApp = app.name
         } else if (app.name === "Controls") controlsRequested()
@@ -50,7 +59,17 @@ SwipeView {
             anchors.fill: parent
             visible: pages.activeApp === "Notes"
         }
-        Cards { visible: !pages.activeApp; overview: true }
+        Item { id: musicPage; anchors.fill:parent; visible: pages.activeApp === "Music" }
+        Cards { visible: !pages.activeApp && !pages.liveSession; overview: true }
+        TaskList {
+            visible: !pages.activeApp && pages.liveSession
+            anchors.fill: parent
+            anchors.margins: 12
+            groups: pages.tasks
+            includeMusic: pages.musicOpen
+            onBuiltIn: name => pages.launch(pages.samples[name === "Notes" ? 0 : 8])
+            onChoose: (ident, verb) => pages.taskAction(ident,verb)
+        }
     }
 
     Item { Cards { overview: false } }
@@ -77,7 +96,7 @@ SwipeView {
             columnSpacing: grid.overview ? 12 : 3
             rowSpacing: 14
             Repeater {
-                model: grid.overview ? [0, 5, 2, 1] : [0, 1, 2, 3, 4, 5, 6, 7]
+                model: grid.overview ? [0, 5, 2, 1] : [0, 1, 2, 3, 4, pages.musicEnabled ? 8 : 5, 6, 7]
                 Button {
                     id: card
                     required property int modelData

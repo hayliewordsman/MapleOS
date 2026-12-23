@@ -57,7 +57,7 @@ physical placement only. Confirm codes and wiring on the ODM sample.
   sensor driver. Route the scanner only to the biometric service. A shared
   sensor and keyboard node needs driver separation or verified scancodes
   before hardware enablement. Do not ignore Home globally.
-* The development session uses dedicated evdev readers. A future KWin
+* The input test uses dedicated evdev readers. The Sway
   session must enforce the same per-device isolation before client dispatch,
   including on the lock screen and for Android apps. Verify the built-in
   device path against the board description when integrating that session.
@@ -68,3 +68,19 @@ the scanner produce no keyboard, pointer or navigation events. Test the
 two buttons independently with keys Off, after reassignment, after suspend,
 and after restarting. Confirm the keyboard, gestures and scanner still work
 together and external Home keeps moving the text cursor.
+
+## Proposed keyboard pointer test
+
+Ask the ODM for the keyboard controller specification, Linux driver and a
+sample input trace from a finger moving horizontally, vertically and diagonally
+across the keycaps. Check whether Linux receives continuous X/Y positions or
+relative motion. Scroll events or predefined swipe directions alone cannot
+provide free pointer movement. Confirm how contact starts and ends and whether
+the controller reports taps separately from physical key presses.
+
+If the keyboard supports it, expose the touch surface separately from typing
+and the fingerprint scanner. Test libinput recognition, pointer precision on
+the external monitor, click and drag, and rejection of accidental touches while
+typing. Verify that the phone touchscreen still controls its own screen and
+that unplugging the monitor restores handheld behavior. Keep the scanner
+exclusively for authentication.

@@ -1,4 +1,4 @@
-# MapleOS 0.4 development session
+# MapleOS 0.5-dev session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -8,8 +8,9 @@ selection and undo stack alive. On the handset, the shell switches to Overview
 while the external window is open. A single large display gets its own Notes
 window too.
 
-Sway provides a testable Wayland backend with virtual output hotplug. A KWin
-backend would need its own placement implementation. The session supports
+Sway is the selected compositor and supports virtual output hotplug. See the
+[architecture notes](../../docs/architecture.md) for the criteria for modifying
+Sway. The session supports
 one primary output and one external display. Set MAPLE_HANDSET to the phone
 connector name if the primary display is ambiguous. The current desktop
 minimum is 800 × 600 logical pixels, or 800 × 480 for the external display.
@@ -18,9 +19,31 @@ The policy for real devices still needs integration. The two shell surfaces
 use separate copies of the Hub sample data. This session does not configure
 the physical keyboard or a fingerprint sensor.
 
+## Build and test
+
+Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
+and a C++17 compiler. This checks policy, deployment fixtures and task groups,
+then packages the session files and a SHA-256 checksum in `out/`. The archive
+contains a staged /usr tree. It requires an existing Linux environment and
+has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
+
+The 0.5 tests ran in a headless Sway 1.10.1 session with PySide6 6.9.3.
+Install matching PySide6 Essentials and Addons for Qt Quick, Qt Multimedia
+and Qt Test, plus Qt Wayland, Qt SVG and a working media backend.
+
+- Run `make music-test` to decode generated WAV tracks and check pause, seek,
+  previous and automatic advance even without speakers. Open Music and choose
+  a local folder to play tracks in filename order. The player remembers the
+  folder and shares one queue with Control Center across display changes.
+- Use Super+Tab for Overview. The Dock groups external windows by application
+  ID and offers the full list in Overview. A matching desktop entry and
+  GLib's gio launcher are needed to relaunch pinned apps.
+- See the [Wine frame](../../experiments/wine/README.md) and
+  [Android lab](../../docs/android.md) for separate compatibility tests.
+
 ## Repeat the docking test
 
-On a Linux desktop with Sway 1.11, Python 3, PySide6 with Qt Quick and Qt Test,
+On a Linux desktop with Sway, Python 3, the Qt modules above,
 Qt Wayland and coreutils, run the following as a regular user from the repo.
 Install grim for optional screen capture.
 
@@ -36,7 +59,8 @@ directory and settings. It appends a sentence in Notes and selects “sunset”.
 It attaches and unplugs a virtual monitor twice, checks the Sway window tree,
 edits and undoes on the monitor, and verifies the original selection, cursor,
 focus and undo history on the handset. It then switches to desktop dimensions
-and checks minimize and restore. The test never uses your existing Sway socket.
+and checks minimize and restore. It also checks Music continuity and
+the discovery, hiding, restoration and closure of an external Qt window. The test never uses your existing Sway socket.
 
 ## Fedora bootc image recipe
 
@@ -78,7 +102,7 @@ has no network card or persistent user disk. Quit with Super+Shift+E.
 
 ## Verification scope
 
-The development run used an extracted Fedora 44 x86-64 bootc base, version
+The earlier 0.4 development run used an extracted Fedora 44 x86-64 bootc base, version
 44.20261223.0, with Sway 1.11 and PySide6 6.10.2. The staged root passed
 17 bootc lint checks with one skipped. The direct kernel test booted
 7.3.10-200.fc44.x86_64 and ran the UI as UID 1000. The dual-output tests

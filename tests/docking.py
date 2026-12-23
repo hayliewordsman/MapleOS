@@ -1,11 +1,13 @@
 """Run inside an isolated Sway session with a single headless phone output."""
+
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import wave
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QUrl, QPointF
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
@@ -45,6 +47,18 @@ def test():
     session = Session(app, phone)
     wait_for(lambda: views().get("Maple Handset", {}).get("visible"), "phone missing")
     QTest.qWait(350)
+    # Open the same native player on a virtual Keys display and on the desktop.
+    library = Path(os.environ["HOME"]) / "Autumn sessions"
+    library.mkdir()
+    for title in ["Cedar Bay", "Glacial Drift", "Heading Home", "Waking Hours"]:
+        with wave.open(str(library / (title + ".wav")), "wb") as track:
+            track.setparams((1, 2, 8000, 0, "NONE", ""))
+            track.writeframes(bytes(160000))
+    session.music.openFolder(QUrl.fromLocalFile(str(library)))
+    phone.requestMusic.emit()
+    wait_for(lambda: phone.property("musicActive"), "mobile Music did not open")
+    capture("keys-music", "HEADLESS-1")
+    phone.showOverview()
     phone.editNote()
     QTest.qWait(450)
     editor = phone.property("note")
@@ -56,10 +70,17 @@ def test():
     capture("phone", "HEADLESS-1")
     for cycle in range(2):
         sway("create_output")
-        second = next(s["name"] for s in sway("-t", "get_outputs") if s["name"] != "HEADLESS-1")
+        second = next(
+            s["name"] for s in sway("-t", "get_outputs") if s["name"] != "HEADLESS-1"
+        )
         sway(f"output {second} mode 1440x900 position 358 0")
-        wait_for(lambda: views().get("Maple Notes", {}).get("focused") and
-                 views()["Maple Notes"]["rect"]["width"] == 550, "editor placement failed")
+        wait_for(
+            lambda: (
+                views().get("Maple Notes", {}).get("focused")
+                and views()["Maple Notes"]["rect"]["width"] == 550
+            ),
+            "editor placement failed",
+        )
         QTest.qWait(350)
         tree = views()
         assert tree["Maple Handset"]["rect"]["width"] == 358
@@ -77,10 +98,18 @@ def test():
             capture("desktop", second)
             capture("overview", "HEADLESS-1")
             sway('[title="^Maple Notes$"] move right 30 px')
-            assert views()["Maple Notes"]["rect"]["x"] == tree["Maple Notes"]["rect"]["x"] + 30
+            assert (
+                views()["Maple Notes"]["rect"]["x"]
+                == tree["Maple Notes"]["rect"]["x"] + 30
+            )
         sway(f"output {second} unplug")
-        wait_for(lambda: set(views()) == {"Maple Handset"} and
-                 views()["Maple Handset"]["focused"], "phone focus lost")
+        wait_for(
+            lambda: (
+                set(views()) == {"Maple Handset"}
+                and views()["Maple Handset"]["focused"]
+            ),
+            "phone focus lost",
+        )
         QTest.qWait(400)
         assert editor.window() == phone and phone.property("inApp")
         assert editor.property("selectedText") == "sunset"
@@ -93,7 +122,9 @@ def test():
     assert editor.property("text") == original
     print("PASS the original editor and undo history survived both disconnects")
     sway("output HEADLESS-1 mode 1440x900 scale 1")
-    wait_for(lambda: views().get("Maple Notes", {}).get("focused"), "desktop Notes missing")
+    wait_for(
+        lambda: views().get("Maple Notes", {}).get("focused"), "desktop Notes missing"
+    )
     assert views()["Maple Handset"]["rect"]["width"] == 1440
     assert editor.window().title() == "Maple Notes"
     phone.hideNotes.emit()
@@ -102,6 +133,108 @@ def test():
     wait_for(lambda: views().get("Maple Notes", {}).get("focused"), "restore failed")
     assert editor.property("text") == original
     print("PASS standalone desktop, minimize and restore")
+    phone.requestMusic.emit()
+    wait_for(lambda: "Maple Music" in views(), "desktop Music missing")
+    wait_for(lambda: views()["Maple Music"]["focused"], "Music failed to focus")
+    session.music.select(0)
+    QTest.qWait(350)
+    if session.music.playing:
+        session.music.toggle()
+    capture("desktop-music", "HEADLESS-1")
+    phone.setProperty("musicMinimized", True)
+    wait_for(lambda: "Maple Music" not in views(), "Music did not minimize")
+    assert session.music.title == "Cedar Bay"
+    print("PASS native Music on Keys and desktop, same queue after docking")
+    # An unrelated process must appear automatically and stay discoverable when hidden.
+    client = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            """
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQuick import QQuickWindow
+app = QGuiApplication([])
+app.setDesktopFileName("org.gnome.calculator")
+win = QQuickWindow()
+win.setTitle("Task fixture")
+win.resize(330, 350)
+win.show()
+app.exec()
+""",
+        ]
+    )
+    try:
+
+        def rows():
+            return list(session.tracker.rows.values())
+
+        wait_for(lambda: len(rows()) == 1, "missing external client")
+        row = rows()[0]
+        assert row["label"] == "Calculator", row
+        ident = row["id"]
+
+        def dock_item(item):
+            if item.objectName() == "dockorg.gnome.calculator":
+                return item
+            return next(
+                (
+                    match
+                    for child in item.childItems()
+                    if (match := dock_item(child)) is not None
+                ),
+                None,
+            )
+
+        def click_task():
+            button = dock_item(phone.contentItem())
+            assert button and button.isVisible()
+            center = button.mapToScene(QPointF(button.width() / 2, button.height() / 2))
+            QTest.mouseClick(phone, Qt.LeftButton, pos=center.toPoint())
+
+        wait_for(lambda: rows()[0]["focused"], "client focus not reported")
+        QTest.qWait(150)
+        click_task()
+        wait_for(
+            lambda: rows() and rows()[0]["hidden"], "window missing from scratchpad"
+        )
+        phone.toggleTasks()
+        wait_for(lambda: "Maple Overview" in views(), "Overview failed")
+        capture("overview-live", "HEADLESS-1")
+        phone.toggleTasks()
+        QTest.qWait(150)
+        click_task()
+        wait_for(
+            lambda: rows() and rows()[0]["focused"] and not rows()[0]["hidden"],
+            "restore failed",
+        )
+        phone.taskAction.emit(ident, "hide")
+        wait_for(lambda: rows() and rows()[0]["hidden"], "second hide failed")
+        sway("output HEADLESS-1 mode 716x720 scale 2")
+        wait_for(
+            lambda: phone.property("mobile") and not phone.property("standalone"),
+            "Keys layout did not return",
+        )
+        QTest.qWait(250)
+        phone.showOverview()
+        phone.taskAction.emit(ident, "focus")
+        wait_for(lambda: rows()[0]["focused"], "mobile task restore failed")
+
+        def full_screen(node):
+            if node.get("id") == ident:
+                return node["fullscreen_mode"] == 1
+            return any(
+                full_screen(child) for child in node["nodes"] + node["floating_nodes"]
+            )
+
+        wait_for(lambda: full_screen(sway("-t", "get_tree")), "mobile window clipped")
+        phone.taskAction.emit(ident, "close")
+        wait_for(lambda: not rows(), "closed client still listed")
+        print("PASS external client discovery, hide, Overview, restore and close")
+    finally:
+        if client.poll() is None:
+            client.terminate()
+        client.wait(timeout=3)
+        session.tracker.stop()
 
 
 if __name__ == "__main__":

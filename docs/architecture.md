@@ -2,9 +2,9 @@
 
 ## One session across displays
 
-KWin would manage Wayland windows and physical outputs. A Qt 6 and QML shell
-would render controls on each output. Applications built with Kirigami would
-adapt to their window size, even in a narrow desktop window.
+Sway manages Wayland windows and physical outputs. The Qt 6 and QML shell
+renders controls on each output. Apps should adapt to their window size,
+even in a narrow desktop window.
 
 The [prototype policy](../shell/presentation.hpp) takes logical dimensions
 after scaling, whether the output supports touch and an optional user choice.
@@ -23,13 +23,31 @@ pointer and keyboard equivalents, and the unified Hub.
 The [Maple Keys input contract](keyboard.md) separates fingerprint capture,
 programmable buttons and typing.
 
-## 0.4 window management
+## 0.5 window management
+
+The [development session](../image/atomic/README.md) subscribes to Sway
+events and shares a task list and local music player across outputs. Wine and
+Android integration are separate [experiments](compatibility.md). The
+[release roadmap](roadmap.md) tracks acceptance tests through 1.0 beta.
+
+### 0.4 foundation
 
 The [Fedora prototype](../image/atomic/README.md) runs a shared Qt editor on
 a phone shell and a Sway-managed desktop window. Qt reports display changes
 and Sway IPC places the windows. The Fedora direct-boot VM and two-output
-userspace tests are separate. The planned KWin backend and installed bootc
-deployment tests remain open.
+userspace tests are separate. Installed bootc deployment tests remain open.
+
+Keep Sway as the compositor. Use its configuration and IPC for window placement,
+focus and keyboard shortcuts. Test system gestures over an unrelated full-screen
+Wayland client. If the shell cannot reliably claim a reserved screen edge while
+leaving ordinary app gestures intact, evaluate a small Sway patch. Keep patches
+isolated, test each against upstream releases and propose general fixes upstream.
+
+The phone should run both layouts locally. On a physical Maple Keys board,
+verify that the display controller and Linux driver can drive the internal panel
+and an independent external monitor at the same time. Confirm the video path
+with the ODM, including USB-C DisplayPort Alt Mode if used, charging while docked,
+hotplug and suspend. A USB-C connector alone does not establish video support.
 
 ## 0.3 VM session
 
@@ -46,17 +64,17 @@ and moving an app between outputs remain open.
 | Area | Starting point | First verification |
 | --- | --- | --- |
 | Base | Fedora Atomic with OSTree deployments | Boot and roll back a development image on each CPU architecture |
-| Graphics | Linux DRM/KMS, Mesa, Wayland and KWin | Hot-plug a second display with different scaling |
+| Graphics | Linux DRM/KMS, Mesa, Wayland and Sway | Hot-plug a second display with different scaling |
 | Shell | Qt 6, QML and Kirigami | Show two layouts simultaneously and preserve focus |
 | Native apps | Flatpak and desktop portals | Open a user-selected file and deny access to unrelated files |
 | Mobile | ModemManager, NetworkManager and PipeWire | Verify suspend, call wake-up and audio routing on a reference phone |
-| Android | [Optional Waydroid environment](android.md) | Install and launch an app from the shell on ARM64 |
+| Android | [Waydroid multi-window mode](android.md) | Launch two apps independently alongside Notes, then test undocking |
+| Windows | [Wine on Wayland](compatibility.md) | Test Win32 programs on x86-64 first, then evaluate CPU translation on ARM64 |
 
 ## Why Fedora Atomic
 
-[Fedora Kinoite](https://fedoraproject.org/atomic-desktops/kinoite/) is the
-first candidate for the full desktop because it integrates KDE Plasma, KWin
-and Qt. The [0.1 boot test](images.md) uses lightweight Alpine VM components.
+The [Fedora bootc prototype](../image/atomic/Containerfile) packages Sway
+and Qt with the MapleOS shell. The [0.1 boot test](images.md) uses lightweight Alpine VM components.
 That work verifies CPU and console bring-up. Fedora deployment is a separate
 milestone.
 
@@ -92,7 +110,10 @@ for deployment behaviour shared by the Atomic desktops.
    targets. Stage an update, boot it, roll back and check user data, settings
    and Android state. Select a phone with working external display support
    before the physical docking test.
-4. **Hardware and Android.** Repeat the notes test with a physical dock.
+4. **App compatibility.** Prioritize [windowed Android apps](compatibility.md)
+   on a Binder-capable development machine. In parallel, check Wine programs
+   against the same window, input and visual requirements on x86-64.
+5. **Hardware and power.** Repeat the notes test with a physical dock.
    Run the Android acceptance tests and compare idle power consumption with
    the runtime enabled and disabled.
 

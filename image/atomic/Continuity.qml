@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import "MapleUI"
 
 Preview {
     id: handset
@@ -15,12 +17,128 @@ Preview {
     noteHost: docked || standalone ? app.contentItem : null
     SessionState { id: state; shell: handset }
 
+    liveSession: true
+    property var player: null
+    property bool musicOpen: false
+    property bool musicMinimized: true
+    media: player
+    musicEnabled: !!player
+    musicVisible: musicOpen
+    musicFocused: musicWindow.active
+    onRequestMusic: {
+        if (musicOpen && !musicMinimized && musicWindow.active) {
+            musicMinimized = true
+            return
+        }
+        musicOpen = true
+        musicMinimized = false
+        if (mobile && !docked) showMusic()
+        else focusPlayer()
+    }
+    property Window playerWindow: Window {
+        id: musicWindow
+        objectName: "musicWindow"
+        title: "Maple Music"
+        flags: Qt.FramelessWindowHint | Qt.Window
+        width: 690; height: 535
+        minimumWidth: 320; minimumHeight: 300
+        color: "transparent"
+        visible: handset.musicOpen && !handset.musicMinimized && (handset.standalone || handset.docked)
+        onVisibleChanged: if (visible) handset.focusPlayer()
+        onClosing: event => {
+            event.accepted = false
+            handset.player.stop()
+            handset.musicOpen = false
+        }
+    }
+    property Music musicPane: Music {
+        id: music
+        parent: mobile ? handset.musicPage : musicWindow.contentItem
+        anchors.fill: parent
+        player: handset.player
+        mobile: !handset.docked && !handset.standalone
+        onMinimize: handset.musicMinimized = true
+        onDismiss: {
+            if (mobile) handset.showOverview()
+            else musicWindow.close()
+        }
+    }
+
+    signal focusPlayer()
+    signal pinAction(string key)
+    function toggleTasks() {
+        if (mobile && !docked) showOverview()
+        else if (overview.visible) overview.hide()
+        else showTasks("")
+    }
+    onShowTasks: key => {
+        overview.filterKey = key
+        overview.show()
+        overview.requestActivate()
+    }
+    property Window overviewWindow: Window {
+        id: overview
+        title: "Maple Overview"
+        objectName: "taskOverview"
+        flags: Qt.FramelessWindowHint | Qt.Window
+        color: "transparent"
+        width: Math.min(470, handset.workspace.width - 32)
+        height: Math.min(540, handset.workspace.height - 36)
+        property string filterKey: ""
+        readonly property var filtered: filterKey ? handset.tasks.filter(g => g.key === filterKey) : handset.tasks
+        readonly property var choice: filterKey && filtered.length ? filtered[0] : null
+        onFilteredChanged: if (visible && filterKey && !filtered.length) hide()
+        Shortcut { sequence: "Escape"; onActivated: overview.hide() }
+        Surface {
+            anchors.fill: parent
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 12
+                RowLayout {
+                    Layout.fillWidth: true
+                    MapleText { Layout.fillWidth:true; elide: Text.ElideRight; text: overview.choice?.label || "Overview"; font.pixelSize: 24; emphasis: 600 }
+                    Tool {
+                        symbol: "pin"
+                        visible: !!overview.choice?.pinnable
+                        selected: !!overview.choice?.pinned
+                        hint: selected ? "Unpin from Dock" : "Pin to Dock"
+                        onClicked: handset.pinAction(overview.filterKey)
+                    }
+                    Tool { symbol: "x"; hint: "Close Overview"; onClicked: overview.hide() }
+                }
+                TaskList {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    groups: overview.filtered
+                    includeNotes: !overview.filterKey
+                    includeMusic: !overview.filterKey && handset.musicOpen
+                    onBuiltIn: name => {
+                        overview.hide()
+                        if (name === "Notes") handset.requestNotes()
+                        else handset.requestMusic()
+                    }
+                    onChoose: (ident,verb) => {
+                        if (verb === "focus") overview.hide()
+                        handset.taskAction(ident,verb)
+                    }
+                }
+                Tool {
+                    visible: !!overview.choice && !overview.choice.windows.length
+                    text: "Open application"
+                    onClicked: { overview.hide(); handset.launchPinned(overview.filterKey) }
+                }
+            }
+        }
+    }
+
     function dock() {
         standalone = false
         if (docked) return
+        musicMinimized = !musicActive
         showOverview()
         docked = true
-        desktop.minimized = false
+        desktop.minimized = !musicMinimized
         layoutRequested()
     }
     function undock(singleDesktop) {
@@ -29,6 +147,7 @@ Preview {
         const editing = !desktop.minimized
         docked = false
         if (singleDesktop) minimized = !editing
+        else if (musicOpen && !musicMinimized) showMusic()
         else if (editing) editNote()
         else showOverview()
     }
@@ -46,6 +165,16 @@ Preview {
 
     property Preview desktopWindow: Preview {
         id: desktop
+        liveSession: true
+        tasks: handset.tasks
+        musicEnabled: handset.musicEnabled
+        musicVisible: handset.musicVisible
+        musicFocused: musicWindow.active
+        media: handset.player
+        onRequestMusic: handset.requestMusic()
+        onTaskAction: (ident,verb) => handset.taskAction(ident,verb)
+        onLaunchPinned: key => handset.launchPinned(key)
+        onShowTasks: key => handset.showTasks(key)
         title: "Maple Desktop"
         visible: handset.docked
         shellOnly: true
