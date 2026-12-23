@@ -1,0 +1,55 @@
+#!/bin/sh
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+hostname maple
+mkdir -p /dev/shm
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /dev/shm
+mount -t tmpfs -o mode=755 tmpfs /run
+mount -t tmpfs -o mode=1777 tmpfs /tmp
+mount -t tmpfs -o mode=755 tmpfs /var
+mount -t tmpfs -o mode=755 tmpfs /home
+mkdir -p /var/lib/dbus /var/cache /var/log
+ln -s /run /var/run
+dbus-uuidgen --ensure=/var/lib/dbus/machine-id
+echo "MapleOS: release $(cat /etc/maple-release)"
+state=temporary
+case " $(cat /proc/cmdline) " in
+  *" maple.data=on "*)
+    for disk in /sys/block/vd*; do
+        [ -r "$disk/serial" ] && [ "$(cat "$disk/serial")" = maple-data ] || continue
+        mount -t ext4 -o ro,noload,nosuid,nodev,noexec "/dev/${disk##*/}" /home || continue
+        if [ -f /home/.maple-volume-v1 ] && [ ! -L /home/maple ]; then
+            umount /home
+            mount -t ext4 -o rw,nosuid,nodev,noexec "/dev/${disk##*/}" /home
+            state=persistent
+            break
+        fi
+        umount /home
+    done
+    if [ "$state" != persistent ]; then
+        echo "MapleOS: data disk rejected, shutting down without formatting"
+        poweroff -f
+    fi ;;
+esac
+mkdir -p /home/maple /run/user/1000
+chmod 700 /home/maple /run/user/1000
+chown 1000:1000 /home/maple /run/user/1000
+echo "MapleOS: storage=$state"
+udevd --daemon
+udevadm trigger --action=add
+udevadm settle --timeout=10
+export SEATD_VTBOUND=0
+seatd -g video &
+for i in $(seq 1 50); do [ -S /run/seatd.sock ] && break; sleep .1; done
+# The GUI runs as an ordinary account, with device access brokered by seatd.
+su -s /bin/sh maple -c /usr/bin/maple-session || echo "MapleOS: session failed"
+sync
+if [ "$state" = persistent ]; then
+    for i in $(seq 1 25); do umount /home 2>/dev/null && break; sleep .1; done
+    if grep -q " /home ext4 " /proc/mounts; then
+        echo "MapleOS: data disk still busy"
+        mount -o remount,ro /home || true
+    fi
+fi
+echo "MapleOS: session stopped"
+poweroff -f

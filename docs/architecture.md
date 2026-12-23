@@ -20,6 +20,19 @@ Do not treat a keyboard plugged into a dock as a global mode switch.
 The [shell roadmap](shell.md) covers the dark maple theme, gesture navigation,
 pointer and keyboard equivalents, and the unified Hub.
 
+The [Maple Keys input contract](keyboard.md) separates fingerprint capture,
+programmable buttons and typing.
+
+## Current VM session
+
+The [0.3 prototype](../image/session/README.md) boots an unprivileged
+Wayland client on a single virtual display on both architectures. Cage manages
+the QML window. The app windows inside it are simulated. A host tool selects
+a checked kernel, initramfs and read-only SquashFS root as a unit. An optional
+ext4 disk keeps the draft and Keys settings across deployments. This exercises
+a local rollback workflow. Fedora deployment integration, real window management
+and moving an app between outputs remain open.
+
 ## Proposed system
 
 | Area | Starting point | First verification |

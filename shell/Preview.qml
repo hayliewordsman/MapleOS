@@ -1,232 +1,402 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import "MapleUI"
 
 ApplicationWindow {
     id: root
-    width: 1000
-    height: 650
+    width: 1280
+    height: 800
     minimumWidth: 320
-    minimumHeight: 440
+    minimumHeight: 320
     visible: true
     title: "MapleOS  •  Hub preview"
     color: theme.canvas
+    font.family: Style.sans
+    font.pixelSize: 15
+    readonly property string uiFont: Style.sans
+    readonly property string titleFont: Style.serif
+    readonly property bool compact: height < 460
+    readonly property int margin: width > 1000 ? 20 : 12
+    readonly property int hubWidth: Math.min(width - 2 * margin, width > 1200 ? 377 : width >= 950 ? 354 : 320)
+    property bool maximized: false
+    property bool minimized: false
+    property real deltaX: 0
+    property real deltaY: 0
+    readonly property var note: notes.editor
+    property alias checkedItems: notes.checkedItems
+    background: Image {
+        source: "MapleUI/NorthShore.jpg"
+        fillMode: Image.PreserveAspectCrop
+        horizontalAlignment: root.mobile ? Image.AlignRight : Image.AlignHCenter
+        Rectangle { anchors.fill: parent; color: "#5624181a"; visible: root.mobile }
+    }
     MapleTheme { id: theme; objectName: "theme" }
+    readonly property MapleTheme paletteTokens: theme
 
-    readonly property bool wide: width >= 800
-    property bool pinned: false
-    property bool opened: false
+    readonly property bool mobile: Math.min(width, height) < 600
+    readonly property bool inApp: mobile && !!phone.activeApp
+    readonly property bool wide: !mobile && width >= 800
+    readonly property int page: phone.currentIndex
+    property bool overlayOpen: true
+    property bool pinned: true
+    readonly property bool opened: mobile ? page === 0 : overlayOpen
     property bool peeking: false
     readonly property bool alongside: wide && pinned && opened
     readonly property bool showing: opened || peeking
-    property int unread: 3
+    readonly property int unread: inbox.unread
+    property bool controlsOpen: false
+    property KeySetup shortcuts: null
+    readonly property bool configuringKeys: shortcuts?.visible ?? false
 
-    function openHub() {
+    function runShortcut(name) {
+        if (configuringKeys) return
+        if (name === "controls") {
+            setControls(!controlsOpen)
+            return
+        }
+        setControls(false)
+        if (name === "notes") {
+            if (mobile) phone.launch(phone.samples[0])
+            else {
+                minimized = false
+                if (opened && !alongside) dismiss()
+            }
+            note.forceActiveFocus()
+        } else if (name === "overview" || name === "apps") {
+            if (mobile) phone.navigate(name === "overview" ? 1 : 2)
+            else {
+                if (opened) dismiss()
+                if (name === "overview") {
+                    minimized = maximized = false
+                    deltaX = deltaY = 0
+                } else dock.forceActiveFocus()
+            }
+        } else {
+            const categories = {texts: "Texts", email: "Email", calendar: "Calendar", calls: "Calls"}
+            if (categories[name]) inbox.selectCategory(categories[name])
+            openHub()
+        }
+    }
+
+    function setControls(open) {
         peeking = false
-        opened = true
-        closeButton.forceActiveFocus()
+        controlsOpen = open
+        if (open)
+            controls.forceActiveFocus()
+    }
+
+    onMobileChanged: {
+        peeking = false
+        if (mobile)
+            phone.navigate(overlayOpen ? 0 : 1)
+        else
+            overlayOpen = page === 0
+    }
+    function openHub() {
+        setControls(false)
+        if (mobile) {
+            phone.navigate(0)
+            inbox.forceActiveFocus()
+        } else {
+            overlayOpen = true
+            closeButton.forceActiveFocus()
+        }
     }
     function dismiss() {
-        opened = peeking = pinned = false
-        note.forceActiveFocus()
+        if (controlsOpen) {
+            setControls(false)
+            return
+        }
+        if (opened && inbox.composing) {
+            inbox.leaveReply()
+            return
+        }
+        peeking = false
+        if (mobile) {
+            if (opened || phone.activeApp)
+                phone.navigate(1)
+        } else {
+            overlayOpen = pinned = false
+            note.forceActiveFocus()
+        }
     }
     Shortcut {
         sequence: "Ctrl+Shift+H"
-        onActivated: root.opened ? root.dismiss() : root.openHub()
+        enabled: !root.configuringKeys
+        onActivated: root.controlsOpen ? root.openHub() : root.opened ? root.dismiss() : root.openHub()
     }
-    Shortcut { sequence: "Escape"; enabled: root.showing; onActivated: root.dismiss() }
-
-    component ActionButton: Button {
-        id: action
-        property bool accent: false
-        implicitWidth: label.implicitWidth + 30
-        implicitHeight: 44
-        hoverEnabled: true
-        contentItem: Text {
-            id: label
-            text: action.text
-            color: action.accent ? theme.canvas : theme.ink
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            font.pixelSize: 14
-            font.weight: Font.DemiBold
-        }
-        background: Rectangle {
-            radius: 12
-            color: action.accent ? (action.hovered ? theme.focus : theme.maple)
-                                : (action.hovered || action.down ? theme.line : theme.raised)
-            border.width: action.visualFocus ? 2 : 0
-            border.color: action.accent ? theme.canvas : theme.focus
-        }
-    }
+    Shortcut { sequence: "Escape"; enabled: !root.configuringKeys && (root.controlsOpen || root.showing || root.inApp); onActivated: root.dismiss() }
 
     header: Rectangle {
-        height: 68
-        color: theme.panel
+        height: root.compact ? 28 : root.mobile ? 46 : 40
+        color: root.mobile && !root.showing && !root.controlsOpen && !phone.activeApp ? "#30000000" : Style.surface
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            spacing: 10
-            Image { source: "maple.svg"; sourceSize: Qt.size(29, 29) }
-            Text { text: "MapleOS"; color: theme.ink; font.pixelSize: 18; font.bold: true }
-            Item { Layout.fillWidth: true }
-            ActionButton {
-                objectName: "peek"
-                visible: !root.opened
-                text: "Peek"
+            anchors.leftMargin: 18; anchors.rightMargin: 16
+            spacing: 13
+            Image { visible: !root.mobile; source: "maple.svg"; sourceSize: Qt.size(22, 22) }
+            MapleText { text: root.mobile ? "9:41" : "MapleOS"; emphasis: 700; font.pixelSize: 15 }
+            Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
+            Tool { visible: !root.mobile; text: "Notes"; onClicked: root.minimized = !root.minimized }
+            Tool {
+                visible: !root.mobile && !root.opened && !root.controlsOpen
+                objectName: "peek"; text: "Peek"; symbol: "eye"; size: 16
                 onClicked: root.peeking = !root.peeking
             }
-            ActionButton {
-                objectName: "hub"
-                text: root.opened ? "Hide Hub" : "Hub  ·  " + root.unread
-                accent: !root.opened
-                onClicked: root.opened ? root.dismiss() : root.openHub()
+            Tool {
+                visible: !root.mobile && !root.opened
+                objectName: "hub"; symbol: "inbox"; text: "Hub  ·  " + root.unread
+                onClicked: root.openHub()
+            }
+            Item { Layout.fillWidth: true }
+            AbstractButton {
+                objectName: "openControls"
+                implicitWidth: icons.implicitWidth + 8
+                implicitHeight: parent.height
+                Accessible.name: "Control Center"
+                focusPolicy: Qt.StrongFocus
+                onClicked: root.setControls(!root.controlsOpen)
+                background: Rectangle { radius: 8; color: parent.hovered || parent.visualFocus ? theme.raised : "transparent" }
+                contentItem: Row {
+                    id: icons
+                    spacing: root.mobile ? 8 : 14
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; symbol: root.mobile ? "signal" : "volume-2"; size: 18 }
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; symbol: "wifi"; size: 18 }
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; symbol: "battery-full"; size: 22 }
+                }
+            }
+            Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
+            MapleText { visible: !root.mobile; text: "Sat, Oct 10    9:41 AM"; font.pixelSize: 14; emphasis: 500 }
+        }
+        DragHandler {
+            target: null
+            xAxis.enabled: false
+            onActiveTranslationChanged: {
+                if (active && activeTranslation.y > 45)
+                    root.setControls(true)
             }
         }
     }
 
-    Item {
+    MobilePages {
+        id: phone
+        objectName: "pages"
         anchors.fill: parent
-        anchors.leftMargin: root.alongside ? panel.width : 0
-        enabled: !root.showing || root.alongside
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: root.wide ? 48 : 24
-            spacing: 18
-            Text { text: "NOTES   /   LOCAL DRAFT"; color: theme.maple; font.letterSpacing: 2; font.pixelSize: 12 }
-            Text { text: "Field notes"; color: theme.ink; font.pixelSize: 34; font.weight: Font.DemiBold }
-            Rectangle { Layout.fillWidth: true; height: 1; color: theme.line }
-            ScrollView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                TextArea {
-                    id: note
-                    objectName: "note"
-                    focus: true
-                    padding: 0
-                    wrapMode: TextEdit.Wrap
-                    color: theme.ink
-                    selectionColor: theme.maple
-                    selectedTextColor: theme.canvas
-                    font.pixelSize: 18
-                    background: null
-                    text: "The first maples are turning along the north trail.\n\nBring the camera and a spare battery on Saturday."
-                }
+        visible: root.mobile
+        enabled: !root.controlsOpen
+        theme: root.paletteTokens
+        draft: note.text
+        onControlsRequested: root.setControls(true)
+        onCategoryRequested: category => {
+            inbox.selectCategory(category)
+            root.openHub()
+        }
+    }
+    Item {
+        id: workspace
+        parent: root.mobile ? phone.notePage : root.contentItem
+        anchors.fill: parent
+        anchors.leftMargin: root.alongside ? root.hubWidth + 2 * root.margin : 0
+        anchors.bottomMargin: root.mobile ? 0 : dock.height + 28
+        enabled: !root.controlsOpen && (!root.showing || root.alongside)
+        visible: root.mobile || !root.minimized
+        Notes {
+            id: notes
+            theme: root.paletteTokens
+            mobile: root.mobile
+            maximized: root.maximized
+            width: !floating ? parent.width : Math.min(parent.width - 16, root.width >= 1200 ? 540 : 492)
+            height: !floating ? parent.height : Math.min(parent.height - 24, 514)
+            x: floating ? Math.max(0, Math.min(parent.width - width,
+                (parent.width - width) * (root.alongside ? .12 : .5) + root.deltaX)) : 0
+            y: floating ? Math.max(0, Math.min(parent.height - height, (parent.height - height) * .52 + root.deltaY)) : 0
+            onMoved: (dx,dy) => {
+                root.deltaX = x + dx - (parent.width - width) * (root.alongside ? .12 : .5)
+                root.deltaY = y + dy - (parent.height - height) * .52
             }
-            Text {
-                Layout.fillWidth: true
-                text: root.wide ? "Ctrl + Shift + H    Open Hub      /      Esc    Dismiss"
-                                : "Swipe up from the bar, then right for Hub"
-                color: theme.muted
-                font.pixelSize: 13
-                wrapMode: Text.Wrap
+            onMaximize: root.maximized = !root.maximized
+            onMinimize: root.minimized = true
+            onCloseNote: root.mobile ? phone.navigate(1) : root.minimized = true
+        }
+    }
+    Dock {
+        id: dock
+        objectName: "dock"
+        visible: !root.mobile
+        unread: root.unread
+        hubVisible: root.opened
+        notesVisible: !root.minimized
+        x: (parent.width - width) / 2 + (root.alongside ? Math.min(root.hubWidth / 2, (parent.width - width) / 2 - 5) : 0)
+        y: parent.height - height - 6
+        onLaunch: destination => {
+            if (destination === "Controls") root.setControls(true)
+            else if (destination === "Notes") {
+                root.minimized = false
+                note.forceActiveFocus()
+            } else if (destination === "Overview") {
+                root.maximized = false
+                root.minimized = false
+                root.deltaX = root.deltaY = 0
+                root.pinned = root.wide
+                inbox.selectCategory("All categories")
+                root.openHub()
+            } else if (destination === "Hub" && root.opened) root.dismiss()
+            else {
+                const types = {"Messages":"Texts", "Mail":"Email", "Files":"Apps", "Calls":"Calls", "Calendar":"Calendar"}
+                inbox.selectCategory(types[destination] || "All categories")
+                root.openHub()
             }
         }
     }
     Rectangle {
-        visible: root.showing && !root.alongside
+        visible: root.peeking || (!root.mobile && root.opened && !root.alongside)
         anchors.fill: parent
         color: "#88000000"
         MouseArea { anchors.fill: parent; onClicked: root.dismiss() }
     }
-    Rectangle {
+    Surface {
         id: panel
-        visible: root.showing
-        width: Math.min(root.width, 390)
-        height: parent.height
-        color: theme.panel
+        parent: root.mobile && !root.peeking ? phone.hubPage : root.contentItem
+        enabled: !root.controlsOpen
+        visible: root.mobile || root.showing
+        floating: !root.mobile
+        x: root.mobile ? 0 : root.margin
+        y: x
+        width: root.mobile ? parent.width : root.hubWidth
+        height: root.mobile ? parent.height : parent.height - y - (root.alongside && dock.x < x + width + 6 ? dock.height + 16 : 3)
+        color: root.mobile ? "#1e1a1b" : "#fb211d1e"
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 16
-            spacing: 12
+            anchors.leftMargin: parent.width < 360 ? 15 : 22
+            anchors.rightMargin: anchors.leftMargin
+            anchors.topMargin: root.compact ? 4 : root.mobile ? 12 : 19
+            anchors.bottomMargin: root.compact ? 4 : 12
+            spacing: root.compact ? 3 : 12
             RowLayout {
+                visible: !root.compact && !inbox.composing
                 Layout.fillWidth: true
-                Text { text: root.peeking ? "Peek" : "Hub"; font.pixelSize: 28; font.bold: true; color: theme.ink }
+                spacing: 10
+                MapleText { text: root.peeking ? "Peek" : "Hub"; font.pixelSize: root.mobile ? 36 : 30; emphasis: 600; font.letterSpacing: -1 }
+                Rectangle {
+                    visible: root.unread > 0
+                    width: 23; height: 23; radius: 12; color: theme.maple
+                    MapleText { anchors.centerIn: parent; text: root.unread; color: theme.canvas; font.pixelSize: 13; emphasis: 700 }
+                }
                 Item { Layout.fillWidth: true }
-                ActionButton {
-                    objectName: "pin"
+                Glyph { visible: root.mobile; symbol: "inbox"; size: 23 }
+                Tool {
+                    objectName: "pin"; symbol: "pin"
                     visible: root.wide && root.opened
-                    text: root.pinned ? "Unpin" : "Pin"
+                    selected: root.pinned
+                    hint: selected ? "Unpin Hub" : "Pin Hub"
                     onClicked: root.pinned = !root.pinned
                 }
-                ActionButton {
+                Tool {
                     id: closeButton
                     objectName: "close"
-                    text: "Close"
+                    visible: !root.mobile
+                    symbol: "x"; hint: "Close Hub"
                     onClicked: root.dismiss()
                 }
             }
-            Text {
-                text: root.unread + " unread   /   Sample inbox"
-                color: theme.muted
-                font.pixelSize: 14
-            }
-            ListView {
+            HubInbox {
                 id: inbox
+                objectName: "hubInbox"
+                theme: root.paletteTokens
+                preview: root.peeking
+                compact: root.compact
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 8
-                clip: true
-                model: ListModel {
-                    ListElement { sourceName: "Messages"; titleText: "Sam Rivera"; summary: "See you at the trailhead at nine?"; readItem: false }
-                    ListElement { sourceName: "Mail"; titleText: "North Shore Park"; summary: "Your campsite reservation"; readItem: false }
-                    ListElement { sourceName: "Calendar"; titleText: "Photo walk"; summary: "Saturday, 9:00–11:00"; readItem: false }
-                }
-                delegate: ItemDelegate {
-                    id: message
-                    required property int index
-                    required property string sourceName
-                    required property string titleText
-                    required property string summary
-                    required property bool readItem
-                    width: inbox.width
-                    height: 105
-                    padding: 14
-                    enabled: root.opened
-                    hoverEnabled: true
-                    Accessible.name: sourceName + " " + titleText + (readItem ? " Mark unread" : " Mark read")
-                    onClicked: {
-                        root.unread += readItem ? 1 : -1
-                        inbox.model.setProperty(index, "readItem", !readItem)
-                    }
-                    background: Rectangle {
-                        radius: 14
-                        color: message.hovered ? theme.line : theme.raised
-                        border.color: message.visualFocus ? theme.focus : "transparent"
-                    }
-                    contentItem: Column {
-                        spacing: 6
-                        Text {
-                            text: message.sourceName + (message.readItem ? "   ·   Read" : "   ·   Unread")
-                            color: [theme.maple, theme.amber, theme.sage][message.index]
-                            font.pixelSize: 13
-                        }
-                        Text { text: message.titleText; color: theme.ink; font.bold: !message.readItem; font.pixelSize: 17 }
-                        Text { text: message.summary; color: theme.muted; font.pixelSize: 14; width: parent.width; elide: Text.ElideRight }
-                    }
-                }
+                Layout.minimumHeight: 0
             }
-            ActionButton {
-                visible: root.peeking
+            Tool {
+                visible: root.peeking && !root.mobile
                 text: "Open Hub"
-                accent: true
+                selected: true
                 onClicked: root.openHub()
             }
-            Text { visible: root.opened; text: "Select an item to toggle read status."; color: theme.muted; font.pixelSize: 13 }
+
         }
     }
 
-    footer: Item {
-        height: 36
-        Rectangle { anchors.centerIn: parent; width: 95; height: 5; radius: 3; color: theme.muted }
+    Rectangle {
+        anchors.fill: parent
+        visible: root.controlsOpen
+        color: root.mobile ? theme.canvas : "#bd191617"
+        MouseArea { anchors.fill: parent; onClicked: root.setControls(false) }
+        ControlCenter {
+            id: controls
+            objectName: "controlCenter"
+            theme: root.paletteTokens
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(420, parent.width - 16)
+            height: Math.min(implicitHeight, parent.height - 8)
+            onDismiss: root.setControls(false)
+            hasShortcutKeys: !!root.shortcuts
+            onEditKeys: {
+                root.setControls(false)
+                root.shortcuts.edit()
+            }
+        }
+    }
+
+    BackEdge {
+        enabled: root.mobile && !root.configuringKeys
+                 && (root.inApp || root.controlsOpen || (root.opened && inbox.composing))
+        onBack: root.dismiss()
+    }
+
+    footer: Rectangle {
+        height: root.inApp ? (root.compact ? 20 : 26)
+              : root.mobile ? (root.compact ? 64 : 93) : 20
+        color: root.inApp ? notes.color : root.mobile ? theme.panel : "transparent"
+        MobileBar {
+            width: parent.width
+            height: root.compact ? 48 : 62
+            y: root.compact ? 0 : 6
+            visible: root.mobile && !root.inApp
+            theme: root.paletteTokens
+            page: root.page
+            unread: root.unread
+            onNavigate: destination => {
+                root.setControls(false)
+                if (destination === 0 && root.page === 0) inbox.leaveReply()
+                phone.navigate(destination)
+            }
+        }
+        Rectangle {
+            id: handle
+            objectName: "homeHandle"
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            visible: root.mobile || root.width < 1200
+            anchors.bottomMargin: root.inApp ? (parent.height - height) / 2
+                                : root.compact ? 5 : root.mobile ? 9 : 7
+            width: 95; height: 5; radius: 3; color: root.inApp ? theme.ink : theme.muted
+        }
         MouseArea {
+            id: gesture
             objectName: "gesture"
-            anchors.fill: parent
-            enabled: !root.opened
+            anchors.bottom: parent.bottom
+            height: root.inApp ? parent.height : root.compact ? 16 : root.mobile ? 23 : parent.height
+            width: parent.width
+            enabled: !root.opened && !root.controlsOpen
+            Accessible.ignored: !root.inApp || !enabled
+            Accessible.role: Accessible.Button
+            Accessible.name: "Return to Overview"
+            Accessible.onPressAction: if (root.inApp && enabled) phone.navigate(1)
             property real startX
             property real startY
+            property real holdY
             property bool lifted
+            // A short upward swipe leaves the app. Holding previews the Hub.
+            Timer {
+                id: holdForPeek
+                interval: 320
+                onTriggered: if (gesture.pressed && gesture.lifted && root.inApp)
+                                 root.peeking = true
+            }
             onPressed: mouse => {
                 startX = mouse.x
                 startY = mouse.y
@@ -235,16 +405,34 @@ ApplicationWindow {
             onPositionChanged: mouse => {
                 if (!lifted && startY - mouse.y > 40 && Math.abs(mouse.x - startX) < 48) {
                     lifted = true
-                    root.peeking = true
+                    holdY = mouse.y
+                    if (root.inApp) holdForPeek.start()
+                    else root.peeking = true
+                } else if (lifted && startY - mouse.y < 20) {
+                    holdForPeek.stop()
+                    root.peeking = false
+                } else if (holdForPeek.running && Math.abs(mouse.y - holdY) > 10) {
+                    // Continuous slow swipes should still land in Overview.
+                    holdY = mouse.y
+                    holdForPeek.restart()
                 }
             }
             onReleased: mouse => {
-                if (lifted && mouse.x - startX > 64 && startY - mouse.y > 32)
+                holdForPeek.stop()
+                const dx = mouse.x - startX
+                const up = startY - mouse.y
+                const tap = !lifted && Math.abs(startX - width / 2) <= handle.width / 2 + 12
+                            && Math.abs(dx) < 10 && Math.abs(up) < 10
+                if (lifted && dx > 64 && up > 32)
                     root.openHub()
-                else if (lifted)
-                    root.dismiss()
+                else if (root.inApp && !root.peeking && (tap || (up > 40 && Math.abs(dx) < 48)))
+                    phone.navigate(1)
+                root.peeking = false
             }
-            onCanceled: if (lifted) root.dismiss()
+            onCanceled: {
+                holdForPeek.stop()
+                root.peeking = false
+            }
         }
     }
 }

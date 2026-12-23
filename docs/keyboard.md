@@ -1,0 +1,70 @@
+# Maple Keys input and first run
+
+The [Keys session](../shell/MapleKeys.qml) has two assignable buttons. Each
+starts Off and can stay Off. The centre sensor is reserved for fingerprint
+capture. It has no Home, tap, double tap, hold, wake shortcut or swipe action.
+A successful biometric check may authenticate the user. It must never activate
+a shell shortcut or synthesize input. The prototype has no biometric driver
+or enrollment service.
+
+| First run | Example choices |
+| --- | --- |
+| ![Setup](keys/setup.png) | ![Hub and Notes](keys/example.png) |
+
+Select Triangle or Square, choose an action and select Continue. Choices include
+Hub, Overview, Apps, Notes, Control Center, Messages, Mail, Calendar, Calls
+and Off. Messages, Mail, Calendar and Calls open filtered Hub views. The keys
+can share an action. A hold never repeats an action. Back is a gesture and
+Overview replaces Recents. Neither physical button is reserved for navigation.
+
+Open Control Center and select the keyboard icon to change assignments. Save
+applies the draft. Cancel preserves both previous assignments. On a persistent
+account, settings live in `$XDG_CONFIG_HOME/MapleOS/shortcuts.ini` (normally
+`~/.config/MapleOS/shortcuts.ini`). Only action IDs and setup completion are
+stored. The generic preview and external keyboards do not trigger setup.
+
+## Exercise the session
+
+After installing [the Qt preview dependencies](shell.md), run the following
+from the repository root on a Linux desktop.
+
+```sh
+build/qt/bin/pyside6-qml shell/MapleKeys.qml
+build/qt/bin/python tests/keys.py
+```
+
+The shell receives F29 and F30 as internal Triangle and Square shortcuts.
+The Linux tests feed two simulated devices directly into Qt's evdev plugin
+using pipes. The pipes lack keyboard LED support, so a query warning is
+expected. Tests run in a temporary configuration directory and never read
+the host's input devices. See the [graphical VM instructions](../image/graphical/README.md)
+for a bootable setup preview.
+
+## ODM input contract
+
+These are proposed board requirements. The Titan Pocket image establishes
+physical placement only. Confirm codes and wiring on the ODM sample.
+
+* Expose the two adjacent buttons on a separate Linux input node named
+  `Maple Keys navigation`. Triangle emits `KEY_BACK` (158) and Square emits
+  `KEY_APPSELECT` (580). The [strip map](../image/graphical/strip-keymap.sh)
+  admits only those two codes on that device. Home, Homepage, mouse clicks
+  and other events from this node are discarded before Qt dispatch.
+* Expose typing and touch separately as `Maple Keys keyboard` and
+  `Maple Keys touchscreen`. Preserve normal Home on typing keyboards. Never
+  duplicate navigation or sensor presses on these devices.
+* Disable fingerprint navigation and key emulation in firmware and the
+  sensor driver. Route the scanner only to the biometric service. A shared
+  sensor and keyboard node needs driver separation or verified scancodes
+  before hardware enablement. Do not ignore Home globally.
+* The development session uses dedicated evdev readers. A future KWin
+  session must enforce the same per-device isolation before client dispatch,
+  including on the lock screen and for Android apps. Verify the built-in
+  device path against the board description when integrating that session.
+
+On hardware, record the board and firmware revision. Verify tap, hold,
+double tap, swipe, failed authentication and successful authentication on
+the scanner produce no keyboard, pointer or navigation events. Test the
+two buttons independently with keys Off, after reassignment, after suspend,
+and after restarting. Confirm the keyboard, gestures and scanner still work
+together and external Home keeps moving the text cursor.

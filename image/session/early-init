@@ -1,0 +1,23 @@
+#!/bin/busybox sh
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+echo "MapleOS: starting $(uname -m) kernel $(uname -r)"
+for module in /drivers/*.ko; do insmod "$module"; done
+# Identify the immutable root by its QEMU serial, independent of probe order.
+for i in $(seq 1 80); do
+    for disk in /sys/block/vd*; do
+        [ -r "$disk/serial" ] || continue
+        if [ "$(cat "$disk/serial")" = maple-system ]; then
+            mount -t squashfs -o ro "/dev/${disk##*/}" /system
+            for dir in proc sys dev; do mount --move "/$dir" "/system/$dir"; done
+            exec switch_root /system /sbin/maple-init
+        fi
+    done
+    sleep .1
+done
+echo "MapleOS: missing system disk"
+poweroff -f

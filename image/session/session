@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+export XDG_RUNTIME_DIR=/run/user/1000 XDG_CONFIG_HOME="$HOME/.config"
+export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software QML_DISABLE_DISK_CACHE=1
+export XDG_SESSION_TYPE=wayland QT_QUICK_CONTROLS_STYLE=Basic
+export LIBSEAT_BACKEND=seatd WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+cd "$HOME"
+case " $(cat /proc/cmdline) " in
+    *" maple.profile=keys "*) export QT_SCALE_FACTOR=2; shell=KeysSession ;;
+    *) shell=DesktopSession ;;
+esac
+echo "MapleOS: user=$(id -u) session=$shell"
+exec dbus-run-session -- cage -- /usr/lib/qt6/bin/qmlscene --apptype gui --fullscreen "/maple/$shell.qml"

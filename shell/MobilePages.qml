@@ -1,0 +1,216 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Layouts
+import "MapleUI"
+
+SwipeView {
+    id: pages
+    required property MapleTheme theme
+    required property string draft
+    property alias hubPage: hubPage
+    property alias notePage: notePage
+    signal categoryRequested(string category)
+    property string activeApp: ""
+    // Horizontal drags inside a running app belong to its content.
+    interactive: !activeApp
+    signal controlsRequested()
+    readonly property var samples: [
+        {name: "Notes", icon: "notebook-pen", tone: 0},
+        {name: "Messages", icon: "message-circle", tone: 2, type: "Texts"},
+        {name: "Calendar", icon: "calendar-days", tone: 1, type: "Calendar"},
+        {name: "Mail", icon: "mail", tone: 3, type: "Email"},
+        {name: "Calls", icon: "phone", tone: 4, type: "Calls"},
+        {name: "Weather", icon: "cloud-sun", tone: 3, type: "Apps"},
+        {name: "Hub", icon: "inbox", tone: 0, type: "All categories"},
+        {name: "Controls", icon: "settings-2", tone: 5}
+    ]
+    function launch(app) {
+        if (app.name === "Notes") {
+            setCurrentIndex(1)
+            activeApp = app.name
+        } else if (app.name === "Controls") controlsRequested()
+        else categoryRequested(app.type)
+    }
+    clip: true
+    currentIndex: 1
+    // Keep the physical direction of the Hub gesture independent of text direction.
+    LayoutMirroring.enabled: false
+
+    function navigate(index) {
+        activeApp = ""
+        setCurrentIndex(index)
+    }
+    onCurrentIndexChanged: if (currentIndex !== 1) activeApp = ""
+
+    Item { id: hubPage }
+
+    Item {
+        Item {
+            id: notePage
+            anchors.fill: parent
+            visible: pages.activeApp === "Notes"
+        }
+        Cards { visible: !pages.activeApp; overview: true }
+    }
+
+    Item { Cards { overview: false } }
+
+    component Cards: ColumnLayout {
+        id: grid
+        required property bool overview
+        readonly property bool landscape: width > 530 && height < 480
+        anchors.fill: parent
+        anchors.margins: height < 300 ? 8 : 18
+        spacing: height < 300 ? 6 : 20
+        MapleText {
+            visible: grid.height > 310
+            Layout.topMargin: 22
+            text: grid.overview ? "Overview" : "Apps"
+            font.pixelSize: 35
+            font.letterSpacing: -1
+            emphasis: 600
+        }
+        GridLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            columns: grid.landscape ? (grid.overview ? 4 : 8) : grid.overview ? 2 : 4
+            columnSpacing: grid.overview ? 12 : 3
+            rowSpacing: 14
+            Repeater {
+                model: grid.overview ? [0, 5, 2, 1] : [0, 1, 2, 3, 4, 5, 6, 7]
+                Button {
+                    id: card
+                    required property int modelData
+                    readonly property var app: pages.samples[modelData]
+                    readonly property bool small: grid.overview && height < 195
+                    objectName: (grid.overview ? "card" : "launch") + app.name
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumWidth: 0
+                    Layout.minimumHeight: 0
+                    Layout.preferredWidth: 1
+                    Layout.preferredHeight: grid.overview ? 222 : 110
+                    Layout.maximumHeight: Layout.preferredHeight
+                    Layout.alignment: Qt.AlignTop
+                    padding: 0
+                    Accessible.name: app.name
+                    onClicked: pages.launch(app)
+                    background: Rectangle {
+                        radius: 19
+                        color: card.hovered || card.down ? pages.theme.raised : grid.overview ? "#fc221e1f" : "transparent"
+                        border.color: card.visualFocus ? pages.theme.focus : grid.overview ? Style.rule : "transparent"
+                    }
+                    contentItem: Item {
+                        clip: true
+                        Column {
+                            visible: !grid.overview
+                            anchors.centerIn: parent
+                            spacing: 8
+                            Tile {
+                                raised: true
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                size: Math.min(60, card.width - 12, Math.max(36, card.height - 26))
+                                symbol: card.app.icon
+                                tone: card.app.tone
+                            }
+                            MapleText {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: card.app.name
+                                emphasis: 600
+                                font.pixelSize: card.width < 80 ? 12 : 14
+                                style: Text.Raised
+                                styleColor: "#55100a0a"
+                            }
+                        }
+                        ColumnLayout {
+                            visible: grid.overview
+                            anchors.fill: parent
+                            anchors.margins: card.small || card.width < 160 ? 10 : 14
+                            spacing: card.small ? 5 : 9
+                            RowLayout {
+                                Glyph { symbol: card.app.icon; size: 18; tint: Style.tints[0] }
+                                MapleText { text: card.app.name; font.pixelSize: 14; emphasis: 550 }
+                            }
+                            Rectangle { Layout.fillWidth: true; color: Style.rule; height: 1 }
+                            ColumnLayout {
+                                visible: !card.small && card.app.name === "Notes"
+                                spacing: 8
+                                MapleText {
+                                    text: "Field notes"
+                                    font.family: Style.serif
+                                    font.variableAxes: Style.noteAxes
+                                    font.pixelSize: card.width < 160 ? 18 : 21
+                                }
+                                MapleText {
+                                    Layout.fillWidth: true
+                                    Layout.minimumHeight: 0
+                                    text: pages.draft
+                                    font.pixelSize: 13
+                                    wrapMode: Text.Wrap
+                                    color: pages.theme.muted
+                                    maximumLineCount: 4
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            ColumnLayout {
+                                visible: !card.small && card.app.name === "Weather"
+                                Layout.alignment: Qt.AlignHCenter
+                                spacing: 2
+                                Glyph { Layout.alignment: Qt.AlignHCenter; symbol: "cloud-sun"; size: 38; tint: Style.tints[1] }
+                                MapleText { Layout.alignment: Qt.AlignHCenter; text: "14°"; emphasis: 600; font.pixelSize: 40 }
+                                MapleText { text: "North Shore"; font.pixelSize: 14; color: pages.theme.muted }
+                            }
+                            ColumnLayout {
+                                visible: !card.small && card.app.name === "Calendar"
+                                spacing: 4
+                                MapleText { text: "SATURDAY"; font.pixelSize: 11; font.letterSpacing: 1.4; color: Style.tints[0]; emphasis: 700 }
+                                MapleText { text: "10"; emphasis: 600; font.pixelSize: 38 }
+                                MapleText { text: "Photo walk\n9:00 AM"; leftPadding: 9; font.pixelSize: 14; color: Style.tints[2]; emphasis: 600
+                                    Rectangle { height: parent.height; width: 3; color: Style.tints[2] }
+                                }
+                            }
+                            ColumnLayout {
+                                visible: !card.small && card.app.name === "Messages"
+                                spacing: 10
+                                MapleText { text: "Sam Rivera"; font.pixelSize: 17; emphasis: 600 }
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    implicitHeight: message.implicitHeight + 18
+                                    radius: 11; color: pages.theme.raised
+                                    MapleText {
+                                        id: message
+                                        x: 10; y: 9; width: parent.width - 20
+                                        text: "See you at the trailhead at nine?"
+                                        font.pixelSize: 13
+                                        wrapMode: Text.Wrap
+                                    }
+                                }
+                            }
+                            MapleText {
+                                visible: card.small
+                                Layout.fillWidth: true
+                                text: ["Field notes", "Sam Rivera", "Photo walk", "", "", "14°  North Shore"][card.modelData] || ""
+                                font.family: card.modelData === 0 ? Style.serif : Style.sans
+                                font.variableAxes: card.modelData === 0 ? Style.noteAxes : ({"wght":600})
+                                font.pixelSize: card.modelData === 0 ? 19 : 16
+                                elide: Text.ElideRight
+                            }
+                            MapleText {
+                                visible: card.small && card.height >= 104
+                                Layout.fillWidth: true
+                                color: pages.theme.muted
+                                font.pixelSize: 13
+                                text: [pages.draft, "See you at the trailhead at nine?", "Today, 9:00 AM", "", "", "Partly cloudy"][card.modelData] || ""
+                                wrapMode: Text.Wrap
+                                maximumLineCount: card.height > 123 ? 2 : 1
+                                elide: Text.ElideRight
+                            }
+                            Item { Layout.fillHeight: true }
+                        }
+                    }
+                }
+            }
+        }
+        Item { Layout.fillHeight: true; Layout.preferredHeight: 1 }
+    }
+}

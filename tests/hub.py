@@ -5,7 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QPoint, QPointF, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
-from PySide6.QtQuick import QQuickItem
+from PySide6 import QtQuick  # Register QQuickWindow with the QML engine.
 from PySide6.QtTest import QTest
 
 app = QGuiApplication([])
@@ -15,8 +15,16 @@ window = engine.rootObjects()[0]
 QTest.qWait(100)
 
 
-def item(name):
-    return window.findChild(QQuickItem, name)
+def item(name, parent=None):
+    # Repeater delegates are children in the visual tree.
+    parent = parent or window.contentItem()
+    if parent.objectName() == name:
+        return parent
+    for child in parent.childItems():
+        match = item(name, child)
+        if match is not None:
+            return match
+    return None
 
 
 def click(name):
@@ -28,6 +36,12 @@ def click(name):
 
 
 note = item("note")
+assert window.property("uiFont") == "DM Sans"
+assert item("noteTitle").property("font").family() == "Fraunces"
+assert note.property("font").family() == "DM Sans"
+print("PASS bundled shell and note typefaces")
+if window.property("opened"):
+    click("close")
 note.setProperty("cursorPosition", 9)
 draft = note.property("text")
 click("peek")
@@ -43,40 +57,148 @@ assert window.property("opened")
 click("close")
 print("PASS mouse, pin, keyboard and focus restoration")
 
+# Tablet Peek remains a read-only overlay.
+window.resize(768, 1024)
+QTest.qWait(80)
+click("peek")
+target = item("event1").mapToScene(QPointF(60, 28))
+QTest.mouseClick(window, Qt.LeftButton, pos=target.toPoint())
+assert window.property("unread") == 3
+click("close")
+assert note.hasActiveFocus()
+print("PASS tablet Peek preserves unread count and focus")
+
 window.resize(390, 780)
-QTest.qWait(60)
+QTest.qWait(100)
+touch = QTest.createTouchDevice()
+
+
+def swipe(start, end, step_ms=20):
+    QTest.touchEvent(window, touch, False).press(0, start, window).commit()
+    for step in range(1, 9):
+        point = start + (end - start) * (step / 8)
+        QTest.touchEvent(window, touch, False).move(0, point, window).commit()
+        QTest.qWait(step_ms)
+    QTest.touchEvent(window, touch, False).release(0, end, window).commit()
+    QTest.qWait(450)
+
+
+def check_app():
+    assert window.property("inApp") and note.isVisible()
+    assert item("homeHandle").isVisible() and item("gesture").isEnabled()
+    assert not any(item(name).isVisible() for name in ("tabHub", "tabOverview", "tabApps"))
+
+
+def check_page(index):
+    assert window.property("page") == index, window.property("page")
+    assert not any(item(name).isVisible() for name in ("close", "hub", "pin", "peek"))
+    assert all(item(name).isVisible() for name in ("tabHub", "tabOverview", "tabApps"))
+
+
+check_page(1)
+click("tabHub")
+QTest.qWait(400)
+check_page(0)
+left, right = QPoint(42, 266), QPoint(350, 266)
+for expected in [1, 2]:
+    swipe(right, left)
+    check_page(expected)
+for expected in [1, 0]:
+    swipe(left, right)
+    check_page(expected)
+assert window.property("unread") == 3
+click("event1")
+assert window.property("unread") == 2
+print("PASS horizontal pagination in both directions without accidental reads")
+
+click("tabApps")
+QTest.qWait(400)
+check_page(2)
+click("launchNotes")
+QTest.qWait(400)
+check_app()
+swipe(right, left)
+check_app()
+swipe(QPoint(190, 769), QPoint(190, 610), step_ms=75)
+check_page(1)
+click("tabHub")
+QTest.qWait(400)
+check_page(0)
+click("tabOverview")
+QTest.qWait(400)
+click("cardNotes")
+assert note.isVisible() and note.property("text") == draft and note.property("cursorPosition") == 9
+assert window.property("unread") == 2
+check_app()
+print("PASS app hides tabs, swipe up restores Overview and retains draft")
+
 start = QPoint(175, 765)
 QTest.mousePress(window, Qt.LeftButton, pos=start)
 QTest.mouseMove(window, start + QPoint(0, -80))
+assert not window.property("peeking")
+QTest.qWait(400)
 assert window.property("peeking")
-QTest.mouseRelease(window, Qt.LeftButton, pos=start)
-assert not window.property("showing")
+QTest.mouseRelease(window, Qt.LeftButton, pos=start + QPoint(0, -80))
+assert not window.property("showing") and note.isVisible()
 QTest.mousePress(window, Qt.LeftButton, pos=start)
 QTest.mouseMove(window, start + QPoint(0, -80))
 end = start + QPoint(120, -90)
 QTest.mouseMove(window, end)
 QTest.mouseRelease(window, Qt.LeftButton, pos=end)
-QTest.qWait(40)
-assert window.property("opened") and not item("pin").isVisible()
-click("close")
-assert note.property("text") == draft and note.property("cursorPosition") == 9
-print("PASS narrow layout, canceled peek, up-and-right drag and draft retention")
+QTest.qWait(450)
+check_page(0)
+window.resize(780, 390)
+QTest.qWait(100)
+check_page(0)
+swipe(QPoint(700, 135), QPoint(45, 135))
+check_page(1)
+click("cardNotes")
+check_app()
+QTest.keyClick(window, Qt.Key_Escape)
+check_page(1)
+print("PASS held Peek, up-and-right gesture, landscape navigation and Escape")
 
-touch = QTest.createTouchDevice()
-QTest.touchEvent(window, touch, False).press(0, start, window).commit()
-QTest.qWait(35)
-QTest.touchEvent(window, touch, False).move(0, start + QPoint(0, -80), window).commit()
-QTest.qWait(35)
-QTest.touchEvent(window, touch, False).move(0, end, window).commit()
-QTest.qWait(35)
-QTest.touchEvent(window, touch, False).release(0, end, window).commit()
-QTest.qWait(40)
-assert window.property("opened")
-QTest.mouseClick(window, Qt.LeftButton, pos=QPoint(120, 235))
-assert window.property("unread") == 2
-click("close")
-print("PASS simulated touch and unread count")
 
+window.resize(390, 780)
+QTest.qWait(120)
+click("tabHub")
+QTest.qWait(450)
+inbox = item("hubInbox")
+assert inbox.property("count") == 8
+click("sort")
+assert inbox.property("grouped")
+click("sort")
+category = item("category")
+for index, count in enumerate([8, 2, 2, 1, 1, 2]):
+    category.setProperty("currentIndex", index)
+    QTest.qWait(30)
+    assert inbox.property("count") == count
+category.setProperty("currentIndex", 2)
+click("filterUnread")
+assert inbox.property("count") == 1
+click("filterFlagged")
+assert inbox.property("count") == 1
+click("flag2")
+assert inbox.property("count") == 0
+click("filterAll")
+assert inbox.property("count") == 2
+print("PASS notification sources, grouping, status filters and flag state")
+
+for index, tab in enumerate(["tabHub", "tabOverview", "tabApps"]):
+    click(tab)
+    QTest.qWait(400)
+    swipe(QPoint(180, 4), QPoint(180, 210))
+    assert window.property("controlsOpen"), tab
+    check_page(index)
+    assert window.property("unread") == 2
+    click("done")
+    assert not window.property("controlsOpen")
+    check_page(index)
+click("launchMessages")
+QTest.qWait(450)
+check_page(0)
+assert inbox.property("category") == "Texts"
+print("PASS top swipe only opens Control Center and preserves page")
 
 def luminance(color):
     channels = (color.redF(), color.greenF(), color.blueF())
@@ -90,3 +212,64 @@ for surface in ("canvas", "panel", "raised", "line"):
         ratio = (luminance(theme.property(text)) + 0.05) / (luminance(theme.property(surface)) + 0.05)
         assert ratio >= 4.5, (surface, text, ratio)
 print("PASS text contrast on dark surfaces including hover")
+
+# A 2x device scale maps these logical dimensions to the 716 × 720 panel.
+window.resize(358, 360)
+QTest.qWait(160)
+check_page(0)
+click("tabOverview")
+QTest.qWait(450)
+click("cardNotes")
+check_app()
+swipe(QPoint(180, 5), QPoint(180, 150))
+assert window.property("controlsOpen") and not item("tabApps").isVisible()
+click("done")
+check_app()
+click("gesture")
+check_page(1)
+click("cardNotes")
+check_app()
+swipe(QPoint(179, 350), QPoint(180, 250))
+check_page(1)
+click("tabHub")
+QTest.qWait(450)
+check_page(0)
+print("PASS Keys handle tap, upward swipe and Control Center return")
+category.setProperty("currentIndex", 0)
+click("reply2")
+pane = item("replyPane")
+body = item("replyBody")
+assert pane.isVisible() and body.hasActiveFocus()
+assert window.property("unread") == 1
+assert not item("sendReply").isEnabled()
+body.setProperty("text", "Reserved for two")
+click("replyBack")
+click("reply1")
+assert body.property("text") == ""
+body.setProperty("text", "At nine")
+QTest.keyClick(window, Qt.Key_Escape)
+assert not pane.isVisible() and window.property("opened")
+click("reply2")
+assert body.property("text") == "Reserved for two"
+QTest.keyClick(window, Qt.Key_Return, Qt.ControlModifier)
+assert pane.property("previous") == "Reserved for two" and not body.property("text")
+click("replyBack")
+click("reply1")
+assert body.property("text") == "At nine"
+click("sendReply")
+assert pane.property("previous") == "At nine"
+click("tabOverview")
+QTest.qWait(420)
+check_page(1)
+click("tabHub")
+QTest.qWait(420)
+check_page(0)
+assert pane.property("previous") == "At nine"
+click("replyBack")
+window.resize(1440, 900)
+QTest.qWait(160)
+click("reply2")
+assert pane.isVisible() and pane.property("previous") == "Reserved for two"
+click("replyBack")
+assert not pane.isVisible()
+print("PASS square display, isolated reply drafts, local send preview and desktop replies")

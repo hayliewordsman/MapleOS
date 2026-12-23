@@ -9,6 +9,10 @@ visible pointer target and a keyboard route.
 
 ## Working Qt preview
 
+The [x86-64 graphical image](../image/graphical/README.md) and the desktop preview
+load the same Qt Quick files. The large-screen session opens with Hub pinned.
+Close Hub to try Peek.
+
 The [standalone preview](../shell/Preview.qml) has a sample Hub and an editable
 note. It starts in dark mode. Data stays in memory and disappears when you quit.
 Use a Linux desktop with Python 3.12 and a display. Run from the checkout root.
@@ -19,20 +23,64 @@ build/qt/bin/python -m pip install PySide6-Essentials==6.9.3
 build/qt/bin/pyside6-qml shell/Preview.qml
 ```
 
-| Task | Touch | Mouse | Keyboard |
-| --- | --- | --- | --- |
-| Preview without marking read | Slide up from the bottom bar and hold | Click Peek | Tab to Peek and press Space |
-| Open Hub | Continue right and release, or tap Hub | Click Hub | Ctrl+Shift+H |
-| Return to the draft | Reverse the peek or tap Close | Click Close or outside the overlay | Esc |
-| Work side by side | Tap Pin on wide screens | Click Pin or Unpin | Tab to Pin and press Space |
-| Change read status | Tap an inbox item | Click the item | Tab to an item and press Space |
+For the physical keyboard model use the [Maple Keys setup](keyboard.md).
+The fingerprint sensor has no navigation role.
 
-Resize the same window below 800 logical pixels to try the overlay. A pinned
-panel becomes an overlay on narrow screens. The note keeps its cursor and text.
-The preview handles gestures inside its own window. It cannot intercept input
-from other applications.
+### Phone navigation
 
-![Narrow Hub overlay](screenshots/hub-phone.png)
+The preview treats a short edge below 600 logical pixels as a phone. The
+Hub, Overview and Apps tabs stay visible on the three shell pages. The
+Hub badge counts unread events across all categories. There is no Hub close
+button on mobile.
+
+| From | Swipe left | Swipe right |
+| --- | --- | --- |
+| Hub | Overview | Stay on Hub |
+| Overview | Apps | Hub |
+| Apps | Stay on Apps | Overview |
+
+Open Notes from Overview or Apps. While an app is in front, only the off-white
+handle remains in the system footer. Swipe right from the left edge
+to go back from Notes, an inline reply, Control Center or a shortcut picker.
+Horizontal drags away from that edge belong to the app.
+Swipe up from the handle and release to return to Overview. Tapping the
+handle or pressing Esc also works. Lift and hold for a read-only Peek, then
+release to stay in the app or slide right to open Hub. Inline replies are part
+of Hub and keep the tabs visible.
+
+Tap any toolbar destination to jump directly to it. Swipe down from the top
+edge or click the status icons to open Control Center. It contains quick settings
+only. Done or Esc returns to the same page. Dragging vertically inside the
+Hub scrolls the list. The preview's switches and brightness slider are local
+to the demo and cannot change the host.
+
+![Mobile Hub with the three navigation tabs](screenshots/hub-phone.png)
+
+### Hub and notifications
+
+Hub is the single notification destination. Choose All categories, Texts,
+Email, Calls, Calendar or Apps. Apps includes other application notifications.
+Switch between Newest and By type to group the same records by source.
+All, Unread and Flagged apply within the selected category. Select a row to
+toggle its read state or its flag icon to change only the flag. Messages,
+Mail and Calendar in the sample launcher open their matching Hub views.
+
+Select the reply arrow on a text or email to write in Hub. Each event keeps
+its own draft in memory. Send and Ctrl+Enter simulate a reply locally.
+See the [Mail plan and Maple Keys captures](mail.md).
+
+The preview uses sample events. It does not connect to a phone modem,
+an email account or a live notification daemon. Text and email sending
+require the corresponding providers.
+
+### Tablet and desktop
+
+Peek is a read-only overlay. Click Peek, or lift from the bottom bar and
+hold, to check the inbox without changing the draft or marking anything read.
+Release a held peek to cancel, or continue right to open Hub. Click Hub or
+press Ctrl+Shift+H for the full interactive view. At 800 logical pixels wide
+or above, Pin keeps the Hub beside the editor. Close or Esc restores focus.
+Gestures only operate inside this preview window.
 
 Run the automated checks without a display with the following command.
 
@@ -41,6 +89,19 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software build/qt/bin/python tests/hu
 ```
 
 ## Default appearance
+
+[MapleUI](../shell/MapleUI/Style.qml) loads DM Sans for shell headings, labels,
+notifications and the editor. Fraunces is reserved for note titles, including
+the small title in Overview. The prototype uses weight 460 and optical size
+44 for the note title. Both variable fonts load from local files, including
+in the offline guest. The shell uses the variable axes API from Qt 6.7+.
+
+- [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) and
+  [Fraunces](https://github.com/google/fonts/tree/main/ofl/fraunces) ship with
+  their [SIL Open Font Licenses](../shell/MapleUI/fonts/).
+- The [Lucide icons](https://lucide.dev) include their
+  [license](../shell/MapleUI/icons/LICENSE.txt). The North Shore landscape
+  is an original MapleOS wallpaper.
 
 Use the [dark maple palette](../shell/MapleTheme.qml) across the shell, Hub,
 settings and native controls. The first session starts dark on every display.
@@ -64,10 +125,13 @@ text and 3:1 for control boundaries and focus indicators.
 1. **System navigation.** Move edge recognition into a nested KWin session.
    Swipe up and release to see running app cards, hold to peek, then slide
    right to enter Hub. Reverse to cancel. Add a taskbar overview button and
-   Meta+Tab, clickable cards, a top-edge settings gesture and a clickable
-   status menu. Preserve app scrolling and selection away from reserved edges.
-2. **Unified inbox.** Bring in mail, messages, calendar invitations and
-   notifications through separate opt-in providers. Deduplicate events by
+   Meta+Tab, clickable cards, a system-wide Control Center gesture and a
+   clickable status menu. Keep notification history exclusively in Hub. Preserve app scrolling and selection away from reserved edges.
+2. **Unified inbox.** Integrate SMS through the modem service, email
+   through an account provider, calendar invitations, calls and application
+   events through the desktop notification service. Support composing and
+   replying to texts and emails with explicit send actions. Route unrecognized
+   app categories into Apps and include them in All categories. Deduplicate events by
    account and source ID. Offer filters, search, read state, replies and
    deep links where supported. Show a clear offline state for each provider.
    Connect Android notifications only with permission. Peeking never sends

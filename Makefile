@@ -1,6 +1,7 @@
 .PHONY: test
 test: build/test-presentation
 	./build/test-presentation
+	python3 tests/deployments.py
 
 build/test-presentation: tests/presentation.cpp shell/presentation.hpp
 	mkdir -p build
@@ -17,3 +18,23 @@ run:
 
 smoke:
 	python3 tests/boot.py "$(ARCH)"
+
+VERSION ?= 0.3-dev
+PROFILE ?= desktop
+SESSION = python3 image/session/vm.py --arch "$(ARCH)"
+
+.PHONY: session-image session-activate session-run session-rollback session-recovery
+session-image:
+	bash image/session/build.sh "$(ARCH)" "$(VERSION)"
+
+session-activate:
+	$(SESSION) activate "$(VERSION)"
+
+session-run:
+	$(SESSION) run --profile "$(PROFILE)"
+
+session-rollback:
+	$(SESSION) rollback
+
+session-recovery:
+	$(SESSION) run --recovery --profile "$(PROFILE)"

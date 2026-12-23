@@ -1,0 +1,54 @@
+#!/bin/sh
+set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+/bin/busybox --install -s /usr/bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /tmp /run/user/0 /root
+chmod 700 /run/user/0
+hostname maple
+for driver in evdev psmouse bochs; do modprobe "$driver"; done
+echo "MapleOS 0.2 Qt development session"
+export HOME=/root XDG_RUNTIME_DIR=/run/user/0
+export QT_QPA_PLATFORM=linuxfb QT_QUICK_BACKEND=software QT_QUICK_CONTROLS_STYLE=Basic
+export QT_QPA_FB_NO_LIBINPUT=1 QT_QPA_FONTDIR=/maple/MapleUI/fonts
+export QML_DISABLE_DISK_CACHE=1
+# The ODM profile uses separate navigation, keyboard and touch devices.
+# Bind explicitly so Qt never discovers the strip as an ordinary keyboard.
+set -- --apptype gui --fullscreen
+case " $(cat /proc/cmdline) " in
+    *" maple.profile=keys "*)
+        export QT_QPA_FB_DISABLE_INPUT=1 QT_SCALE_FACTOR=2
+        unset QT_QPA_EVDEV_KEYBOARD_PARAMETERS
+        for input in /sys/class/input/event*; do
+            [ -e "$input/device/name" ] || continue
+            node="/dev/input/${input##*/}"
+            case "$(cat "$input/device/name")" in
+                "Maple Keys navigation")
+                    # A missing map would make Qt fall back to ordinary Home.
+                    [ -f /maple/strip.qmap ] && [ "$(wc -c < /maple/strip.qmap)" -eq 40 ] || continue
+                    set -- "$@" -plugin "evdevkeyboard:$node:keymap=/maple/strip.qmap" ;;
+                "Maple Keys keyboard"|"AT Translated Set 2 keyboard"|*" USB Keyboard")
+                    set -- "$@" -plugin "evdevkeyboard:$node" ;;
+                "Maple Keys touchscreen")
+                    set -- "$@" -plugin "evdevtouch:$node" ;;
+                *[Mm]ouse*)
+                    set -- "$@" -plugin "evdevmouse:$node" ;;
+            esac
+        done
+        set -- "$@" /maple/MapleKeys.qml
+        ;;
+    *)
+        # Generic VM. Discover PS/2 nodes even if enumeration order changes.
+        for input in /sys/class/input/event*; do
+            case "$(cat "$input/device/name")" in
+                *keyboard*) export QT_QPA_EVDEV_KEYBOARD_PARAMETERS="/dev/input/${input##*/}" ;;
+                *[Mm]ouse*) export QT_QPA_EVDEV_MOUSE_PARAMETERS="/dev/input/${input##*/}" ;;
+            esac
+        done
+        set -- "$@" /maple/Preview.qml
+        ;;
+esac
+/usr/lib/qt6/bin/qmlscene "$@" || echo "Qt exited with status $?"
+poweroff -f

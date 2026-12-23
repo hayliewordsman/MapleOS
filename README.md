@@ -4,13 +4,20 @@ MapleOS is a Linux operating system project for phones, tablets and desktops on
 x86-64 and ARM64. The first goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-## Try MapleOS 0.1 dev
+## Try MapleOS
 
-- [Boot the x86-64 or ARM64 ISO](docs/images.md) in QEMU. Each image starts
+- [Run the 0.3 Wayland session](image/session/README.md) on ARM64 or x86-64
+  in QEMU. Edit a note, switch builds and roll back with a separate home disk.
+  The Keys profile starts at shortcut setup.
+- [Boot the 0.1 x86-64 or ARM64 ISO](docs/images.md) in QEMU. Each image starts
   a temporary Linux console and tests the shell layout policy on the guest CPU.
 - [Try the interactive Hub preview](docs/shell.md) on a Qt desktop. Open Hub
-  with a mouse, keyboard or an up-and-right swipe. Pin it beside a note on wide
-  screens. The preview uses sample data and the default dark maple palette.
+  from the phone toolbar or swipe right from Overview. In Notes, swipe up
+  from the handle to return to Overview and restore the tabs. Swipe down
+  from the top edge for Control Center. On larger screens, peek at notifications
+  or pin Hub beside a note. All notifications use sample data.
+- [Build the 0.2 graphical development image](image/graphical/README.md)
+  to boot the same Qt shell in a disposable x86-64 QEMU guest.
 
 ![MapleOS Hub beside Notes](docs/screenshots/hub-desktop.png)
 
@@ -18,15 +25,15 @@ The Qt preview runs separately from the console ISOs. A full Fedora Atomic
 desktop, real inbox providers, Android support and physical phone support are
 planned.
 
-## Run the display policy tests
+## Run the display policy and deployment tests
 
-On Linux with GNU Make and a C++17 compiler, run the following from the repository root.
+On Linux with GNU Make, Python 3.10+ and a C++17 compiler, run the following from the repository root.
 
 ```sh
 make test
 ```
 
-The tests use simulated displays. You can run them without Qt, a compositor,
+The tests use simulated displays and small release fixtures. You can run them without Qt, a compositor,
 a physical dock or administrator privileges.
 
 ## Start here
