@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=MapleOS
+Comment=MapleOS Wayland development session
+Exec=sway -c /usr/share/mapleos/sway.conf
+TryExec=sway
+Type=Application
+DesktopNames=MapleOS;sway

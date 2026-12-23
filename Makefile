@@ -38,3 +38,10 @@ session-rollback:
 
 session-recovery:
 	$(SESSION) run --recovery --profile "$(PROFILE)"
+
+.PHONY: docking-test atomic-image
+docking-test:
+	sh tests/docking.sh
+
+atomic-image:
+	podman build -f image/atomic/Containerfile -t localhost/mapleos:0.4-dev .

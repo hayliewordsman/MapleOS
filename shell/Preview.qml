@@ -19,6 +19,14 @@ ApplicationWindow {
     readonly property bool compact: height < 460
     readonly property int margin: width > 1000 ? 20 : 12
     readonly property int hubWidth: Math.min(width - 2 * margin, width > 1200 ? 377 : width >= 950 ? 354 : 320)
+    // A docked session can give the existing editor a real Wayland window.
+    property Item noteHost: null
+    property bool shellOnly: false
+    signal requestNotes()
+    signal hideNotes()
+    signal resizeNotes()
+    function showOverview() { phone.navigate(1) }
+    function editNote() { runShortcut("notes") }
     property bool maximized: false
     property bool minimized: false
     property real deltaX: 0
@@ -57,6 +65,7 @@ ApplicationWindow {
         }
         setControls(false)
         if (name === "notes") {
+            if (noteHost || shellOnly) { requestNotes(); return }
             if (mobile) phone.launch(phone.samples[0])
             else {
                 minimized = false
@@ -138,7 +147,7 @@ ApplicationWindow {
             Image { visible: !root.mobile; source: "maple.svg"; sourceSize: Qt.size(22, 22) }
             MapleText { text: root.mobile ? "9:41" : "MapleOS"; emphasis: 700; font.pixelSize: 15 }
             Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
-            Tool { visible: !root.mobile; text: "Notes"; onClicked: root.minimized = !root.minimized }
+            Tool { visible: !root.mobile; text: "Notes"; onClicked: root.shellOnly ? (root.minimized ? root.requestNotes() : root.hideNotes()) : root.minimized = !root.minimized }
             Tool {
                 visible: !root.mobile && !root.opened && !root.controlsOpen
                 objectName: "peek"; text: "Peek"; symbol: "eye"; size: 16
@@ -187,6 +196,12 @@ ApplicationWindow {
         enabled: !root.controlsOpen
         theme: root.paletteTokens
         draft: note.text
+        onActiveAppChanged: {
+            if (root.noteHost && activeApp === "Notes") {
+                navigate(1)
+                root.requestNotes()
+            }
+        }
         onControlsRequested: root.setControls(true)
         onCategoryRequested: category => {
             inbox.selectCategory(category)
@@ -195,29 +210,30 @@ ApplicationWindow {
     }
     Item {
         id: workspace
-        parent: root.mobile ? phone.notePage : root.contentItem
+        parent: root.noteHost || (root.mobile ? phone.notePage : root.contentItem)
         anchors.fill: parent
-        anchors.leftMargin: root.alongside ? root.hubWidth + 2 * root.margin : 0
-        anchors.bottomMargin: root.mobile ? 0 : dock.height + 28
-        enabled: !root.controlsOpen && (!root.showing || root.alongside)
-        visible: root.mobile || !root.minimized
+        anchors.leftMargin: !root.noteHost && root.alongside ? root.hubWidth + 2 * root.margin : 0
+        anchors.bottomMargin: root.noteHost || root.mobile ? 0 : dock.height + 28
+        enabled: !!root.noteHost || (!root.controlsOpen && (!root.showing || root.alongside))
+        visible: !!root.noteHost || (!root.shellOnly && (root.mobile || !root.minimized))
         Notes {
             id: notes
             theme: root.paletteTokens
-            mobile: root.mobile
+            mobile: !root.noteHost && root.mobile
+            nativeWindow: !!root.noteHost
             maximized: root.maximized
-            width: !floating ? parent.width : Math.min(parent.width - 16, root.width >= 1200 ? 540 : 492)
-            height: !floating ? parent.height : Math.min(parent.height - 24, 514)
-            x: floating ? Math.max(0, Math.min(parent.width - width,
+            width: nativeWindow || !floating ? parent.width : Math.min(parent.width - 16, root.width >= 1200 ? 540 : 492)
+            height: nativeWindow || !floating ? parent.height : Math.min(parent.height - 24, 514)
+            x: floating && !nativeWindow ? Math.max(0, Math.min(parent.width - width,
                 (parent.width - width) * (root.alongside ? .12 : .5) + root.deltaX)) : 0
-            y: floating ? Math.max(0, Math.min(parent.height - height, (parent.height - height) * .52 + root.deltaY)) : 0
+            y: floating && !nativeWindow ? Math.max(0, Math.min(parent.height - height, (parent.height - height) * .52 + root.deltaY)) : 0
             onMoved: (dx,dy) => {
                 root.deltaX = x + dx - (parent.width - width) * (root.alongside ? .12 : .5)
                 root.deltaY = y + dy - (parent.height - height) * .52
             }
-            onMaximize: root.maximized = !root.maximized
-            onMinimize: root.minimized = true
-            onCloseNote: root.mobile ? phone.navigate(1) : root.minimized = true
+            onMaximize: { if (nativeWindow) root.resizeNotes(); else root.maximized = !root.maximized }
+            onMinimize: { if (nativeWindow) root.hideNotes(); else root.minimized = true }
+            onCloseNote: { if (nativeWindow) root.hideNotes(); else if (root.mobile) phone.navigate(1); else root.minimized = true }
         }
     }
     Dock {
@@ -231,6 +247,7 @@ ApplicationWindow {
         y: parent.height - height - 6
         onLaunch: destination => {
             if (destination === "Controls") root.setControls(true)
+            else if (destination === "Notes" && root.shellOnly) root.requestNotes()
             else if (destination === "Notes") {
                 root.minimized = false
                 note.forceActiveFocus()

@@ -1,0 +1,20 @@
+#!/bin/busybox sh
+set -eu
+export PATH=/bin
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t tmpfs tmpfs /run
+cp /session /run/session
+echo "MapleOS: Fedora kernel $(uname -r)"
+for k in /drivers/*.ko; do insmod "$k"; done
+for i in $(seq 1 50); do
+    if [ -b /dev/vda ]; then
+        mount -t squashfs -o ro /dev/vda /system
+        for path in proc sys dev run; do mount --move /$path /system/$path; done
+        exec switch_root /system /usr/bin/bash /run/session
+    fi
+    sleep .1
+done
+poweroff -f

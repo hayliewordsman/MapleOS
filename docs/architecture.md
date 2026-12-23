@@ -23,7 +23,15 @@ pointer and keyboard equivalents, and the unified Hub.
 The [Maple Keys input contract](keyboard.md) separates fingerprint capture,
 programmable buttons and typing.
 
-## Current VM session
+## 0.4 window management
+
+The [Fedora prototype](../image/atomic/README.md) runs a shared Qt editor on
+a phone shell and a Sway-managed desktop window. Qt reports display changes
+and Sway IPC places the windows. The Fedora direct-boot VM and two-output
+userspace tests are separate. The planned KWin backend and installed bootc
+deployment tests remain open.
+
+## 0.3 VM session
 
 The [0.3 prototype](../image/session/README.md) boots an unprivileged
 Wayland client on a single virtual display on both architectures. Cage manages

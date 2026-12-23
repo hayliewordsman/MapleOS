@@ -7,6 +7,7 @@ Surface {
     id: notes
     required property MapleTheme theme
     required property bool mobile
+    property bool nativeWindow: false
     required property bool maximized
     readonly property bool compact: mobile && height < 370
     property alias editor: editor
@@ -35,10 +36,13 @@ Surface {
                     anchors.fill: parent
                     enabled: !notes.mobile
                     property point start
-                    onPressed: mouse => start = mapToItem(null, mouse.x, mouse.y)
+                    onPressed: mouse => {
+                        if (notes.nativeWindow) notes.Window.window.startSystemMove()
+                        else start = mapToItem(null, mouse.x, mouse.y)
+                    }
                     onPositionChanged: mouse => {
                         const p = mapToItem(null, mouse.x, mouse.y)
-                        if (pressed && !notes.maximized)
+                        if (pressed && !notes.maximized && !notes.nativeWindow)
                             notes.moved(p.x - start.x, p.y - start.y)
                         start = p
                     }
@@ -96,6 +100,7 @@ Surface {
                     id: editor
                     objectName: "note"
                     focus: true
+                    persistentSelection: true
                     width: parent.width
                     leftPadding: parent.margin; rightPadding: parent.margin
                     wrapMode: TextEdit.Wrap

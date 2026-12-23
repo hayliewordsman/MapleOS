@@ -1,0 +1,25 @@
+#!/usr/bin/bash
+# Disposable direct-boot test only. This file is never installed in the bootc image.
+set -eu
+export PATH=/usr/bin:/usr/sbin
+cat /etc/fedora-release
+mount -t tmpfs tmpfs /var
+mount -t tmpfs -o mode=1777 tmpfs /tmp
+mkdir -p /dev/shm /var/log /var/cache /var/lib /var/home/maple /run/user/1000
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /dev/shm
+chmod 700 /run/user/1000 /var/home/maple
+chown 1000:1000 /run/user/1000 /var/home/maple
+export HOME=/var/home/maple XDG_RUNTIME_DIR=/run/user/1000
+export XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=software
+export SEATD_VTBOUND=0 LIBSEAT_BACKEND=seatd WLR_RENDERER=pixman WLR_NO_HARDWARE_CURSORS=1
+/usr/lib/systemd/systemd-udevd --daemon
+udevadm trigger --action=add
+udevadm settle --timeout=12 || true
+seatd &
+for i in $(seq 1 50); do [ -S /run/seatd.sock ] && break; sleep .1; done
+chown 1000:1000 /run/seatd.sock
+echo "MapleOS: starting Sway as UID 1000"
+setpriv --reuid=1000 --regid=1000 --clear-groups sway -c /usr/share/mapleos/sway.conf || echo "MapleOS: Sway failed"
+echo "MapleOS: stopped"
+sync
+systemctl poweroff -ff

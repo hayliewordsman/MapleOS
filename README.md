@@ -6,6 +6,9 @@ a docked monitor, then unplug and keep the same cursor position and undo history
 
 ## Try MapleOS
 
+- [Test the 0.4 Fedora and Wayland prototype](image/atomic/README.md).
+  Run `make docking-test` to move Notes between a virtual phone and monitor
+  and verify the selection and undo stack after two disconnections.
 - [Run the 0.3 Wayland session](image/session/README.md) on ARM64 or x86-64
   in QEMU. Edit a note, switch builds and roll back with a separate home disk.
   The Keys profile starts at shortcut setup.

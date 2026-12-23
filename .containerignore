@@ -1,0 +1,8 @@
+*
+!shell/
+!shell/**
+!image/
+!image/atomic/
+!image/atomic/**
+!image/session/
+!image/session/SessionState.qml

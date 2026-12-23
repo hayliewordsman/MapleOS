@@ -1,0 +1,88 @@
+# MapleOS 0.4 development session
+
+This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
+Wayland top-level in the same process as the shell. The compositor handles
+movement, resize, focus and output assignment. Qt reparents the existing editor
+when the phone gains or loses a monitor. This keeps the document, cursor,
+selection and undo stack alive. On the handset, the shell switches to Overview
+while the external window is open. A single large display gets its own Notes
+window too.
+
+Sway provides a testable Wayland backend with virtual output hotplug. A KWin
+backend would need its own placement implementation. The session supports
+one primary output and one external display. Set MAPLE_HANDSET to the phone
+connector name if the primary display is ambiguous. The current desktop
+minimum is 800 × 600 logical pixels, or 800 × 480 for the external display.
+These thresholds let a QEMU display simulate a phone without a touchscreen.
+The policy for real devices still needs integration. The two shell surfaces
+use separate copies of the Hub sample data. This session does not configure
+the physical keyboard or a fingerprint sensor.
+
+## Repeat the docking test
+
+On a Linux desktop with Sway 1.11, Python 3, PySide6 with Qt Quick and Qt Test,
+Qt Wayland and coreutils, run the following as a regular user from the repo.
+Install grim for optional screen capture.
+
+```sh
+make docking-test
+# Optional captures
+mkdir -p out/docking
+MAPLE_CAPTURES="$PWD/out/docking" make docking-test
+```
+
+The test starts an isolated headless compositor with its own home, runtime
+directory and settings. It appends a sentence in Notes and selects “sunset”.
+It attaches and unplugs a virtual monitor twice, checks the Sway window tree,
+edits and undoes on the monitor, and verifies the original selection, cursor,
+focus and undo history on the handset. It then switches to desktop dimensions
+and checks minimize and restore. The test never uses your existing Sway socket.
+
+## Fedora bootc image recipe
+
+```sh
+make atomic-image
+```
+
+This uses Podman and the official Fedora 44 bootc base for the host architecture.
+The Containerfile adds a MapleOS session entry for a Wayland session chooser.
+On a development installation with an existing non-root account and a working
+seat, you can also start it from a text console with
+`sway -c /usr/share/mapleos/sway.conf`. Super+Shift+E exits Sway. There is no
+default user, autologin, installer, signing key or update server. Build and
+test in isolation. Back up any existing deployment before experimenting.
+
+## Direct kernel boot test
+
+This separate x86-64 smoke test uses the Fedora kernel and a read-only root
+with all session data in memory. It bypasses the installed bootloader, systemd
+startup and OSTree deployment selection. It does not test a bootc upgrade.
+Use an extracted trusted Fedora image with its kernel, modules and the files
+from the Containerfile. Make sure the extraction directory contains only the
+target filesystem, with no host mounts. From the repo on an x86-64 host
+with Docker and QEMU, set FEDORA_ROOT to its absolute path.
+
+```sh
+mkdir -p out/fedora-test
+docker run --rm -v "$PWD:/src:ro" -v "${FEDORA_ROOT:?}:/fedora:ro" \
+  -v "$PWD/out/fedora-test:/out" alpine:3.23.8 sh -ec '
+    apk add --no-cache squashfs-tools
+    sh /src/image/atomic/smoke/build.sh /fedora /out
+  '
+(cd out/fedora-test && sha256sum -c SHA256SUMS)
+sh image/atomic/smoke/run.sh out/fedora-test
+```
+
+Allow several GiB of temporary storage. The VM uses software rendering and
+has no network card or persistent user disk. Quit with Super+Shift+E.
+
+## Verification scope
+
+The development run used an extracted Fedora 44 x86-64 bootc base, version
+44.20261223.0, with Sway 1.11 and PySide6 6.10.2. The staged root passed
+17 bootc lint checks with one skipped. The direct kernel test booted
+7.3.10-200.fc44.x86_64 and ran the UI as UID 1000. The dual-output tests
+ran separately in Fedora userspace with a headless compositor.
+The Podman build, bootc installation, signed updates, rollback on Fedora,
+ARM64 graphics on Fedora and a physical dock require separate validation.
+The 0.3 VM release switcher is specific to the Alpine prototype.
