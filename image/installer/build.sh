@@ -21,9 +21,9 @@ podman pull "$builder"
 podman image inspect --format '{{.ID}}' "$image" "$builder" >"$out/images.txt"
 podman run --rm --privileged --security-opt label=disable \
     -v /var/lib/containers/storage:/var/lib/containers/storage \
-    -v "$out:/output" "$builder" --type anaconda-iso --local "$image"
+    -v "$out:/output" "$builder" --type anaconda-iso --rootfs ext4 "$image"
 cd "$out"
-set -- $(find . -type f -name "*.iso")
-[ "$#" -eq 1 ] && [ -s "$1" ] || { echo 'Expected one installer ISO' >&2; exit 1; }
-sha256sum "$1" >SHA256SUMS
+iso=$(find . -type f -name '*.iso' -print)
+[ -n "$iso" ] && [ -s "$iso" ] || { echo 'Expected one installer ISO' >&2; exit 1; }
+sha256sum "$iso" >SHA256SUMS
 sha256sum -c SHA256SUMS
