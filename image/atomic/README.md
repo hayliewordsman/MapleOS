@@ -80,7 +80,7 @@ test in isolation. Back up any existing deployment before experimenting.
 ## Direct kernel boot test
 
 This separate x86-64 smoke test uses the Fedora kernel and a read-only root
-with all session data in memory. It bypasses the installed bootloader, systemd
+with session data in memory by default. It bypasses the installed bootloader, systemd
 startup and OSTree deployment selection. It does not test a bootc upgrade.
 Use an extracted trusted Fedora image with its kernel, modules and the files
 from the Containerfile. Make sure the extraction directory contains only the
@@ -99,7 +99,32 @@ sh image/atomic/smoke/run.sh out/fedora-test
 ```
 
 Allow several GiB of temporary storage. The VM uses software rendering and
-has no network card or persistent user disk. Quit with Super+Shift+E.
+has no network card. Quit with Super+Shift+E.
+
+### 0.6 persistence experiment
+
+With e2fsprogs installed on the host, run the interactive check below. It
+creates a temporary 128 MiB ext4 disk, boots twice and removes the disk on
+exit. Enter a unique line in Notes on the first boot, allow autosave to run
+and quit. Verify the same text and insertion point on the second boot.
+Each start checks the bundle against its checksum manifest. Use a trusted
+bundle as this only checks for corruption.
+
+```sh
+sh image/atomic/smoke/persistence.sh out/fedora-test
+```
+
+For multiple builds, pass `MAPL_TEST_HOME` to `smoke/run.sh` with the path
+to a dedicated disposable ext4 disk image. QEMU writes to that image. The
+guest mounts it at /var/home and assigns the test account UID 1000.
+Do not point this option at a personal disk or use the image concurrently.
+
+The 0.5.1 shell restored a Notes edit on Fedora 44 x86-64 in QEMU, including
+after rebuilding the read-only root. The staged root passed 14 bootc lint
+checks with one skipped and warnings for runtime files, logs and missing
+tmpfiles entries. Resolve those in the image pipeline before release.
+Device commands were tested with simulated responses. Full system services,
+physical devices and the production login path still need validation.
 
 ## Verification scope
 

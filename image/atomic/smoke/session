@@ -7,6 +7,11 @@ mount -t tmpfs tmpfs /var
 mount -t tmpfs -o mode=1777 tmpfs /tmp
 mkdir -p /dev/shm /var/log /var/cache /var/lib /var/home/maple /run/user/1000
 mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /dev/shm
+if grep -qw mapl.home=1 /proc/cmdline; then
+    mount -t ext4 -o nodev,nosuid /dev/vdb /var/home
+    mkdir -p /var/home/maple
+    echo "maplOS: persistent test home"
+fi
 chmod 700 /run/user/1000 /var/home/maple
 chown 1000:1000 /run/user/1000 /var/home/maple
 export HOME=/var/home/maple XDG_RUNTIME_DIR=/run/user/1000
@@ -22,4 +27,18 @@ echo "MapleOS: starting Sway as UID 1000"
 setpriv --reuid=1000 --regid=1000 --clear-groups sway -c /usr/share/mapleos/sway.conf || echo "MapleOS: Sway failed"
 echo "MapleOS: stopped"
 sync
+if grep -qw mapl.home=1 /proc/cmdline; then
+    # Sway can exit while the Qt client is still closing its settings files.
+    cd /
+    for i in $(seq 1 30); do
+        if umount /var/home 2>/dev/null; then
+            echo "maplOS: home unmounted"
+            break
+        fi
+        sleep .2
+    done
+    if mountpoint -q /var/home; then
+        mount -o remount,ro /var/home || echo "maplOS: home still busy"
+    fi
+fi
 systemctl poweroff -ff

@@ -12,7 +12,7 @@ cp -P /lib/ld-musl-x86_64.so.1 /lib/libc.musl-x86_64.so.1 "$stage/lib/"
 cp "$src/init" "$src/session" "$stage/"
 chmod 755 "$stage/init"
 version=$(basename "$root"/usr/lib/modules/*)
-for mod in squashfs virtio_input virtio_gpu; do
+for mod in ext4 squashfs virtio_input virtio_gpu; do
     chroot "$root" /usr/bin/modprobe -S "$version" --show-depends "$mod"
 done > "$stage/deps"
 n=0
