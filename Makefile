@@ -4,6 +4,7 @@ test: build/test-presentation
 	python3 tests/deployments.py
 	python3 tests/tasks.py
 	python3 tests/devices.py
+	python3 tests/session_supervisor.py
 
 build/test-presentation: tests/presentation.cpp shell/presentation.hpp
 	mkdir -p build
@@ -61,3 +62,7 @@ android-test:
 .PHONY: frame-test
 frame-test:
 	python3 tests/wine_frame.py
+
+.PHONY: atomic-installer
+atomic-installer:
+	sh image/installer/build.sh

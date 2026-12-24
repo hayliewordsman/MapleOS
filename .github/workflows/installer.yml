@@ -1,0 +1,47 @@
+name: Fedora installer
+on:
+  workflow_dispatch:
+  push:
+    branches: ['development/0.6']
+    paths:
+      - 'image/installer/**'
+      - '.github/workflows/installer.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare native builder
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends podman xorriso
+      - name: Build Fedora image and Anaconda ISO
+        run: sudo make atomic-installer
+      - name: Verify boot catalogue and checksum
+        run: |
+          cd out/installer-*
+          sha256sum -c SHA256SUMS
+          iso=$(find . -type f -name '*.iso' -print -quit)
+          xorriso -indev "$iso" -report_el_torito plain 2>&1 | tee boot-catalogue
+          grep -q UEFI boot-catalogue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maplOS-0.6-dev-installer-${{ matrix.arch }}
+          path: out/installer-*/
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
