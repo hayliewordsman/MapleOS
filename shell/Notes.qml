@@ -17,7 +17,7 @@ Surface {
     signal closeNote()
     signal moved(real dx, real dy)
     floating: !mobile && !maximized
-    color: "#221e1f"
+    color: Style.paper
 
     ColumnLayout {
         anchors.fill: parent
@@ -91,7 +91,7 @@ Surface {
                     width: parent.width
                     leftPadding: parent.margin; rightPadding: parent.margin
                     wrapMode: TextEdit.Wrap
-                    color: "#e4d6cf"
+                    color: Style.light ? Style.ink : "#e4d6cf"
                     selectionColor: notes.theme.maple
                     selectedTextColor: notes.theme.canvas
                     font.family: Style.sans; font.pixelSize: notes.compact ? 15 : 17

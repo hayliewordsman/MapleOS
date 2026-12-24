@@ -1,6 +1,8 @@
 # maplOS roadmap to 1.0 beta
 
-The current build is **0.5-dev**, a development session. Each milestone below
+The current shell build is **0.5.1**. It runs in the **0.6** Fedora
+experiments while shell work continues. The two tracks share the same
+session source and tests. The 0.5 compatibility checks below remain open. Each milestone below
 has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
@@ -11,7 +13,8 @@ All first-party devices target **ARM64**. The proposed first product is
 **mapl compute**, a compact desktop. It lets us test the production architecture
 and app compatibility before adding the battery and display requirements of
 **mapl book** or the modem and handheld constraints of **mapl keys**.
-The launch order and desktop processor remain open.
+Rockchip RK3588 is a candidate for mapl compute. The board and launch order
+remain open pending physical tests.
 
 Keep **x86-64** as an installation target for compatible user-owned PCs.
 Run install, update and recovery tests on both architectures. Publish
@@ -48,13 +51,42 @@ proposed Helio G99 board. Confirm graphics drivers and modem access before
 locking the design. If the board cannot do this, revisit the board or display
 bridge while the shell work continues.
 
+## 0.5.1 · Shell refinement
+
+- Keep dark maple as the default. Test both themes in Settings, Hub, Dock,
+  Notes and Music. Verify Settings fits the 358 × 360 logical Keys display.
+- Test desktop right-click, snap and restore using real Sway windows. Browse
+  a local folder alongside Notes with the read-only Files preview.
+- Check unavailable controls and permission failures in the live session.
+  Validate Wi-Fi, Bluetooth, sound and backlight changes on physical devices.
+- Review startup, login and lock visuals separately. Production authentication
+  and locking belong to the installed system.
+
 ## 0.6 · Install, update and recover
+
+The [direct boot test](../image/atomic/README.md) on x86-64 can reuse a
+separate home disk and restore a Notes draft on the next boot. The next test
+is a real installation in a disposable VM with a normal systemd login,
+followed by a second deployment and rollback.
 
 Build signed Fedora bootc deployments for x86-64 and ARM64. Boot from an
 installer on reference machines, create a user, start Sway, update, interrupt
 an update, roll back and recover offline. Keep encrypted user data, Notes
 and shortcut settings intact. Test startup, crash recovery, logout, display
 hotplug and suspend with real audio and GPU drivers. Automate these checks in CI.
+
+## 0.6.1 · Native apps
+
+Target the native suite here, once the installation, upgrade and rollback
+tests above pass. Keep using the existing Notes, Music and Files prototypes
+as tests for the platform throughout 0.5.1 and 0.6.
+
+- Complete Files with safe copy, move, trash, restore and open-with actions.
+- Save multiple notes, search them and restore edits after a restart.
+  Persist Music playlists and queue position. Add a desktop terminal.
+- Exercise app identity, Dock and Overview, permissions, keyboard focus and
+  touch layouts on each supported target. Reopen the same data after an OS
+  upgrade and rollback. Check migrations against the earlier app version.
 
 ## 0.7 · A usable shell and Hub
 

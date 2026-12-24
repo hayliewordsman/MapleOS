@@ -3,6 +3,7 @@ test: build/test-presentation
 	./build/test-presentation
 	python3 tests/deployments.py
 	python3 tests/tasks.py
+	python3 tests/devices.py
 
 build/test-presentation: tests/presentation.cpp shell/presentation.hpp
 	mkdir -p build
@@ -45,7 +46,7 @@ docking-test:
 	sh tests/docking.sh
 
 atomic-image:
-	podman build -f image/atomic/Containerfile -t localhost/mapleos:0.5-dev .
+	podman build -f image/atomic/Containerfile -t localhost/mapleos:0.5.1 .
 
 .PHONY: session-build music-test android-test
 session-build: test

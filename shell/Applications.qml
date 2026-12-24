@@ -13,6 +13,7 @@ Popup {
     readonly property var entries: {
         const builtins = [
             {name: "Hub", key: "hub", group: "Communication", icon: "inbox", tone: 0},
+            {name: "Files", key: "files", group: "Utilities", icon: "folder", tone: 1},
             {name: "Notes", key: "notes", group: "Office", icon: "notebook-pen", tone: 0},
             {name: "Settings", key: "settings", group: "System", icon: "settings", tone: 5}
         ]
@@ -72,7 +73,7 @@ Popup {
             placeholderTextColor: menu.theme.muted
             selectionColor: Style.selected
             background: Rectangle {
-                color: "#322a2a"
+                color: Style.field
                 border.color: search.activeFocus ? menu.theme.maple : Style.rule
                 radius: 13
             }

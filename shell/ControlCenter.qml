@@ -7,6 +7,9 @@ Rectangle {
     id: center
     required property MapleTheme theme
     readonly property bool compact: height < 310
+    required property var status
+    required property bool live
+    signal control(string key, int value)
     property var media: null
     property bool hasShortcutKeys: false
     signal editKeys()
@@ -16,7 +19,7 @@ Rectangle {
     implicitHeight: 354
     clip: true
 
-    // These controls are local to the preview. No host radio or power settings change.
+
     Flickable {
         anchors.fill: parent
         contentHeight: controls.implicitHeight + 36
@@ -57,7 +60,7 @@ Rectangle {
                 columns: 2
                 columnSpacing: 10; rowSpacing: 10
                 Repeater {
-                    model: ["Wi-Fi", "Bluetooth", "Airplane mode", "Do not disturb"]
+                    model: ["Wi-Fi", "Bluetooth", "Mute", "Do not disturb"]
                     Button {
                         id: tile
                         required property int index
@@ -67,7 +70,11 @@ Rectangle {
                         Layout.preferredHeight: center.compact ? 60 : 86
                         objectName: modelData
                         checkable: true
-                        checked: index < 2
+                        readonly property string command: ["wifi","bluetooth","muted","quiet"][index]
+                        enabled: index < 3 ? center.status[command] !== undefined : !center.live
+                        checked: !!center.status[command]
+                        opacity: enabled ? 1 : .45
+                        onToggled: center.control(command, checked ? 1 : 0)
                         Accessible.name: modelData
                         background: Rectangle {
                             radius: 14
@@ -80,7 +87,7 @@ Rectangle {
                             topPadding: center.compact ? 0 : 10
                             Glyph {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                symbol: ["wifi", "bluetooth", "plane", "moon"][tile.index]
+                                symbol: ["wifi", "bluetooth", "volume-2", "moon"][tile.index]
                                 tint: tile.checked ? center.theme.canvas : center.theme.ink
                                 size: center.compact ? 20 : 24
                             }
@@ -100,12 +107,16 @@ Rectangle {
                 MapleText { font.pixelSize: 14; text: "Brightness"; color: center.theme.ink }
                 Slider {
                     Layout.fillWidth: true
-                    value: 0.7
+                    enabled: center.status.brightness !== undefined
+                    from: 5; to: 100
+                    value: center.status.brightness ?? 5
+                    onPressedChanged: if (!pressed && enabled) center.control("brightness", Math.round(value))
+                    onMoved: if (!pressed) center.control("brightness", Math.round(value))
                     Accessible.name: "Brightness"
                     palette.highlight: center.theme.maple
                 }
             }
-            MapleText { text: "Preview controls only"; font.pixelSize: 13; color: center.theme.muted }
+            MapleText { text: !center.live ? "Preview controls only" : center.status.error || (center.status.network || "No active network"); font.pixelSize: 13; color: center.theme.muted }
         }
     }
 }

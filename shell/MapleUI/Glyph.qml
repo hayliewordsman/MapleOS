@@ -6,7 +6,7 @@ import "."
 Button {
     required property string symbol
     property int size: 20
-    property color tint: "#f5eae0"
+    property color tint: Style.ink
     enabled: false
     Accessible.ignored: true
     focusPolicy: Qt.NoFocus

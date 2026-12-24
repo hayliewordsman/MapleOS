@@ -9,7 +9,7 @@ Button {
     property int size: 19
     property bool selected: false
     property bool solid: false
-    property color tint: selected ? Style.accentText : "#f5eae0"
+    property color tint: selected ? Style.accentText : Style.ink
     implicitWidth: text ? Math.max(40, implicitContentWidth + 24) : 36
     implicitHeight: 36
     font.family: Style.sans
@@ -29,9 +29,9 @@ Button {
     palette.buttonText: tint
     background: Rectangle {
         radius: 11
-        border.color: control.visualFocus ? "#ffd49b" : "transparent"
-        color: control.selected ? Style.selected : control.hovered || control.down ? "#493a37"
-               : control.solid ? "#392e2d" : "transparent"
+        border.color: control.visualFocus ? Style.focus : "transparent"
+        color: control.selected ? Style.selected : control.hovered || control.down ? Style.hover
+               : control.solid ? Style.raised : "transparent"
         Behavior on color { ColorAnimation { duration: Style.quick } }
     }
 }

@@ -12,6 +12,6 @@ chmod 755 "$base/usr" "$base/usr/share" "$base/usr/share/wayland-sessions"
 python3 -m compileall -q "$dest" -b
 find "$dest" -name '*.pyc' -delete
 mkdir -p out
-file=MapleOS-session-0.5-dev.tar.gz
+file=maplOS-session-0.5.1.tar.gz
 tar --sort=name --owner=0 --group=0 --mtime=@0 -C "$base" -czf "out/$file" usr
 (cd out && sha256sum "$file" > "$file.sha256" && sha256sum -c "$file.sha256")

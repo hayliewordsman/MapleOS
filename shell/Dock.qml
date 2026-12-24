@@ -10,6 +10,7 @@ Surface {
     signal launch(string destination)
 
     property var tasks: []
+    property bool filesVisible: false
     property bool musicEnabled: false
     property bool musicVisible: false
     signal taskAction(int ident, string verb)
@@ -34,7 +35,7 @@ Surface {
     width: strip.width + 30
     height: tileSize + 28
     radius: 23
-    color: "#f3262022"
+    color: Style.light ? "#f9fffaf4" : "#f3262022"
     Row {
         id: strip
         x: 15; y: 11; spacing: 11
@@ -47,7 +48,7 @@ Surface {
                 Rectangle {
                     visible: index === 1 || index === dock.items.length - 1
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 1; height: 32; color: "#44ffffff"
+                    width: 1; height: 32; color: Style.rule
                 }
                 AbstractButton {
                     id: action
@@ -80,7 +81,7 @@ Surface {
                         symbol: action.group?.icon || modelData[1]; tone: action.group?.tone ?? modelData[2]
                         raised: true
                         size: dock.tileSize
-                        border.color: action.visualFocus ? "#ffd49b" : "transparent"
+                        border.color: action.visualFocus ? Style.focus : "transparent"
                         scale: action.down ? .95 : action.hovered ? 1.09 : 1
                         Behavior on scale { NumberAnimation { duration: Style.quick; easing.type: Easing.OutCubic } }
                     }
@@ -88,15 +89,15 @@ Surface {
                         visible: !action.group && action.label === "Hub" && Preferences.badges && dock.unread > 0
                         x: parent.width - 15; y: -6; z: 2
                         height: 23; width: 23; radius: 12
-                        color: "#e49b82"; border.width: 2; border.color: "#291e20"
-                        MapleText { anchors.centerIn: parent; emphasis: 700; font.pixelSize: 13; color: "#231817"; text: dock.unread }
+                        color: Style.accent; border.width: 2; border.color: Style.surface
+                        MapleText { anchors.centerIn: parent; emphasis: 700; font.pixelSize: 13; color: Style.canvas; text: dock.unread }
                     }
                     Rectangle {
                         visible: action.group ? action.group.windows.length > 0
                               : action.label === "Hub" && dock.hubVisible || action.label === "Notes" && dock.notesVisible
-                                || action.label === "Music" && dock.musicVisible
+                                || action.label === "Music" && dock.musicVisible || action.label === "Files" && dock.filesVisible
                         anchors.horizontalCenter: parent.horizontalCenter; y: parent.height + 6
-                        color: "#f8ccad"; width: 5; height: 5; radius: 3
+                        color: Style.accentText; width: 5; height: 5; radius: 3
                     }
                 }
             }

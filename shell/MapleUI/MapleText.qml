@@ -6,6 +6,6 @@ Text {
     property int emphasis: 400
     font.variableAxes: ({ "wght": emphasis, "opsz": 14 })
     font.pixelSize: 16
-    color: "#f5eae0"
+    color: Style.ink
     textFormat: Text.PlainText
 }

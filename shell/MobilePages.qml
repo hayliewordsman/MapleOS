@@ -84,6 +84,7 @@ SwipeView {
         MapleText {
             visible: grid.height > 310
             Layout.topMargin: 22
+            color: "#fff8ef"
             text: grid.overview ? "Overview" : "Apps"
             font.pixelSize: 35
             font.letterSpacing: -1
@@ -116,7 +117,7 @@ SwipeView {
                     onClicked: pages.launch(app)
                     background: Rectangle {
                         radius: 19
-                        color: card.hovered || card.down ? pages.theme.raised : grid.overview ? "#fc221e1f" : "transparent"
+                        color: card.hovered || card.down ? pages.theme.raised : grid.overview ? Style.light ? Style.paper : "#fc221e1f" : "transparent"
                         border.color: card.visualFocus ? pages.theme.focus : grid.overview ? Style.rule : "transparent"
                     }
                     contentItem: Item {
@@ -135,6 +136,7 @@ SwipeView {
                             MapleText {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: card.app.name
+                                color: "#fff8ef"
                                 emphasis: 600
                                 font.pixelSize: card.width < 80 ? 12 : 14
                                 style: Text.Raised

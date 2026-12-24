@@ -7,14 +7,19 @@ people using their own compatible PCs. See the [hardware roadmap](docs/roadmap.m
 The first continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-**0.5-dev** adds a live Dock and Overview, native local Music and an
+**0.5.1** adds shared dark and light themes, expanded Settings, a desktop
+context menu, Sway window snapping and a read-only Files preview. In parallel,
+the **0.6** Fedora work tests persistence across VM boots. The native app
+suite is planned for **0.6.1** after installation and recovery work.
+
+The 0.5 series includes a live Dock and Overview, native local Music and an
 [experimental rounded Wine frame](experiments/wine/README.md). The
 [roadmap to 1.0 beta](docs/roadmap.md) tracks working features, remaining
 Android tests and hardware requirements.
 
 ## Try maplOS
 
-- [Build the 0.5 development session](image/atomic/README.md).
+- [Build the 0.5.1 development session](image/atomic/README.md).
   Run `make session-build` for the session archive. Use `make docking-test`
   to move Notes between a virtual phone and monitor
   and verify the selection and undo stack after two disconnections.

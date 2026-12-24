@@ -8,7 +8,7 @@ import sys
 
 from PySide6.QtCore import QObject, QProcess, QSettings, QStandardPaths, QTimer
 from PySide6.QtGui import QIcon
-from tasks import action, applications, groups, launcher, records
+from tasks import action, applications, groups, launcher, records, snap_commands
 
 
 class Tracker(QObject):
@@ -42,6 +42,7 @@ class Tracker(QObject):
             QIcon.setThemeName("hicolor")
         self.catalog = set()
         root.scanApps.connect(self.scan)
+        root.snapRequested.connect(self.snap)
         root.launchInstalled.connect(self.launch_installed)
         self.subscribe()
 
@@ -70,6 +71,13 @@ class Tracker(QObject):
             self.events.kill()
             self.events.waitForFinished(1000)
 
+    def snap(self, mode):
+        try:
+            for command in snap_commands(self.sway("-t", "get_tree"), os.getpid(), mode):
+                self.sway(command)
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+            print("Window arrangement failed:", exc, file=sys.stderr)
+
     def read(self):
         while self.events.canReadLine():
             line = bytes(self.events.readLine())
@@ -77,6 +85,9 @@ class Tracker(QObject):
                 event = json.loads(line)
             except ValueError:
                 continue
+            command = event.get("binding", {}).get("command", "") if isinstance(event, dict) else ""
+            if command.startswith("nop mapl-snap-"):
+                self.snap(command.removeprefix("nop mapl-snap-"))
             if (
                 isinstance(event, dict)
                 and event.get("binding", {}).get("command") == "nop maple-overview"

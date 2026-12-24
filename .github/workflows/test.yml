@@ -27,6 +27,7 @@ jobs:
       - run: python -m pip install PySide6-Essentials==6.9.3
       - run: |
           python tests/hub.py
+          python tests/desktop.py
           python tests/keys.py
           python tests/session.py
         env:

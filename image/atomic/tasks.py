@@ -33,6 +33,7 @@ def records(node, owner, hidden=False, output="", workspace=""):
         label, icon, tone = KNOWN.get(key.lower(), (label, "panels-top-left", 3))
         yield dict(
             id=ident,
+            pid=node.get("pid"),
             key=key,
             label=label,
             icon=icon,
@@ -166,3 +167,36 @@ def applications(directories):
             if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,127}", theme_icon):
                 theme_icon = ""
             yield dict(key=key, name=name, group=group, icon=icon, tone=tone, themeIcon=theme_icon)
+
+
+def snap_commands(tree, owner, mode):
+    """Use logical coordinates on the window's output. Leave room for shell bars."""
+    frames = {n["name"]: n["rect"] for n in tree["nodes"]
+              if n.get("type") == "output" and n["name"] != "__i3"}
+    targets = []
+    if mode == "pair":
+        owned = {r["title"]: r for r in records(tree, -1)
+                 if r["visible"] and r["pid"] == owner}
+        if not {"Maple Notes", "mapl files"} <= owned.keys():
+            return []
+        if owned["Maple Notes"]["output"] != owned["mapl files"]["output"]:
+            return []
+        targets = [(owned["Maple Notes"], "left"), (owned["mapl files"], "right")]
+    elif mode in ("left", "right", "center"):
+        targets = [(r, mode) for r in records(tree, -1) if r["focused"]
+                   and not (r["pid"] == owner and r["title"] in ("Maple Desktop", "Maple Handset"))]
+    commands = []
+    for row, side in targets:
+        rect = frames.get(row["output"])
+        if not rect or rect["width"] < 800 or rect["height"] < 480:
+            continue
+        w, h = (rect["width"] - 36) // 2, rect["height"] - 154
+        x, y = 12 if side == "left" else rect["width"] - 12 - w, 52
+        if side == "center":
+            w, h = min(760, rect["width"] - 80), min(h, 540)
+            x, y = (rect["width"] - w) // 2, max(52, (rect["height"] - h - 36) // 2)
+        commands.append(
+            f'[con_id={row["id"]}] fullscreen disable, floating enable, '
+            f'resize set {w} {h}, move absolute position {rect["x"] + x} {rect["y"] + y}'
+        )
+    return commands

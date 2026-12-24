@@ -135,7 +135,7 @@ ColumnLayout {
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
-                    color: hub.status === filter.index ? Style.selected : "#302829"
+                    color: hub.status === filter.index ? Style.selected : Style.field
                     border.color: filter.visualFocus ? hub.theme.focus : "transparent"
                     radius: 20
                 }
@@ -270,7 +270,7 @@ ColumnLayout {
                 onClicked: hub.toggle(row.modelData.id, "flagged")
                 symbol: "flag"
                 size: 16
-                tint: row.modelData.flagged ? "#ffc26c" : "#b49e93"
+                tint: row.modelData.flagged ? Style.amber : Style.muted
             }
         }
     }

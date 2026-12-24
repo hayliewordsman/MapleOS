@@ -6,7 +6,7 @@ import re
 import subprocess
 import sys
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import QTimer, QProcess
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6 import QtQuick  # Register QQuickWindow with the QML engine.
@@ -32,6 +32,15 @@ def windows(node):
 class Session:
     def __init__(self, app, root):
         self.app, self.root = app, root
+        self.probe = QProcess(root)
+        self.probe.finished.connect(self.report)
+        self.pending = {}
+        root.deviceRequest.connect(self.control)
+        self.refresh_status = QTimer(root, interval=10000)
+        self.refresh_status.timeout.connect(self.control)
+        self.refresh_status.start()
+        self.control()
+        app.aboutToQuit.connect(self.stop_devices)
         self.music = Music(root)
         root.setProperty("player", self.music)
         self.tracker = Tracker(root, sway)
@@ -51,6 +60,33 @@ class Session:
         app.screenRemoved.connect(lambda _: QTimer.singleShot(0, self.refresh))
         for screen in app.screens():
             self.watch(screen)
+
+    def stop_devices(self):
+        self.refresh_status.stop()
+        self.pending.clear()
+        if self.probe.state() != QProcess.NotRunning:
+            self.probe.kill()
+            self.probe.waitForFinished(1000)
+
+    def control(self, key="", value=0):
+        if key:
+            self.pending[key] = value
+        if self.probe.state() != QProcess.NotRunning:
+            return
+        args = [str(Path(__file__).with_name("devices.py"))]
+        if self.pending:
+            name = next(iter(self.pending))
+            args += [name, str(self.pending.pop(name))]
+        self.probe.start(sys.executable, args)
+
+    def report(self, code, status):
+        try:
+            data = json.loads(bytes(self.probe.readAllStandardOutput()))
+        except ValueError:
+            data = {"error": "Status unavailable"}
+        self.root.setProperty("deviceState", data)
+        if self.pending:
+            self.control()
 
     def watch(self, screen):
         screen.geometryChanged.connect(self.refresh)

@@ -1,4 +1,4 @@
-# MapleOS 0.5-dev session
+# maplOS 0.5.1 session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -23,11 +23,11 @@ the physical keyboard or a fingerprint sensor.
 
 Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
 and a C++17 compiler. This checks policy, deployment fixtures and task groups,
-then packages the session files and a SHA-256 checksum in `out/`. The archive
+then produces `out/maplOS-session-0.5.1.tar.gz` and its SHA-256 checksum. The archive
 contains a staged /usr tree. It requires an existing Linux environment and
 has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
 
-The 0.5 tests ran in a headless Sway 1.10.1 session with PySide6 6.9.3.
+The 0.5.1 tests ran in a headless Sway 1.10.1 session with PySide6 6.9.3.
 Install matching PySide6 Essentials and Addons for Qt Quick, Qt Multimedia
 and Qt Test, plus Qt Wayland, Qt SVG and a working media backend.
 
@@ -59,7 +59,8 @@ directory and settings. It appends a sentence in Notes and selects “sunset”.
 It attaches and unplugs a virtual monitor twice, checks the Sway window tree,
 edits and undoes on the monitor, and verifies the original selection, cursor,
 focus and undo history on the handset. It then switches to desktop dimensions
-and checks minimize and restore. It also checks Music continuity and
+and checks minimize, restore and the exact geometry of snapped Notes and
+Files windows. It also checks Music continuity and
 the discovery, hiding, restoration and closure of an external Qt window. The test never uses your existing Sway socket.
 
 ## Fedora bootc image recipe

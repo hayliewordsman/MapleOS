@@ -10,7 +10,7 @@ Item {
     property bool expanded: false
     property bool mobile: false
     property bool compact: false
-    property color accent: "#e49b82"
+    property color accent: Style.accent
     signal minimize
     signal resizeWindow
     signal closeWindow
@@ -34,7 +34,7 @@ Item {
         MapleText {
             visible: bar.detail.length > 0
             text: " /   " + bar.detail
-            color: "#cfbdb2"
+            color: Style.muted
             font.pixelSize: 15
             elide: Text.ElideRight
             Layout.maximumWidth: Math.max(0, bar.width - 305)

@@ -5,7 +5,7 @@ import "."
 Item {
     id: mark
     property int pixelSize: 18
-    property color ink: "#f5eae0"
+    property color ink: Style.ink
     readonly property string name: stem.text + suffix.text
     implicitWidth: Math.ceil(suffix.x + suffix.implicitWidth)
     implicitHeight: Math.ceil(Math.max(stem.height, suffix.y + suffix.height))

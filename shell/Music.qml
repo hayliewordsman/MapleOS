@@ -14,7 +14,7 @@ Surface {
     floating: !mobile && !full
     signal minimize
     signal dismiss
-    color: "#221e1f"
+    color: Style.paper
     function time(ms) {
         let seconds = Math.floor(Math.max(0, ms) / 1000);
         return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
@@ -83,7 +83,7 @@ Surface {
                         anchors.centerIn: parent
                         symbol: "headphones"
                         size: 74
-                        tint: "#ffd0bd"
+                        tint: Style.accentText
                     }
                     Image {
                         anchors.fill: parent
@@ -102,7 +102,7 @@ Surface {
                 }
                 MapleText {
                     text: music.player?.subtitle || ""
-                    color: "#cfbdb2"
+                    color: Style.muted
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     maximumLineCount: 2
@@ -135,7 +135,7 @@ Surface {
                 MapleText {
                     visible: music.narrow
                     text: music.player?.subtitle || ""
-                    color: "#cfbdb2"
+                    color: Style.muted
                     font.pixelSize: 13
                     Layout.fillWidth: true
                     elide: Text.ElideRight
@@ -160,28 +160,28 @@ Surface {
                         onClicked: music.player.select(index)
                         Accessible.name: modelData
                         background: Rectangle {
-                            color: track.ListView.isCurrentItem ? Style.selected : track.hovered ? "#382f2d" : "transparent"
+                            color: track.ListView.isCurrentItem ? Style.selected : track.hovered ? Style.raised : "transparent"
                             radius: 12
-                            border.color: track.visualFocus ? "#ffd49b" : "transparent"
+                            border.color: track.visualFocus ? Style.focus : "transparent"
                         }
                         contentItem: RowLayout {
                             MapleText {
                                 text: track.index + 1
                                 Layout.preferredWidth: 30
                                 horizontalAlignment: Text.AlignHCenter
-                                color: "#cfbdb2"
+                                color: Style.muted
                                 font.pixelSize: 14
                             }
                             MapleText {
                                 text: track.modelData
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
-                                color: track.ListView.isCurrentItem ? Style.accentText : "#f5eae0"
+                                color: track.ListView.isCurrentItem ? Style.accentText : Style.ink
                             }
                             Glyph {
                                 visible: track.ListView.isCurrentItem
                                 symbol: music.player?.playing ? "volume-2" : "headphones"
-                                tint: "#edac92"
+                                tint: Style.accent
                                 size: 17
                                 Layout.rightMargin: 8
                             }
@@ -238,7 +238,7 @@ Surface {
                     Layout.fillWidth: true
                     to: Math.max(1, music.player?.duration || 0)
                     Accessible.name: "Seek"
-                    palette.highlight: "#e49b82"
+                    palette.highlight: Style.accent
                     value: music.player?.position || 0
                     onMoved: music.player.seek(Math.round(value))
                     background: Rectangle {
@@ -247,12 +247,12 @@ Surface {
                         width: slider.availableWidth
                         height: 5
                         radius: 3
-                        color: "#584440"
+                        color: Style.raised
                         Rectangle {
                             width: slider.visualPosition * parent.width
                             height: 5
                             radius: 3
-                            color: "#e49b82"
+                            color: Style.accent
                         }
                     }
                     handle: Rectangle {
@@ -261,7 +261,7 @@ Surface {
                         width: 14
                         height: 14
                         radius: 7
-                        color: slider.pressed ? "#ffd49b" : "#f1b097"
+                        color: slider.pressed ? Style.focus : Style.accent
                     }
                 }
                 MapleText {

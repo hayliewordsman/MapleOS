@@ -24,6 +24,16 @@ ApplicationWindow {
     property bool shellOnly: false
     property bool liveSession: false
     property var tasks: []
+    property var deviceState: ({})
+    property var simulated: ({wifi:true, bluetooth:true, volume:55, brightness:70})
+    readonly property var status: liveSession ? deviceState : simulated
+    signal deviceRequest(string key, int value)
+    function control(key, value) {
+        if (liveSession) deviceRequest(key, value)
+        else simulated = Object.assign({}, simulated, {[key]: value})
+    }
+    property date now: new Date()
+    Timer { interval: 1000; running: root.visible; repeat: true; onTriggered: root.now = new Date() }
     property var installedApps: []
     signal scanApps()
     signal launchInstalled(string key)
@@ -119,6 +129,8 @@ ApplicationWindow {
     onMobileChanged: {
         applications.close()
         settingsPopup.close()
+        desktopMenu.close()
+        paired = filesOpen = false
         peeking = false
         if (mobile)
             phone.navigate(overlayOpen ? 0 : 1)
@@ -127,6 +139,7 @@ ApplicationWindow {
     }
     function openHub() {
         setControls(false)
+        paired = false
         if (mobile) {
             phone.navigate(0)
             inbox.forceActiveFocus()
@@ -178,6 +191,7 @@ ApplicationWindow {
         onLaunch: (key, external) => {
             if (external) root.launchInstalled(key)
             else if (key === "settings") root.openSettings()
+            else if (key === "files") root.openFiles()
             else if (key === "music") root.requestMusic()
             else root.runShortcut(key)
         }
@@ -188,9 +202,118 @@ ApplicationWindow {
         onActivated: applications.visible ? applications.close() : applications.open()
     }
 
-    function openSettings() {
+    signal snapRequested(string mode)
+    property bool filesOpen: false
+    property bool paired: false
+    property bool filesExpanded: false
+    property real filesDx: 0
+    property real filesDy: 0
+    function openFiles() {
+        filesOpen = true
+        if (liveSession) filesWindow.requestActivate()
+    }
+    function pairWindows() {
+        overlayOpen = false
+        maximized = minimized = filesExpanded = false
+        if (liveSession) {
+            requestNotes()
+            openFiles()
+            snapDelay.restart()
+        } else {
+            openFiles()
+            paired = true
+        }
+    }
+    Timer { id: snapDelay; interval: 350; onTriggered: root.snapRequested("pair") }
+    Window {
+        id: filesWindow
+        objectName: "filesWindow"
+        title: "mapl files"
+        flags: Qt.FramelessWindowHint | Qt.Window
+        color: "transparent"
+        width: 740; height: 515
+        minimumWidth: 330; minimumHeight: 300
+        visible: root.liveSession && root.filesOpen && root.visible && !root.mobile
+        onClosing: event => { event.accepted = false; root.filesOpen = false }
+    }
+    Files {
+        id: browser
+        objectName: "files"
+        nativeWindow: root.liveSession
+        parent: nativeWindow ? filesWindow.contentItem : root.contentItem
+        visible: root.filesOpen && !root.mobile
+        z: 3
+        expanded: root.filesExpanded
+        width: nativeWindow ? parent.width : expanded ? parent.width - 24 : root.paired ? notes.width : Math.min(750, parent.width - 38)
+        height: nativeWindow ? parent.height : expanded || root.paired ? parent.height - 94 : Math.min(526, parent.height - 104)
+        x: nativeWindow ? 0 : expanded || root.paired ? parent.width - width - 12 : Math.max(0,Math.min(parent.width - width,(parent.width-width)*.66 + root.filesDx))
+        y: nativeWindow ? 0 : expanded || root.paired ? 12 : Math.max(0, Math.min(parent.height-height, (parent.height-height)*.34 + root.filesDy))
+        onZoom: {
+            root.filesExpanded = !root.filesExpanded
+            if (nativeWindow) root.filesExpanded ? filesWindow.showFullScreen() : filesWindow.showNormal()
+        }
+        onMoveBy: (dx,dy) => {
+            if (!root.paired && !expanded) { root.filesDx += dx; root.filesDy += dy }
+        }
+        onCloseFiles: {
+            root.filesOpen = root.paired = root.filesExpanded = false
+            if (nativeWindow && filesWindow.visibility === Window.FullScreen) filesWindow.hide()
+        }
+    }
+    MouseArea {
+        parent: root.contentItem
+        anchors.fill: parent
+        z: -1
+        acceptedButtons: Qt.RightButton
+        enabled: !root.mobile && !root.controlsOpen
+        onClicked: mouse => {
+            const pt = mapToItem(Overlay.overlay, mouse.x, mouse.y)
+            desktopMenu.x = Math.max(8, Math.min(pt.x, root.width - desktopMenu.width - 10))
+            desktopMenu.y = Math.max(45, Math.min(pt.y, root.height - desktopMenu.height - 12))
+            desktopMenu.open()
+        }
+    }
+    Popup {
+        id: desktopMenu
+        objectName: "desktopMenu"
+        parent: Overlay.overlay
+        popupType: root.liveSession ? Popup.Window : Popup.Item
+        focus: true
+        width: 265
+        padding: 9
+        background: Surface { radius: 17 }
+        contentItem: Column {
+            spacing: 3
+            Repeater {
+                model: [["Open Files","folder"],["Arrange Notes and Files","panels-top-left"],
+                        ["Appearance","sun"],["Settings","settings"]]
+                Tool {
+                    required property int index
+                    required property var modelData
+                    width: parent.width
+                    height: 42
+                    objectName: "context" + index
+                    text: modelData[0]
+                    symbol: modelData[1]
+                    contentItem: RowLayout {
+                        spacing: 12
+                        Glyph { Layout.leftMargin: 11; symbol: modelData[1]; tint: Style.accent; size: 18 }
+                        MapleText { text: modelData[0]; Layout.fillWidth: true; font.pixelSize: 15; emphasis: 550 }
+                    }
+                    onClicked: {
+                        desktopMenu.close()
+                        if (index === 0) Qt.callLater(root.openFiles)
+                        else if (index === 1) Qt.callLater(root.pairWindows)
+                        else Qt.callLater(root.openSettings, index === 2 ? "Appearance" : "")
+                    }
+                }
+            }
+        }
+    }
+
+    function openSettings(section = "") {
         setControls(false)
-        settings.about = false
+        settings.section = section
         settingsPopup.open()
     }
 
@@ -205,8 +328,8 @@ ApplicationWindow {
         dim: popupType === Popup.Item
         Overlay.modal: Rectangle { color: "#aa100c0d" }
         padding: 0
-        width: Math.min(416, parent.width - 32)
-        height: Math.min(420, parent.height - 32)
+        width: Math.min(768, parent.width - 32)
+        height: Math.min(500, parent.height - 32)
         background: null
         contentItem: Item { id: desktopSettings }
         closePolicy: Popup.CloseOnPressOutside
@@ -220,6 +343,9 @@ ApplicationWindow {
         theme: root.paletteTokens
         layoutName: root.mobile ? "Mobile" : root.wide ? "Desktop" : "Tablet"
         displaySize: Qt.size(root.width, root.height)
+        status: root.status
+        live: root.liveSession
+        onControl: (key,value) => root.control(key,value)
         hasShortcutKeys: !!root.shortcuts
         onEditKeys: root.shortcuts.edit()
         onDismiss: {
@@ -230,7 +356,7 @@ ApplicationWindow {
 
     header: Rectangle {
         height: root.compact ? 28 : root.mobile ? 46 : 40
-        color: root.mobile && !root.showing && !root.controlsOpen && !phone.activeApp ? "#30000000" : Style.surface
+        color: root.mobile && !root.showing && !root.controlsOpen && !phone.activeApp && !Style.light ? "#30000000" : Style.surface
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 18; anchors.rightMargin: 16
@@ -258,7 +384,7 @@ ApplicationWindow {
                     Wordmark { objectName: "headerWordmark"; Accessible.ignored: true }
                 }
             }
-            MapleText { visible: root.mobile; text: "9:41"; emphasis: 700; font.pixelSize: 15 }
+            MapleText { visible: root.mobile; text: Qt.formatTime(root.now, "h:mm"); emphasis: 700; font.pixelSize: 15 }
             Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
             Tool {
                 visible: !root.mobile
@@ -290,13 +416,15 @@ ApplicationWindow {
                 contentItem: Row {
                     id: icons
                     spacing: root.mobile ? 8 : 14
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; symbol: root.mobile ? "signal" : "volume-2"; size: 18 }
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; symbol: "wifi"; size: 18 }
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; symbol: "battery-full"; size: 22 }
+                    MapleText { anchors.verticalCenter: parent.verticalCenter; visible: root.status.battery !== undefined; text: (root.status.battery ?? 0) + "%"; font.pixelSize: 14 }
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; visible: root.liveSession && !root.status.network && root.status.volume === undefined; symbol: "settings-2" }
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; visible: !root.liveSession || root.status.volume !== undefined; symbol: root.mobile && !root.liveSession ? "signal" : "volume-2"; opacity: root.status.muted ? .5 : 1; size: 18 }
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; visible: !root.liveSession || !!root.status.network; symbol: root.status.network === "ethernet" ? "globe" : "wifi"; opacity: root.status.network === "offline" || !root.liveSession && !root.status.wifi ? .4 : 1; size: 18 }
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; visible: !root.liveSession; symbol: "battery-full"; size: 22 }
                 }
             }
             Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
-            MapleText { visible: !root.mobile; text: "Sat, Oct 10    9:41 AM"; font.pixelSize: 14; emphasis: 500 }
+            MapleText { visible: !root.mobile; text: Qt.formatDateTime(root.now, "ddd, MMM d    h:mm AP"); font.pixelSize: 14; emphasis: 500 }
         }
         DragHandler {
             target: null
@@ -323,7 +451,7 @@ ApplicationWindow {
         onMusicRequested: root.requestMusic()
         onTaskAction: (ident,verb) => root.taskAction(ident,verb)
         onActiveAppChanged: {
-            if (activeApp === "Settings") settings.about = false
+            if (activeApp === "Settings") settings.section = ""
             if (root.noteHost && activeApp === "Notes") {
                 navigate(1)
                 root.requestNotes()
@@ -348,11 +476,11 @@ ApplicationWindow {
             mobile: !root.noteHost && root.mobile
             nativeWindow: !!root.noteHost
             maximized: root.maximized
-            width: nativeWindow || !floating ? parent.width : Math.min(parent.width - 16, root.width >= 1200 ? 540 : 492)
-            height: nativeWindow || !floating ? parent.height : Math.min(parent.height - 24, 514)
-            x: floating && !nativeWindow ? Math.max(0, Math.min(parent.width - width,
+            width: nativeWindow || !floating ? parent.width : root.paired ? Math.floor((parent.width - 36)/2) : Math.min(parent.width - 16, root.width >= 1200 ? 540 : 492)
+            height: nativeWindow || !floating ? parent.height : root.paired ? parent.height - 2 : Math.min(parent.height - 24, 514)
+            x: floating && !nativeWindow && root.paired ? 12 : floating && !nativeWindow ? Math.max(0, Math.min(parent.width - width,
                 (parent.width - width) * (root.alongside ? .12 : .5) + root.deltaX)) : 0
-            y: floating && !nativeWindow ? Math.max(0, Math.min(parent.height - height, (parent.height - height) * .52 + root.deltaY)) : 0
+            y: floating && !nativeWindow && root.paired ? 12 : floating && !nativeWindow ? Math.max(0, Math.min(parent.height - height, (parent.height - height) * .52 + root.deltaY)) : 0
             onMoved: (dx,dy) => {
                 root.deltaX = x + dx - (parent.width - width) * (root.alongside ? .12 : .5)
                 root.deltaY = y + dy - (parent.height - height) * .52
@@ -372,6 +500,7 @@ ApplicationWindow {
         tasks: root.tasks
         musicEnabled: root.musicEnabled
         musicVisible: root.musicVisible
+        filesVisible: root.filesOpen
         onTaskAction: (ident,verb) => root.taskAction(ident,verb)
         onStartPinned: key => root.launchPinned(key)
         onOptions: key => root.showTasks(key)
@@ -379,6 +508,7 @@ ApplicationWindow {
         y: parent.height - height - 6
         onLaunch: destination => {
             if (destination === "Overview" && root.liveSession) root.showTasks("")
+            else if (destination === "Files") root.openFiles()
             else if (destination === "Music") root.requestMusic()
             else if (destination === "Settings") root.openSettings()
             else if (destination === "Notes" && root.shellOnly) root.requestNotes()
@@ -416,7 +546,7 @@ ApplicationWindow {
         y: x
         width: root.mobile ? parent.width : root.hubWidth
         height: root.mobile ? parent.height : parent.height - y - (root.alongside && dock.x < x + width + 6 ? dock.height + 16 : 3)
-        color: root.mobile ? "#1e1a1b" : "#fb211d1e"
+        color: root.mobile ? Style.light ? Style.surface : "#1e1a1b" : Style.light ? Style.surface : "#fb211d1e"
         ColumnLayout {
             anchors.fill: parent
             anchors.leftMargin: parent.width < 360 ? 15 : 22
@@ -485,6 +615,9 @@ ApplicationWindow {
             height: Math.min(implicitHeight, parent.height - 8)
             onDismiss: root.setControls(false)
             media: root.media
+            status: root.status
+            live: root.liveSession
+            onControl: (key,value) => root.control(key,value)
             hasShortcutKeys: !!root.shortcuts
             onEditKeys: {
                 root.setControls(false)

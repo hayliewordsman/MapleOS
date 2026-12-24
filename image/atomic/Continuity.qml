@@ -166,6 +166,9 @@ Preview {
     property Preview desktopWindow: Preview {
         id: desktop
         liveSession: true
+        deviceState: handset.deviceState
+        onSnapRequested: mode => handset.snapRequested(mode)
+        onDeviceRequest: (key, value) => handset.deviceRequest(key, value)
         tasks: handset.tasks
         installedApps: handset.installedApps
         onScanApps: handset.scanApps()

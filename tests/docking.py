@@ -81,7 +81,8 @@ def test():
             ),
             "editor placement failed",
         )
-        QTest.qWait(350)
+        wait_for(lambda: editor.window().isActive() and editor.hasActiveFocus(),
+                 "docked Notes editor did not receive keyboard focus")
         tree = views()
         assert tree["Maple Handset"]["rect"]["width"] == 358
         assert tree["Maple Desktop"]["rect"]["width"] == 1440
@@ -133,6 +134,17 @@ def test():
     wait_for(lambda: views().get("Maple Notes", {}).get("focused"), "restore failed")
     assert editor.property("text") == original
     print("PASS standalone desktop, minimize and restore")
+    phone.pairWindows()
+    wait_for(lambda: views().get("mapl files", {}).get("visible"), "Files missing")
+    def paired():
+        current = views()
+        return all(current[name]["rect"] == dict(x=x, y=52, width=702, height=746)
+                   for name, x in (("Maple Notes", 12), ("mapl files", 726)))
+    wait_for(paired, "Notes and Files did not snap into place")
+    capture("pair-live", "HEADLESS-1")
+    phone.setProperty("filesOpen", False)
+    wait_for(lambda: "mapl files" not in views(), "Files did not close")
+    print("PASS snapped Notes and Files in Sway")
     # Exercise an actual GIO launch using a harmless, isolated desktop entry.
     apps = Path(os.environ["HOME"]) / ".local/share/applications"
     apps.mkdir(parents=True, exist_ok=True)

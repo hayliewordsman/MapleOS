@@ -1,0 +1,39 @@
+"""Exercise device controls without touching the test host's hardware."""
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "image/atomic"))
+import devices
+
+responses = {
+    ("nmcli", "radio", "wifi"): "enabled",
+    ("nmcli", "-t", "-f", "TYPE,STATE", "device"): "wifi:disconnected\nethernet:connected",
+    ("bluetoothctl", "show"): "Controller\n Powered: no",
+    ("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"): "Volume: 0.43 [MUTED]",
+    ("brightnessctl", "-c", "backlight", "get"): "170",
+    ("brightnessctl", "-c", "backlight", "max"): "200",
+}
+
+with TemporaryDirectory() as root, patch.object(devices, "run") as run, patch.object(devices, "Path") as path:
+    path.return_value = Path(root)
+    run.return_value = None
+    assert devices.snapshot() == {}
+    battery = Path(root) / "BAT0"
+    battery.mkdir()
+    (battery / "type").write_text("Battery\n")
+    (battery / "capacity").write_text("67\n")
+    run.side_effect = lambda *args: responses.get(args)
+    assert devices.snapshot() == dict(wifi=True, network="ethernet", bluetooth=False,
+                                      volume=43, muted=True, brightness=85, battery=67)
+    devices.apply("brightness", -1)
+    run.assert_called_with("brightnessctl", "-c", "backlight", "set", "5%")
+    devices.apply("volume", 132)
+    run.assert_called_with("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", "100%")
+    devices.apply("wifi", 0)
+    run.assert_called_with("nmcli", "radio", "wifi", "off")
+    run.reset_mock()
+    assert devices.apply("wifi; unexpected", 1) is None
+    run.assert_not_called()
+print("PASS device status, absent services, bounded controls and unknown actions")

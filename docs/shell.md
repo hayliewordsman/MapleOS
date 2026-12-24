@@ -24,7 +24,8 @@ Go to Settings from the application menu, the Dock or the mobile Apps page.
 Open **About maplOS** to see the shell version and current display dimensions.
 On mobile, Back returns to Settings and the handle goes to Overview. Settings
 also controls Hub message previews and unread badges on the Dock and mobile
-toolbar. These two preferences are shared across displays and persist in
+toolbar. These preferences and the chosen colour scheme are shared across
+displays and persist in
 `$XDG_CONFIG_HOME/MapleOS/shell.ini` (normally `~/.config/MapleOS/shell.ini`).
 Keyboard shortcuts are available on the Keys profile.
 
@@ -71,7 +72,33 @@ Tap any toolbar destination to jump directly to it. Swipe down from the top
 edge or click the status icons to open Control Center. It contains quick settings
 only. Done or Esc returns to the same page. Dragging vertically inside the
 Hub scrolls the list. The preview's switches and brightness slider are local
-to the demo and cannot change the host.
+to the demo and cannot change the host. The Sway session queries NetworkManager,
+BlueZ, WirePlumber, brightnessctl and the battery driver. Missing device
+controls are disabled. No elevated helper is installed.
+
+### 0.5.1 desktop and session previews
+
+Right-click the wallpaper to open Files, arrange Notes and Files side by
+side, choose Appearance or open Settings. Files browses local directories
+and filters the current folder. It cannot edit or launch files yet. In Sway,
+use Super+Left or Super+Right to snap a window and Super+Down to center it.
+Super+right-drag resizes floating windows.
+
+Run `pyside6-qml shell/SessionReview.qml` to preview startup and login.
+Enter the desktop, press Ctrl+Alt+L for the lock design and swipe up or
+click to return to login. Ctrl+Alt+B replays startup. These screens are
+visual prototypes only. They provide no authentication or security and
+must never be used to lock a session.
+
+To exercise the interactive previews without a display, activate the Qt
+environment and run these commands from the repository root.
+
+```sh
+export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+python3 tests/desktop.py
+python3 tests/hub.py
+python3 tests/keys.py
+```
 
 ![Mobile Hub with the three navigation tabs](screenshots/hub-phone.png)
 

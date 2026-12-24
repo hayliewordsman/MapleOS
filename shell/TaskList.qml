@@ -52,8 +52,8 @@ ListView {
             onClicked: item.task.id < 0 ? list.builtIn(item.task.label) : list.choose(item.task.id, "focus")
             background: Rectangle {
                 radius: 14
-                color: activate.hovered ? "#493a37" : "#392e2d"
-                border.color: activate.visualFocus ? "#ffd49b" : Style.rule
+                color: activate.hovered ? Style.hover : Style.raised
+                border.color: activate.visualFocus ? Style.focus : Style.rule
             }
             contentItem: RowLayout {
                 spacing: 10
@@ -76,7 +76,7 @@ ListView {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         text: (item.task.hidden ? "Minimized · " : "") + item.task.title
-                        color: "#cfbdb2"
+                        color: Style.muted
                         font.pixelSize: 13
                     }
                 }
