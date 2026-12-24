@@ -42,7 +42,10 @@ session-rollback:
 session-recovery:
 	$(SESSION) run --recovery --profile "$(PROFILE)"
 
-.PHONY: docking-test atomic-image
+.PHONY: docking-test atomic-image restart-test
+restart-test:
+	sh tests/session-restart.sh
+
 docking-test:
 	sh tests/docking.sh
 
