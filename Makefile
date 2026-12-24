@@ -46,7 +46,7 @@ docking-test:
 	sh tests/docking.sh
 
 atomic-image:
-	podman build -f image/atomic/Containerfile -t localhost/mapleos:0.5.1 .
+	podman build -f image/atomic/Containerfile -t localhost/maplos:candidate .
 
 .PHONY: session-build music-test android-test
 session-build: test

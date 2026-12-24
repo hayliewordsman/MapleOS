@@ -1,7 +1,15 @@
 FROM registry.fedoraproject.org/fedora-bootc:44
-RUN dnf -y --setopt=install_weak_deps=False install sway seatd python3-pyside6 qt6-qtwayland qt6-qtsvg qt6-qtmultimedia glib2 NetworkManager-wifi bluez wireplumber pipewire pipewire-pulseaudio brightnessctl && dnf clean all
+RUN dnf -y --setopt=install_weak_deps=False install \
+    sway seatd swaylock greetd python3-pyside6 qt6-qtwayland qt6-qtsvg \
+    qt6-qtmultimedia glib2 NetworkManager-wifi bluez wireplumber \
+    pipewire pipewire-pulseaudio brightnessctl && dnf clean all
 COPY shell/ /usr/share/mapleos/
 COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py image/atomic/devices.py /usr/share/mapleos/
-COPY image/atomic/sway.conf /usr/share/mapleos/sway.conf
+COPY image/atomic/sway.conf image/atomic/start-session image/atomic/run-shell /usr/share/mapleos/
 COPY image/atomic/maple.desktop /usr/share/wayland-sessions/maple.desktop
-RUN chmod -R u=rwX,go=rX /usr/share/mapleos && chmod 644 /usr/share/wayland-sessions/maple.desktop && bootc container lint
+COPY image/atomic/greetd.toml /etc/greetd/config.toml
+RUN chmod -R u=rwX,go=rX /usr/share/mapleos && \
+    chmod 755 /usr/share/mapleos/start-session /usr/share/mapleos/run-shell && \
+    chmod 644 /usr/share/wayland-sessions/maple.desktop /etc/greetd/config.toml && \
+    test -x /usr/bin/agreety && systemctl enable greetd.service NetworkManager.service && \
+    systemctl set-default graphical.target && bootc container lint

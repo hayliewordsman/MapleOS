@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=maplOS
 Comment=maplOS Wayland development session
-Exec=sway -c /usr/share/mapleos/sway.conf
+Exec=/usr/share/mapleos/start-session
 TryExec=sway
 Type=Application
 DesktopNames=MapleOS;sway

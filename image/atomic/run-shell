@@ -1,0 +1,13 @@
+#!/bin/sh
+# Sway owns the seat. Leave it on normal exit or repeated shell failures.
+set -u
+attempts=0
+while swaymsg -q -t get_version >/dev/null 2>&1; do
+    start=$(date +%s)
+    python3 /usr/share/mapleos/session.py && break
+    if [ "$(($(date +%s) - start))" -gt 60 ]; then attempts=0; fi
+    attempts=$((attempts + 1))
+    [ "$attempts" -lt 3 ] || break
+    sleep 1
+done
+swaymsg -q exit >/dev/null 2>&1 || true

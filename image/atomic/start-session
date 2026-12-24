@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+export XDG_CURRENT_DESKTOP='MapleOS:sway' XDG_SESSION_DESKTOP=maple XDG_SESSION_TYPE=wayland
+exec /usr/bin/sway -c /usr/share/mapleos/sway.conf

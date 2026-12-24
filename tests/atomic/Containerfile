@@ -1,0 +1,9 @@
+# Test layer only. Never ship the local registry, disposable trust or SSH configuration.
+FROM localhost/maplos:candidate
+COPY test.gpg /usr/share/maplos-test.gpg
+COPY registry.conf /etc/containers/registries.conf.d/maplos-test.conf
+COPY signatures.yaml /etc/containers/registries.d/maplos-test.yaml
+COPY policy.json /etc/containers/policy.json
+ARG SLOT
+RUN echo "$SLOT" > /usr/share/maplos-slot && \
+    systemctl enable sshd && systemctl mask bootc-fetch-apply-updates.timer

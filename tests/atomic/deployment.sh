@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Disposable GitHub runner only. Never accept an installation device argument.
+set -euo pipefail
+[[ $EUID == 0 && $# == 0 && -f tests/atomic/Containerfile ]]
+lab=$(mktemp -d /var/tmp/mapl-check.XXXXXXXX)
+cd "$lab"
+cleanup() {
+    if [[ -n ${vm:-} ]]; then kill "$vm" 2>/dev/null || true; fi
+    if [[ -n ${server:-} ]]; then kill "$server" 2>/dev/null || true; fi
+    if [[ -n ${registry:-} ]]; then podman rm -f "$registry" >/dev/null || true; fi
+    gpgconf --kill gpg-agent || true
+    rm -rf -- "$lab"
+}
+export GNUPGHOME="$lab/gnupg"
+trap cleanup EXIT
+mkdir -m 700 gnupg
+mkdir context signatures
+cp "$OLDPWD/tests/atomic/Containerfile" context/
+ssh-keygen -q -t ed25519 -N '' -f id
+gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key 'maplOS ephemeral VM test' rsa2048 sign 1d
+fingerprint=$(gpg --list-keys --with-colons | awk -F: '$1=="fpr" {print $10;exit}')
+gpg --export "$fingerprint" >context/test.gpg
+echo '[[registry]]
+location = "10.0.2.2:5000"
+insecure = true' >context/registry.conf
+echo 'docker:
+  10.0.2.2:5000:
+    sigstore: http://10.0.2.2:8000' >context/signatures.yaml
+echo '{"default":[{"type":"reject"}],"transports":{"docker":{"10.0.2.2:5000/maplos":[
+  {"type":"signedBy","keyType":"GPGKeys","keyPath":"/usr/share/maplos-test.gpg",
+   "signedIdentity":{"type":"matchExact"}}]}}}' >context/policy.json
+for slot in a b; do
+    podman build --build-arg SLOT="$slot" -t "localhost/maplos:$slot" context
+done
+target=10.0.2.2:5000/maplos:testing
+registry=$(podman run -d -p 127.0.0.1:5000:5000 docker.io/library/registry:2)
+podman push --tls-verify=false localhost/maplos:b docker://127.0.0.1:5000/maplos:testing
+skopeo inspect --tls-verify=false --raw docker://127.0.0.1:5000/maplos:testing >manifest
+hash=$(sha256sum manifest | cut -d' ' -f1)
+mkdir -p "signatures/maplos@sha256=$hash"
+python3 -m http.server 8000 --bind 127.0.0.1 --directory signatures >http.log 2>&1 &
+server=$!
+
+echo 'Installing to a new sparse file'
+truncate -s 16G system.raw
+podman run --rm --privileged --pid=host --security-opt label=disable \
+    -v /dev:/dev -v /var/lib/containers:/var/lib/containers \
+    -v "$lab:/disk" --entrypoint /usr/bin/bootc localhost/maplos:a \
+    install to-disk --via-loopback --generic-image --filesystem ext4 \
+    --target-imgref "$target" --enforce-container-sigpolicy --skip-fetch-check \
+    --root-ssh-authorized-keys /disk/id.pub --karg console=ttyS0,115200n8 /disk/system.raw
+cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+remote() {
+    ssh -n -o ConnectTimeout=4 -o BatchMode=yes -o UserKnownHostsFile="$lab/hosts" \
+        -o StrictHostKeyChecking=accept-new -i id -p 2222 root@127.0.0.1 "$@"
+}
+boot() {
+    echo "Booting deployment $1"
+    qemu-system-x86_64 -machine q35,accel=kvm:tcg -cpu max -m 3072 -smp 2 \
+        -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+        -drive if=pflash,format=raw,file=vars.fd \
+        -drive file=system.raw,if=virtio,format=raw \
+        -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 \
+        -display none -serial file:console.log -no-reboot &
+    vm=$!
+    for _ in {1..130}; do
+        if remote true 2>/dev/null; then
+            remote "set -e; bootc status; test \"\$(cat /usr/share/maplos-slot)\" = $1; systemctl is-active greetd"
+            return
+        fi
+        kill -0 "$vm" 2>/dev/null || break
+        sleep 2
+    done
+    tail -80 console.log
+    return 1
+}
+shutdown_vm() {
+    remote 'systemctl poweroff --no-block' || true
+    timeout 120 tail --pid="$vm" -f /dev/null
+    wait "$vm"
+    vm=
+}
+boot a
+remote 'set -e; useradd -m tester; runuser -u tester -- sh -c "mkdir -p ~/.config/MapleOS; echo draft >~/.config/MapleOS/notes.ini; echo shortcuts >~/.config/MapleOS/keys.ini"'
+if remote 'bootc upgrade' >unsigned.log 2>&1; then
+    echo 'Unsigned deployment accepted' >&2
+    exit 1
+fi
+cat unsigned.log
+grep -Eiq 'signature|signed' unsigned.log
+skopeo standalone-sign manifest "$target" "$fingerprint" --output "signatures/maplos@sha256=$hash/signature-1"
+remote 'bootc upgrade --download-only'
+shutdown_vm
+boot a
+remote 'bootc upgrade'
+shutdown_vm
+podman stop "$registry" >/dev/null
+kill "$server"
+server=
+check_data() {
+    remote 'set -e; cd /var/home/tester/.config/MapleOS; grep -Fx draft notes.ini; grep -Fx shortcuts keys.ini'
+}
+boot b
+check_data
+remote 'bootc rollback'
+shutdown_vm
+boot a
+check_data
+shutdown_vm
+echo 'PASS signed A to B update and offline rollback to A'

@@ -1,0 +1,31 @@
+name: Fedora deployment
+on:
+  workflow_dispatch:
+  push:
+    branches: ['development/0.6']
+    paths:
+      - 'image/atomic/**'
+      - 'tests/atomic/**'
+      - '.github/workflows/atomic.yml'
+      - '.containerignore'
+permissions:
+  contents: read
+concurrency:
+  group: atomic-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  deployment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install VM tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends podman skopeo qemu-system-x86 ovmf gnupg
+      - name: Build the production recipe
+        run: sudo podman build --format oci -t localhost/maplos:candidate -f image/atomic/Containerfile .
+      - name: Install, check signed updates and recover offline
+        run: sudo bash tests/atomic/deployment.sh
