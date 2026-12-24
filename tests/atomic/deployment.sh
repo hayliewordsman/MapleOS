@@ -5,6 +5,7 @@ set -euo pipefail
 lab=$(mktemp -d /var/tmp/mapl-check.XXXXXXXX)
 cd "$lab"
 cleanup() {
+    if [[ -f http.log ]]; then tail -10 http.log; fi
     if [[ -n ${vm:-} ]]; then kill "$vm" 2>/dev/null || true; fi
     if [[ -n ${server:-} ]]; then kill "$server" 2>/dev/null || true; fi
     if [[ -n ${registry:-} ]]; then podman rm -f "$registry" >/dev/null || true; fi
@@ -25,10 +26,20 @@ location = "10.0.2.2:5000"
 insecure = true' >context/registry.conf
 echo 'docker:
   10.0.2.2:5000:
-    sigstore: http://10.0.2.2:8000' >context/signatures.yaml
+    lookaside: http://10.0.2.2:8000' >context/signatures.yaml
 echo '{"default":[{"type":"reject"}],"transports":{"docker":{"10.0.2.2:5000/maplos":[
   {"type":"signedBy","keyType":"GPGKeys","keyPath":"/usr/share/maplos-test.gpg",
-   "signedIdentity":{"type":"matchExact"}}]}}}' >context/policy.json
+   "signedIdentity":{"type":"matchRepoDigestOrExact"}}]}}}' >context/policy.json
+# The install source lives only in rootful Podman on this disposable runner.
+# Apply this exception exclusively to the installer process. The on-disk
+# policy still rejects all unsigned images, including local ones.
+python3 - <<'POLICY'
+import json
+from pathlib import Path
+policy = json.loads(Path("context/policy.json").read_text())
+policy["transports"]["containers-storage"] = {"": [{"type": "insecureAcceptAnything"}]}
+Path("install-policy.json").write_text(json.dumps(policy))
+POLICY
 for slot in a b; do
     podman build --build-arg SLOT="$slot" -t "localhost/maplos:$slot" context
 done
@@ -45,6 +56,7 @@ echo 'Installing to a new sparse file'
 truncate -s 16G system.raw
 podman run --rm --privileged --pid=host --security-opt label=disable \
     -v /dev:/dev -v /var/lib/containers:/var/lib/containers \
+    -v "$lab/install-policy.json:/etc/containers/policy.json:ro" \
     -v "$lab:/disk" --entrypoint /usr/bin/bootc localhost/maplos:a \
     install to-disk --via-loopback --generic-image --filesystem ext4 \
     --target-imgref "$target" --enforce-container-sigpolicy --skip-fetch-check \
@@ -64,7 +76,7 @@ boot() {
         -display none -serial file:console.log -no-reboot &
     vm=$!
     for _ in {1..130}; do
-        if remote true 2>/dev/null; then
+        if remote "systemctl is-active --quiet greetd" 2>/dev/null; then
             remote "set -e; bootc status; test \"\$(cat /usr/share/maplos-slot)\" = $1; systemctl is-active greetd"
             return
         fi
@@ -81,14 +93,15 @@ shutdown_vm() {
     vm=
 }
 boot a
-remote 'set -e; useradd -m tester; runuser -u tester -- sh -c "mkdir -p ~/.config/MapleOS; echo draft >~/.config/MapleOS/notes.ini; echo shortcuts >~/.config/MapleOS/keys.ini"'
+remote 'set -e; useradd -m tester; runuser -u tester -- sh -c "mkdir -p ~/.config/MapleOS; echo draft >~/.config/MapleOS/notes.ini; echo shortcuts >~/.config/MapleOS/shortcuts.ini"'
 if remote 'bootc upgrade' >unsigned.log 2>&1; then
     echo 'Unsigned deployment accepted' >&2
     exit 1
 fi
 cat unsigned.log
 grep -Eiq 'signature|signed' unsigned.log
-skopeo standalone-sign manifest "$target" "$fingerprint" --output "signatures/maplos@sha256=$hash/signature-1"
+skopeo standalone-sign --output "signatures/maplos@sha256=$hash/signature-1" manifest "$target" "$fingerprint"
+skopeo standalone-verify manifest "$target" "$fingerprint" "signatures/maplos@sha256=$hash/signature-1"
 remote 'bootc upgrade --download-only'
 shutdown_vm
 boot a
@@ -98,7 +111,7 @@ podman stop "$registry" >/dev/null
 kill "$server"
 server=
 check_data() {
-    remote 'set -e; cd /var/home/tester/.config/MapleOS; grep -Fx draft notes.ini; grep -Fx shortcuts keys.ini'
+    remote 'set -e; cd /var/home/tester/.config/MapleOS; grep -Fx draft notes.ini; grep -Fx shortcuts shortcuts.ini'
 }
 boot b
 check_data
