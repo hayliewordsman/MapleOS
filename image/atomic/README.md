@@ -1,4 +1,4 @@
-# maplOS 0.5.1 session
+# maplOS 0.6 development session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -23,7 +23,7 @@ the physical keyboard or a fingerprint sensor.
 
 Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
 and a C++17 compiler. This checks policy, deployment fixtures and task groups,
-then produces `out/maplOS-session-0.5.1.tar.gz` and its SHA-256 checksum. The archive
+then produces `out/maplOS-session-0.6-dev.tar.gz` and its SHA-256 checksum. The archive
 contains a staged /usr tree. It requires an existing Linux environment and
 has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
 
@@ -70,12 +70,16 @@ make atomic-image
 ```
 
 This uses Podman and the official Fedora 44 bootc base for the host architecture.
-The Containerfile adds a MapleOS session entry for a Wayland session chooser.
-On a development installation with an existing non-root account and a working
-seat, you can also start it from a text console with
-`sway -c /usr/share/mapleos/sway.conf`. Super+Shift+E exits Sway. There is no
-default user, autologin, installer, signing key or update server. Build and
-test in isolation. Back up any existing deployment before experimenting.
+The image starts greetd with a text login and a PAM-authenticated Sway
+session. It includes no default user or autologin. On a working seat,
+`/usr/share/mapleos/start-session` also launches the session for a signed-in
+user. Super+L invokes swaylock. Super+Shift+E exits Sway.
+
+The archive from `make session-build` contains the session only. It requires
+swaylock and the host login infrastructure. The image includes greetd,
+NetworkManager, BlueZ, WirePlumber and brightnessctl. See the
+[Fedora validation guide](../../docs/fedora-validation.md) for installer
+builds, deployment tests, account setup and remaining release checks.
 
 ## Direct kernel boot test
 
@@ -123,8 +127,7 @@ The 0.5.1 shell restored a Notes edit on Fedora 44 x86-64 in QEMU, including
 after rebuilding the read-only root. The staged root passed 14 bootc lint
 checks with one skipped and warnings for runtime files, logs and missing
 tmpfiles entries. Resolve those in the image pipeline before release.
-Device commands were tested with simulated responses. Full system services,
-physical devices and the production login path still need validation.
+Device commands were tested with simulated responses. Physical device validation is still needed.
 
 ## Verification scope
 
@@ -133,6 +136,5 @@ The earlier 0.4 development run used an extracted Fedora 44 x86-64 bootc base, v
 17 bootc lint checks with one skipped. The direct kernel test booted
 7.3.10-200.fc44.x86_64 and ran the UI as UID 1000. The dual-output tests
 ran separately in Fedora userspace with a headless compositor.
-The Podman build, bootc installation, signed updates, rollback on Fedora,
-ARM64 graphics on Fedora and a physical dock require separate validation.
+See the validation guide for current Fedora results.
 The 0.3 VM release switcher is specific to the Alpine prototype.

@@ -1,7 +1,7 @@
 # maplOS
 
 maplOS is a Linux operating system project for phones, tablets and desktops.
-All first-party hardware targets ARM64. We also plan an x86-64 installer for
+All first-party hardware targets ARM64. We also build an x86-64 installer for
 people using their own compatible PCs. See the [hardware roadmap](docs/roadmap.md#hardware-direction).
 
 The first continuity goal is to edit a note on a phone, keep editing on
@@ -9,7 +9,8 @@ a docked monitor, then unplug and keep the same cursor position and undo history
 
 **0.5.1** adds shared dark and light themes, expanded Settings, a desktop
 context menu, Sway window snapping and a read-only Files preview. In parallel,
-the **0.6** Fedora work tests persistence across VM boots. The native app
+the [**0.6** Fedora development branch](docs/fedora-validation.md) adds
+PAM login, screen locking, session recovery and installer builds. The native app
 suite is planned for **0.6.1** after installation and recovery work.
 
 The 0.5 series includes a live Dock and Overview, native local Music and an
@@ -19,7 +20,11 @@ Android tests and hardware requirements.
 
 ## Try maplOS
 
-- [Build the 0.5.1 development session](image/atomic/README.md).
+The [Fedora 0.6 installer candidates](docs/fedora-validation.md) are for
+disposable test VMs. They use Fedora 44 installation screens and a text
+login. A signed public update service has not been provisioned.
+
+- [Build the 0.6 development session](image/atomic/README.md).
   Run `make session-build` for the session archive. Use `make docking-test`
   to move Notes between a virtual phone and monitor
   and verify the selection and undo stack after two disconnections.

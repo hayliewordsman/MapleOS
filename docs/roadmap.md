@@ -64,10 +64,14 @@ bridge while the shell work continues.
 
 ## 0.6 · Install, update and recover
 
-The [direct boot test](../image/atomic/README.md) on x86-64 can reuse a
-separate home disk and restore a Notes draft on the next boot. The next test
-is a real installation in a disposable VM with a normal systemd login,
-followed by a second deployment and rollback.
+The [Fedora validation guide](fedora-validation.md) tracks the independent
+installer, deployment and session checks. The x86-64 direct boot tests
+restored Notes across boots and demonstrated systemd login, lock, unlock
+and logout. A separate headless Sway test restored a saved draft after an
+abrupt shell exit. The installed x86-64 VM rejected an unsigned update,
+retained the bootable system after interruption and verified a signed
+upgrade and offline rollback with a separate LUKS2 home disk. Both native
+installer ISOs reached the Fedora installer menu on virtual UEFI systems.
 
 Build signed Fedora bootc deployments for x86-64 and ARM64. Boot from an
 installer on reference machines, create a user, start Sway, update, interrupt
