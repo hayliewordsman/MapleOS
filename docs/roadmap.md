@@ -1,9 +1,28 @@
-# MapleOS roadmap to 1.0 beta
+# maplOS roadmap to 1.0 beta
 
 The current build is **0.5-dev**, a development session. Each milestone below
 has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
+
+## Hardware direction
+
+All first-party devices target **ARM64**. The proposed first product is
+**mapl compute**, a compact desktop. It lets us test the production architecture
+and app compatibility before adding the battery and display requirements of
+**mapl book** or the modem and handheld constraints of **mapl keys**.
+The launch order and desktop processor remain open.
+
+Keep **x86-64** as an installation target for compatible user-owned PCs.
+Run install, update and recovery tests on both architectures. Publish
+compatibility results separately for each architecture and board.
+
+Before selecting a board for mapl compute, boot the ARM64 Fedora base on
+real hardware and verify accelerated Sway graphics, display hotplug, storage,
+networking, audio and recovery. Run two Android apps alongside Notes. Test
+x86 Windows applications with Wine and CPU translation on that board and
+record responsiveness and memory use. The x86-64 Wine results alone cannot
+establish ARM64 compatibility.
 
 ## 0.5 · Windows, Music and continuity
 
@@ -63,7 +82,7 @@ for desktop and small screens, covering dialogs, focus, scaling and safe close.
 Measure ARM64 translation such as FEX on hardware before promising support.
 List DRM, anti-cheat and driver limitations.
 
-## 0.9 · Maple Keys and a physical dock
+## 0.9 · mapl keys and a physical dock
 
 On the selected LTE board, verify boot, cameras, sensors, storage, charging,
 thermals, battery life and overnight suspend. Test cellular data, SMS, call

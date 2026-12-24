@@ -1,7 +1,10 @@
-# MapleOS
+# maplOS
 
-MapleOS is a Linux operating system project for phones, tablets and desktops on
-x86-64 and ARM64. The first goal is to edit a note on a phone, keep editing on
+maplOS is a Linux operating system project for phones, tablets and desktops.
+All first-party hardware targets ARM64. We also plan an x86-64 installer for
+people using their own compatible PCs. See the [hardware roadmap](docs/roadmap.md#hardware-direction).
+
+The first continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
 **0.5-dev** adds a live Dock and Overview, native local Music and an
@@ -9,7 +12,7 @@ a docked monitor, then unplug and keep the same cursor position and undo history
 [roadmap to 1.0 beta](docs/roadmap.md) tracks working features, remaining
 Android tests and hardware requirements.
 
-## Try MapleOS
+## Try maplOS
 
 - [Build the 0.5 development session](image/atomic/README.md).
   Run `make session-build` for the session archive. Use `make docking-test`
