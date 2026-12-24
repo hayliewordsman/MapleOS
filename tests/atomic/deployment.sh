@@ -2,6 +2,24 @@
 # Disposable GitHub runner only. Never accept an installation device argument.
 set -euo pipefail
 [[ $EUID == 0 && $# == 0 && -f tests/atomic/Containerfile ]]
+case $(uname -m) in
+    x86_64)
+        emulator=(qemu-system-x86_64 -machine q35)
+        firmware=/usr/share/OVMF/OVMF_CODE_4M.fd
+        variables=/usr/share/OVMF/OVMF_VARS_4M.fd
+        console=ttyS0;;
+    aarch64)
+        emulator=(qemu-system-aarch64 -machine virt -device virtio-gpu-pci)
+        firmware=/usr/share/AAVMF/AAVMF_CODE.fd
+        variables=/usr/share/AAVMF/AAVMF_VARS.fd
+        console=ttyAMA0;;
+    *) exit 1;;
+esac
+if [[ -c /dev/kvm ]]; then
+    emulator+=(-accel kvm -cpu host)
+else
+    emulator+=(-accel tcg -cpu max)
+fi
 lab=$(mktemp -d /var/tmp/mapl-check.XXXXXXXX)
 cd "$lab"
 cleanup() {
@@ -60,22 +78,27 @@ podman run --rm --privileged --pid=host --security-opt label=disable \
     -v "$lab:/disk" --entrypoint /usr/bin/bootc localhost/maplos:a \
     install to-disk --via-loopback --generic-image --filesystem ext4 \
     --target-imgref "$target" --enforce-container-sigpolicy --skip-fetch-check \
-    --root-ssh-authorized-keys /disk/id.pub --karg console=ttyS0,115200n8 /disk/system.raw
-cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+    --root-ssh-authorized-keys /disk/id.pub --karg "console=$console,115200n8" /disk/system.raw
+cp "$variables" vars.fd
+truncate -s 256M home.raw
+umask 077
+head -c 64 /dev/urandom >home.key
 remote() {
-    ssh -n -o ConnectTimeout=4 -o BatchMode=yes -o UserKnownHostsFile="$lab/hosts" \
+    ssh -o ConnectTimeout=4 -o BatchMode=yes -o UserKnownHostsFile="$lab/hosts" \
         -o StrictHostKeyChecking=accept-new -i id -p 2222 root@127.0.0.1 "$@"
 }
 boot() {
     echo "Booting deployment $1"
-    qemu-system-x86_64 -machine q35,accel=kvm:tcg -cpu max -m 3072 -smp 2 \
-        -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+    "${emulator[@]}" -m 3072 -smp 2 \
+        -drive if=pflash,format=raw,readonly=on,file="$firmware" \
         -drive if=pflash,format=raw,file=vars.fd \
         -drive file=system.raw,if=virtio,format=raw \
+        -drive file=home.raw,if=none,id=data,format=raw \
+        -device virtio-blk-pci,drive=data,serial=mapl-ci-home \
         -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 \
         -display none -serial file:console.log -no-reboot &
     vm=$!
-    for _ in {1..130}; do
+    for _ in {1..220}; do
         if remote "systemctl is-active --quiet greetd" 2>/dev/null; then
             remote "set -e; bootc status; test \"\$(cat /usr/share/maplos-slot)\" = $1; systemctl is-active greetd"
             return
@@ -86,6 +109,20 @@ boot() {
     tail -80 console.log
     return 1
 }
+# The raw image and random key exist only for this run. Never format the
+# system disk. The guest must resolve the runner's explicit virtio serial.
+home_disk=/dev/disk/by-id/virtio-mapl-ci-home
+unlock_home() {
+    remote "set -e; cryptsetup isLuks $home_disk; cryptsetup open --key-file=- $home_disk testhome" <home.key
+    if [[ $1 == initial ]]; then
+        remote 'mkfs.ext4 -q /dev/mapper/testhome'
+    fi
+    remote 'set -e; mkdir -p /var/home; mount /dev/mapper/testhome /var/home; cryptsetup status testhome'
+}
+check_data() {
+    remote 'set -e; mountpoint -q /var/home; cd /var/home/tester/.config/MapleOS
+        grep -Fx text=draft notes.ini; grep -Fx triangle=hub shortcuts.ini'
+}
 shutdown_vm() {
     remote 'systemctl poweroff --no-block' || true
     timeout 120 tail --pid="$vm" -f /dev/null
@@ -93,7 +130,16 @@ shutdown_vm() {
     vm=
 }
 boot a
-remote 'set -e; useradd -m tester; runuser -u tester -- sh -c "mkdir -p ~/.config/MapleOS; echo draft >~/.config/MapleOS/notes.ini; echo shortcuts >~/.config/MapleOS/shortcuts.ini"'
+remote "set -e; test -b $home_disk; cryptsetup luksFormat --type luks2 --batch-mode --pbkdf-memory 65536 --key-file=- $home_disk" <home.key
+unlock_home initial
+remote 'set -e; useradd -m tester
+    cd /var/home/tester
+    install -d -o tester -g tester -m 700 .config .config/MapleOS
+    cd .config/MapleOS
+    printf "[FieldNotes]\ntext=draft\ncursor=4\n" >notes.ini
+    printf "[MapleKeys]\ncomplete=true\ntriangle=hub\nsquare=notes\n" >shortcuts.ini
+    chown tester:tester notes.ini shortcuts.ini'
+check_data
 if remote 'bootc upgrade' >unsigned.log 2>&1; then
     echo 'Unsigned deployment accepted' >&2
     exit 1
@@ -102,22 +148,29 @@ cat unsigned.log
 grep -Eiq 'signature|signed' unsigned.log
 skopeo standalone-sign --output "signatures/maplos@sha256=$hash/signature-1" manifest "$target" "$fingerprint"
 skopeo standalone-verify manifest "$target" "$fingerprint" "signatures/maplos@sha256=$hash/signature-1"
+# Interrupt the update client, then verify a new boot kept A and the data.
+remote 'timeout -k 10 1 bootc upgrade --download-only; test "$?" = 124'
+shutdown_vm
+boot a
+unlock_home again
+check_data
 remote 'bootc upgrade --download-only'
 shutdown_vm
 boot a
+unlock_home again
+check_data
 remote 'bootc upgrade'
 shutdown_vm
 podman stop "$registry" >/dev/null
 kill "$server"
 server=
-check_data() {
-    remote 'set -e; cd /var/home/tester/.config/MapleOS; grep -Fx draft notes.ini; grep -Fx shortcuts shortcuts.ini'
-}
 boot b
+unlock_home again
 check_data
 remote 'bootc rollback'
 shutdown_vm
 boot a
+unlock_home again
 check_data
 shutdown_vm
-echo 'PASS signed A to B update and offline rollback to A'
+echo 'PASS interrupted download, signed update and offline rollback with LUKS2 home'
