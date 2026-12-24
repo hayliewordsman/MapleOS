@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSettings
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickItem
@@ -32,7 +32,25 @@ stage = sys.argv[1]
 profile = "KeysSession" if stage == "empty" else "DesktopSession"
 engine.load(str(Path(os.environ["XDG_CONFIG_HOME"]) / f"maple/{profile}.qml"))
 window = engine.rootObjects()[0]
-QTest.qWait(120)
+state = window.findChild(QQuickItem, "sessionState")
+path = Path(os.environ["XDG_CONFIG_HOME"]) / "MapleOS/notes.ini"
+
+
+def wait_for(check, description):
+    for _ in range(100):
+        QTest.qWait(50)
+        if check():
+            return
+    raise AssertionError(description)
+
+
+def stored_text():
+    if not path.is_file():
+        return None
+    return QSettings(str(path), QSettings.IniFormat).value("FieldNotes/text")
+
+
+wait_for(lambda: state.property("ready"), "session failed to finish restoring")
 editor = window.findChild(QQuickItem, "note")
 sample = "Autumn 🍁\n@North Shore"
 if stage == "write":
@@ -40,7 +58,7 @@ if stage == "write":
     editor.setProperty("text", sample)
     editor.setProperty("cursorPosition", 3)
     window.setProperty("checkedItems", 6)
-    QTest.qWait(650)
+    wait_for(lambda: stored_text() == sample, "draft was not autosaved")
 elif stage == "reload":
     assert editor.property("text") == sample
     assert editor.property("cursorPosition") == 3
@@ -48,7 +66,7 @@ elif stage == "reload":
     editor.setProperty("text", "")
     # Quit immediately, before the timer can run.
     QTest.keyClick(window, Qt.Key_Q, Qt.ControlModifier | Qt.ShiftModifier)
-    QTest.qWait(80)
+    wait_for(lambda: stored_text() == "", "shortcut did not flush the empty draft")
 else:
     assert editor.property("text") == ""
     assert window.property("checkedItems") == 6

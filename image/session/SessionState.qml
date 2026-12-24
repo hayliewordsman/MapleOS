@@ -4,6 +4,7 @@ import QtCore
 // Only the guest session opts into local storage. Ordinary previews are disposable.
 Item {
     id: state
+    objectName: "sessionState"
     required property var shell
     property bool ready: false
     Settings {
