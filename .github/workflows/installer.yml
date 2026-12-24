@@ -41,15 +41,19 @@ jobs:
         run: sudo make atomic-installer
       - name: Verify boot catalogue and checksum
         run: |
+          set -o pipefail
           cd out/installer-*
           sha256sum -c SHA256SUMS
           iso=$(find . -type f -name '*.iso' -print -quit)
-          xorriso -indev "$iso" -report_el_torito plain 2>&1 | tee boot-catalogue
-          grep -q UEFI boot-catalogue
+          xorriso -indev "$iso" -report_el_torito plain 2>&1 | tee "$RUNNER_TEMP/boot-catalogue"
+          grep -Eq 'El Torito boot img .*UEFI +y ' "$RUNNER_TEMP/boot-catalogue"
       - uses: actions/upload-artifact@v4
         with:
           name: maplOS-0.6-dev-installer-${{ matrix.arch }}
-          path: out/installer-*/
+          path: |
+            out/installer-*/bootiso/install.iso
+            out/installer-*/SHA256SUMS
+            out/installer-*/images.txt
           compression-level: 0
           retention-days: 1
           if-no-files-found: error
