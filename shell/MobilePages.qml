@@ -20,7 +20,7 @@ SwipeView {
     property string activeApp: ""
     // Horizontal drags inside a running app belong to its content.
     interactive: !activeApp
-    signal controlsRequested()
+    property alias settingsPage: settingsPage
     readonly property var samples: [
         {name: "Notes", icon: "notebook-pen", tone: 0},
         {name: "Messages", icon: "message-circle", tone: 2, type: "Texts"},
@@ -29,16 +29,15 @@ SwipeView {
         {name: "Calls", icon: "phone", tone: 4, type: "Calls"},
         {name: "Weather", icon: "cloud-sun", tone: 3, type: "Apps"},
         {name: "Hub", icon: "inbox", tone: 0, type: "All categories"},
-        {name: "Controls", icon: "settings-2", tone: 5},
+        {name: "Settings", icon: "settings", tone: 5},
         {name:"Music",icon:"headphones",tone:2}
     ]
     function launch(app) {
         if (app.name === "Music") musicRequested()
-        else if (app.name === "Notes") {
+        else if (app.name === "Notes" || app.name === "Settings") {
             setCurrentIndex(1)
             activeApp = app.name
-        } else if (app.name === "Controls") controlsRequested()
-        else categoryRequested(app.type)
+        } else categoryRequested(app.type)
     }
     clip: true
     currentIndex: 1
@@ -59,6 +58,7 @@ SwipeView {
             anchors.fill: parent
             visible: pages.activeApp === "Notes"
         }
+        Item { id: settingsPage; anchors.fill: parent; visible: pages.activeApp === "Settings" }
         Item { id: musicPage; anchors.fill:parent; visible: pages.activeApp === "Music" }
         Cards { visible: !pages.activeApp && !pages.liveSession; overview: true }
         TaskList {

@@ -40,7 +40,7 @@ Row {
                     }
                     Rectangle {
                         x: 18; y: -4
-                        visible: tab.index === 0 && bar.unread > 0
+                        visible: tab.index === 0 && Preferences.badges && bar.unread > 0
                         width: 17; height: 17; radius: 9
                         color: bar.theme.maple
                         MapleText {

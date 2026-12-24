@@ -167,6 +167,9 @@ Preview {
         id: desktop
         liveSession: true
         tasks: handset.tasks
+        installedApps: handset.installedApps
+        onScanApps: handset.scanApps()
+        onLaunchInstalled: key => handset.launchInstalled(key)
         musicEnabled: handset.musicEnabled
         musicVisible: handset.musicVisible
         musicFocused: musicWindow.active

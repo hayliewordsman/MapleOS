@@ -1,6 +1,6 @@
 # Shell roadmap
 
-MapleOS takes inspiration from the way BlackBerry 10 let you peek at incoming
+maplOS takes inspiration from the way BlackBerry 10 let you peek at incoming
 messages without leaving an app. The goal is to check an interruption and get
 back to the exact line you were editing. Every essential gesture needs a
 visible pointer target and a keyboard route.
@@ -13,8 +13,27 @@ The [x86-64 graphical image](../image/graphical/README.md) and the desktop previ
 load the same Qt Quick files. The large-screen session opens with Hub pinned.
 Close Hub to try Peek.
 
+Select the leaf and wordmark on desktop or tablet to open Applications.
+Alt+F3 also opens it when the shell has focus. Choose a category or search
+across all applications. Use the arrow keys and Enter to select a result.
+The live Sway session adds installed desktop entries from XDG application
+directories and uses GIO to launch them. The standalone preview lists
+built-in apps only.
+
+Go to Settings from the application menu, the Dock or the mobile Apps page.
+Open **About maplOS** to see the shell version and current display dimensions.
+On mobile, Back returns to Settings and the handle goes to Overview. Settings
+also controls Hub message previews and unread badges on the Dock and mobile
+toolbar. These two preferences are shared across displays and persist in
+`$XDG_CONFIG_HOME/MapleOS/shell.ini` (normally `~/.config/MapleOS/shell.ini`).
+Keyboard shortcuts are available on the Keys profile.
+
+The [wordmark](../shell/MapleUI/Wordmark.qml) joins Fraunces Medium (500)
+and DM Sans Regular (400) on one baseline. Plain text uses `maplOS` with
+no space. Existing settings paths and application IDs stay unchanged.
+
 The [standalone preview](../shell/Preview.qml) has a sample Hub and an editable
-note. It starts in dark mode. Data stays in memory and disappears when you quit.
+note. It starts in dark mode. The sample inbox and standalone note reset on exit.
 Use a Linux desktop with Python 3.12 and a display. Run from the checkout root.
 
 ```sh

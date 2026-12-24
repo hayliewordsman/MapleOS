@@ -52,7 +52,7 @@ cp "$src/session" "$root/usr/bin/maple-session"
 chmod 755 "$root/sbin/maple-init" "$root/usr/bin/maple-session"
 printf '%s\n' "$version" > "$root/etc/maple-release"
 chmod 644 "$root/etc/maple-release"
-printf 'ID=mapleos\nNAME=MapleOS\nVERSION_ID=%s\n' "$version" > "$root/etc/os-release"
+printf 'ID=mapleos\nNAME=maplOS\nVERSION_ID=%s\n' "$version" > "$root/etc/os-release"
 printf '<fontconfig><dir>/maple/MapleUI/fonts</dir><cachedir prefix="xdg">fontconfig</cachedir></fontconfig>\n' > "$root/etc/fonts/fonts.conf"
 mksquashfs "$root" "$out/system.sqfs" -noappend -no-progress -no-xattrs -processors 2 -comp zstd -Xcompression-level 4 -e boot lib/modules
 printf '%s\n' "$arch" > "$out/architecture"

@@ -1,1 +1,2 @@
 singleton Style 1.0 Style.qml
+singleton Preferences 1.0 Preferences.qml

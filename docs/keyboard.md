@@ -17,7 +17,7 @@ and Off. Messages, Mail, Calendar and Calls open filtered Hub views. The keys
 can share an action. A hold never repeats an action. Back is a gesture and
 Overview replaces Recents. Neither physical button is reserved for navigation.
 
-Open Control Center and select the keyboard icon to change assignments. Save
+Open Settings and choose Keyboard shortcuts to change assignments. The keyboard icon in Control Center also opens this editor. Save
 applies the draft. Cancel preserves both previous assignments. On a persistent
 account, settings live in `$XDG_CONFIG_HOME/MapleOS/shortcuts.ini` (normally
 `~/.config/MapleOS/shortcuts.ini`). Only action IDs and setup completion are

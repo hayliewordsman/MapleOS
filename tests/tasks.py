@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "image/atomic"))
-from tasks import records, groups, launcher, action
+from tasks import records, groups, launcher, action, applications
 
 
 def client(ident, key, pid=0):
@@ -38,6 +38,22 @@ class Tasks(unittest.TestCase):
         self.assertEqual(action(rows[-1], "focus"), "[con_id=4] scratchpad show, focus")
         self.assertEqual(action(rows[0], "hide"), "[con_id=2] move scratchpad")
         self.assertIsNone(action(rows[-1], "hide"))
+
+    def test_application_menu(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            top, fallback = Path(tmp, "user"), Path(tmp, "system")
+            top.mkdir()
+            fallback.mkdir()
+            text = "[Desktop Entry]\nName=Maps\nType=Application\nExec=maps %u\nCategories=Network;\n"
+            (fallback / "maps.desktop").write_text(text)
+            (fallback / "helper.desktop").write_text(text + "NoDisplay=true\n")
+            (top / "broken.desktop").write_text("Bad entry")
+            (top / "other.desktop").write_text(text + "OnlyShowIn=Other;\n")
+            rows = list(applications([top, fallback]))
+            self.assertEqual([(r["key"], r["group"]) for r in rows], [("maps", "Internet")])
+            self.assertNotIn("Exec", rows[0])
+            (top / "maps.desktop").write_text("[Desktop Entry]\nHidden=true\n")
+            self.assertFalse(list(applications([top, fallback])))
 
     def test_pinning(self):
         with tempfile.TemporaryDirectory() as tmp:

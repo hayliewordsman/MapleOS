@@ -133,6 +133,20 @@ def test():
     wait_for(lambda: views().get("Maple Notes", {}).get("focused"), "restore failed")
     assert editor.property("text") == original
     print("PASS standalone desktop, minimize and restore")
+    # Exercise an actual GIO launch using a harmless, isolated desktop entry.
+    apps = Path(os.environ["HOME"]) / ".local/share/applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    marker = Path(os.environ["HOME"]) / "launched"
+    entry = apps / "org.maplos.Fixture.desktop"
+    entry.write_text(
+        "[Desktop Entry]\nType=Application\nName=Test utility\nCategories=Utility;\n"
+        f'Exec=/usr/bin/touch "{marker}"\n'
+    )
+    phone.scanApps.emit()
+    assert "org.maplos.Fixture" in session.tracker.catalog
+    phone.launchInstalled.emit("org.maplos.Fixture")
+    wait_for(marker.exists, "desktop launcher did not run")
+    print("PASS installed application discovery and GIO launch")
     phone.requestMusic.emit()
     wait_for(lambda: "Maple Music" in views(), "desktop Music missing")
     wait_for(lambda: views()["Maple Music"]["focused"], "Music failed to focus")

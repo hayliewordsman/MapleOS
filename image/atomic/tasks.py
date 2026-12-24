@@ -1,5 +1,7 @@
 """Sway window discovery. Treat all client strings as untrusted display data."""
 
+import configparser
+import shutil
 import re
 from pathlib import Path
 
@@ -103,3 +105,64 @@ def groups(rows, pins, directories):
     return sorted(
         grouped.values(), key=lambda group: (not group["pinned"], group["key"])
     )
+
+
+CATEGORIES = {
+    "Network": ("Internet", "globe", 3),
+    "Office": ("Office", "notebook-pen", 0),
+    "AudioVideo": ("Media", "headphones", 2),
+    "Audio": ("Media", "headphones", 2),
+    "Video": ("Media", "headphones", 2),
+    "Graphics": ("Graphics", "pencil", 4),
+    "Development": ("Development", "keyboard", 3),
+    "Game": ("Games", "layout-grid", 1),
+    "Education": ("Education", "book-open", 3),
+    "Science": ("Science", "calculator", 5),
+    "System": ("System", "settings-2", 1),
+    "Settings": ("System", "settings", 5),
+    "Utility": ("Utilities", "panels-top-left", 2),
+}
+
+
+def applications(directories):
+    """Read visible desktop entries in XDG order. Keep commands out of QML."""
+    seen = set()
+    for folder in directories:
+        for path in Path(folder).glob("*.desktop"):
+            key = path.stem
+            if key in seen:
+                continue
+            seen.add(key)
+            if not launcher(key, [folder]):
+                continue
+            parser = configparser.ConfigParser(interpolation=None, strict=False)
+            try:
+                parser.read(path, encoding="utf-8")
+                entry = parser["Desktop Entry"]
+                name = entry["Name"].strip()
+                if not name or entry.get("Type") != "Application":
+                    continue
+                if any(entry.getboolean(flag, False) for flag in ("Hidden", "NoDisplay")):
+                    continue
+                desktops = {"MapleOS", "sway"}
+                only = entry.get("OnlyShowIn")
+                if only and desktops.isdisjoint(only.split(";")):
+                    continue
+                if desktops.intersection(entry.get("NotShowIn", "").split(";")):
+                    continue
+                if entry.get("TryExec") and not shutil.which(entry["TryExec"]):
+                    continue
+                if not entry.get("Exec") and not entry.getboolean("DBusActivatable", False):
+                    continue
+                tags = entry.get("Categories", "").split(";")
+            except (OSError, ValueError, KeyError, configparser.Error):
+                continue
+            group, icon, tone = next(
+                (CATEGORIES[tag] for tag in tags if tag in CATEGORIES),
+                ("Other", "layout-grid", 5),
+            )
+            _, icon, tone = KNOWN.get(key.lower(), (name, icon, tone))
+            theme_icon = entry.get("Icon", "")
+            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,127}", theme_icon):
+                theme_icon = ""
+            yield dict(key=key, name=name, group=group, icon=icon, tone=tone, themeIcon=theme_icon)

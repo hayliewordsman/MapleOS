@@ -1,6 +1,8 @@
 """Exercise the standalone Qt Quick preview with synthetic pointer and key input."""
 
 from pathlib import Path
+import os
+import tempfile
 
 from PySide6.QtCore import QObject, QPoint, QPointF, Qt
 from PySide6.QtGui import QGuiApplication
@@ -8,6 +10,8 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6 import QtQuick  # Register QQuickWindow with the QML engine.
 from PySide6.QtTest import QTest
 
+config = tempfile.TemporaryDirectory()
+os.environ["XDG_CONFIG_HOME"] = config.name
 app = QGuiApplication([])
 engine = QQmlApplicationEngine()
 engine.load(str(Path(__file__).resolve().parents[1] / "shell" / "Preview.qml"))
@@ -35,6 +39,38 @@ def click(name):
     QTest.qWait(30)
 
 
+def check_mark(name):
+    mark = item(name)
+    assert mark.isVisible() and mark.property("name") == "maplOS"
+    stem, suffix = (item(part, mark) for part in ("wordmarkStem", "wordmarkSuffix"))
+    for text, family, weight in ((stem, "Fraunces", 500), (suffix, "DM Sans", 400)):
+        font = text.property("font")
+        assert font.family() == family
+        axes = {bytes(key.toString()): font.variableAxisValue(key) for key in font.variableAxisTags()}
+        assert axes[b"wght"] == weight
+    assert suffix.x() == stem.width()
+    assert abs(stem.y() + stem.baselineOffset() - suffix.y() - suffix.baselineOffset()) < 0.01
+
+
+check_mark("headerWordmark")
+click("openApplications")
+click("category-System")
+assert item("appResults").property("count") == 1
+click("app-settings")
+click("settingsAbout")
+check_mark("aboutWordmark")
+click("closeSettings")
+assert not window.findChild(QObject, "settingsPopup").property("visible")
+QTest.keyClick(window, Qt.Key_F3, Qt.AltModifier)
+QTest.qWait(100)
+for key in (Qt.Key_N, Qt.Key_O, Qt.Key_T):
+    QTest.keyClick(window, key)
+assert item("appResults").property("count") == 1
+QTest.keyClick(window, Qt.Key_Return)
+QTest.qWait(80)
+assert not window.findChild(QObject, "applications").property("visible")
+print("PASS application menu category selection, search and keyboard launch")
+print("PASS maplOS typefaces, weights and shared baseline in header and About")
 note = item("note")
 assert window.property("uiFont") == "DM Sans"
 assert item("noteTitle").property("font").family() == "Fraunces"
@@ -223,6 +259,7 @@ click("cardNotes")
 check_app()
 swipe(QPoint(180, 5), QPoint(180, 150))
 assert window.property("controlsOpen") and not item("tabApps").isVisible()
+assert not item("openApplications").isVisible()
 click("done")
 check_app()
 click("gesture")
@@ -235,6 +272,29 @@ click("tabHub")
 QTest.qWait(450)
 check_page(0)
 print("PASS Keys handle tap, upward swipe and Control Center return")
+click("tabApps")
+QTest.qWait(400)
+click("launchSettings")
+QTest.qWait(400)
+assert window.property("inApp") and not item("tabApps").isVisible()
+click("showPreviews")
+click("showBadges")
+assert not item("showPreviews").property("checked") and not item("showBadges").property("checked")
+click("settingsAbout")
+check_mark("aboutWordmark")
+swipe(QPoint(175, 4), QPoint(175, 175))
+assert window.property("controlsOpen")
+click("done")
+check_mark("aboutWordmark")
+QTest.keyClick(window, Qt.Key_Escape)
+QTest.qWait(100)
+assert item("settingsAbout").isVisible() and window.property("inApp")
+click("gesture")
+check_page(1)
+click("tabHub")
+QTest.qWait(400)
+assert item("event1").parentItem().property("summary") == "Texts"
+print("PASS Settings, nested About, Control Center return and Hub preview privacy")
 category.setProperty("currentIndex", 0)
 click("reply2")
 pane = item("replyPane")

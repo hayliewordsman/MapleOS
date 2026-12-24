@@ -175,6 +175,7 @@ ColumnLayout {
             readonly property bool section: (!hub.compact || hub.grouped) && (index === 0 || (index > 0 && inbox.model[index - 1]
                 && inbox.model[index - 1][groupKey] !== modelData[groupKey]))
             readonly property var sourceInfo: hub.sources[modelData.type]
+            readonly property string summary: Preferences.previews ? modelData.body : modelData.type
             width: inbox.width
             height: (section ? 30 : 0) + inbox.rowHeight
             Rectangle { width: parent.width; height: 1; color: Style.rule }
@@ -199,7 +200,7 @@ ColumnLayout {
                     border.color: entry.visualFocus ? hub.theme.focus : "transparent"
                     radius: 10
                 }
-                Accessible.name: row.modelData.type + " " + row.modelData.title + ", " + row.modelData.body
+                Accessible.name: row.modelData.type + " " + row.modelData.title + ", " + row.summary
                                  + (row.modelData.read ? " Mark unread" : " Mark read")
                 onClicked: hub.toggle(row.modelData.id, "read")
                 contentItem: RowLayout {
@@ -235,7 +236,7 @@ ColumnLayout {
                         }
                         MapleText {
                             Layout.fillWidth: true
-                            text: row.modelData.body
+                            text: row.summary
                             color: hub.theme.muted
                             font.pixelSize: 14
                             elide: Text.ElideRight

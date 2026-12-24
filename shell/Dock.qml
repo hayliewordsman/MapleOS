@@ -27,7 +27,7 @@ Surface {
         let result = fixed.slice()
         if (musicEnabled) result.push(["Music", "headphones", 2])
         for (const key of JSON.parse(keys)) result.push(["", "", 0, key])
-        result.push(["Controls", "settings", 5])
+        result.push(["Settings", "settings", 5])
         return result
     }
     readonly property int tileSize: Math.min(50, Math.floor((parent.width - 47) / items.length) - 11)
@@ -85,7 +85,7 @@ Surface {
                         Behavior on scale { NumberAnimation { duration: Style.quick; easing.type: Easing.OutCubic } }
                     }
                     Rectangle {
-                        visible: !action.group && action.label === "Hub" && dock.unread > 0
+                        visible: !action.group && action.label === "Hub" && Preferences.badges && dock.unread > 0
                         x: parent.width - 15; y: -6; z: 2
                         height: 23; width: 23; radius: 12
                         color: "#e49b82"; border.width: 2; border.color: "#291e20"

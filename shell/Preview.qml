@@ -10,7 +10,7 @@ ApplicationWindow {
     minimumWidth: 320
     minimumHeight: 320
     visible: true
-    title: "MapleOS  •  Hub preview"
+    title: "maplOS  •  Hub preview"
     color: theme.canvas
     font.family: Style.sans
     font.pixelSize: 15
@@ -24,6 +24,9 @@ ApplicationWindow {
     property bool shellOnly: false
     property bool liveSession: false
     property var tasks: []
+    property var installedApps: []
+    signal scanApps()
+    signal launchInstalled(string key)
     property var media: null
     property alias musicPage: phone.musicPage
     readonly property bool musicActive: phone.activeApp === "Music"
@@ -75,7 +78,7 @@ ApplicationWindow {
     readonly property bool configuringKeys: shortcuts?.visible ?? false
 
     function runShortcut(name) {
-        if (configuringKeys) return
+        if (configuringKeys || settingsPopup.visible) return
         if (name === "controls") {
             setControls(!controlsOpen)
             return
@@ -114,6 +117,8 @@ ApplicationWindow {
     }
 
     onMobileChanged: {
+        applications.close()
+        settingsPopup.close()
         peeking = false
         if (mobile)
             phone.navigate(overlayOpen ? 0 : 1)
@@ -135,6 +140,10 @@ ApplicationWindow {
             setControls(false)
             return
         }
+        if (mobile && phone.activeApp === "Settings") {
+            settings.back()
+            return
+        }
         if (opened && inbox.composing) {
             inbox.leaveReply()
             return
@@ -150,10 +159,74 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+Shift+H"
-        enabled: !root.configuringKeys
+        enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible
         onActivated: root.controlsOpen ? root.openHub() : root.opened ? root.dismiss() : root.openHub()
     }
-    Shortcut { sequence: "Escape"; enabled: !root.configuringKeys && (root.controlsOpen || root.showing || root.inApp); onActivated: root.dismiss() }
+    Shortcut { sequence: "Escape"; enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible && (root.controlsOpen || root.showing || root.inApp); onActivated: root.dismiss() }
+
+    Applications {
+        id: applications
+        parent: Overlay.overlay
+        objectName: "applications"
+        x: 12
+        y: root.header.height + 6
+        popupType: root.liveSession ? Popup.Window : Popup.Item
+        theme: root.paletteTokens
+        musicEnabled: root.musicEnabled
+        installed: root.installedApps
+        onAboutToShow: root.scanApps()
+        onLaunch: (key, external) => {
+            if (external) root.launchInstalled(key)
+            else if (key === "settings") root.openSettings()
+            else if (key === "music") root.requestMusic()
+            else root.runShortcut(key)
+        }
+    }
+    Shortcut {
+        sequence: "Alt+F3"
+        enabled: !root.mobile && !root.configuringKeys && !settingsPopup.visible
+        onActivated: applications.visible ? applications.close() : applications.open()
+    }
+
+    function openSettings() {
+        setControls(false)
+        settings.about = false
+        settingsPopup.open()
+    }
+
+    Popup {
+        id: settingsPopup
+        objectName: "settingsPopup"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        focus: true
+        popupType: root.liveSession ? Popup.Window : Popup.Item
+        dim: popupType === Popup.Item
+        Overlay.modal: Rectangle { color: "#aa100c0d" }
+        padding: 0
+        width: Math.min(416, parent.width - 32)
+        height: Math.min(420, parent.height - 32)
+        background: null
+        contentItem: Item { id: desktopSettings }
+        closePolicy: Popup.CloseOnPressOutside
+        Shortcut { sequence: "Escape"; enabled: settingsPopup.visible; onActivated: settings.back() }
+    }
+    SettingsApp {
+        id: settings
+        objectName: "settingsApp"
+        parent: root.mobile ? phone.settingsPage : desktopSettings
+        anchors.fill: parent
+        theme: root.paletteTokens
+        layoutName: root.mobile ? "Mobile" : root.wide ? "Desktop" : "Tablet"
+        displaySize: Qt.size(root.width, root.height)
+        hasShortcutKeys: !!root.shortcuts
+        onEditKeys: root.shortcuts.edit()
+        onDismiss: {
+            if (root.mobile) phone.navigate(2)
+            else settingsPopup.close()
+        }
+    }
 
     header: Rectangle {
         height: root.compact ? 28 : root.mobile ? 46 : 40
@@ -162,8 +235,30 @@ ApplicationWindow {
             anchors.fill: parent
             anchors.leftMargin: 18; anchors.rightMargin: 16
             spacing: 13
-            Image { visible: !root.mobile; source: "maple.svg"; sourceSize: Qt.size(22, 22) }
-            MapleText { text: root.mobile ? "9:41" : "MapleOS"; emphasis: 700; font.pixelSize: 15 }
+            AbstractButton {
+                id: brand
+                objectName: "openApplications"
+                visible: !root.mobile
+                implicitWidth: logo.implicitWidth + 12
+                implicitHeight: 34
+                Layout.leftMargin: -6
+                padding: 6
+                hoverEnabled: true
+                Accessible.name: "Applications"
+                onClicked: applications.open()
+                background: Rectangle {
+                    radius: 8
+                    color: applications.visible ? Style.selected : brand.hovered ? theme.raised : "transparent"
+                    border.color: brand.visualFocus ? theme.focus : "transparent"
+                }
+                contentItem: RowLayout {
+                    id: logo
+                    spacing: 8
+                    Image { source: "maple.svg"; sourceSize: Qt.size(22, 22) }
+                    Wordmark { objectName: "headerWordmark"; Accessible.ignored: true }
+                }
+            }
+            MapleText { visible: root.mobile; text: "9:41"; emphasis: 700; font.pixelSize: 15 }
             Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
             Tool {
                 visible: !root.mobile
@@ -228,12 +323,12 @@ ApplicationWindow {
         onMusicRequested: root.requestMusic()
         onTaskAction: (ident,verb) => root.taskAction(ident,verb)
         onActiveAppChanged: {
+            if (activeApp === "Settings") settings.about = false
             if (root.noteHost && activeApp === "Notes") {
                 navigate(1)
                 root.requestNotes()
             }
         }
-        onControlsRequested: root.setControls(true)
         onCategoryRequested: category => {
             inbox.selectCategory(category)
             root.openHub()
@@ -285,7 +380,7 @@ ApplicationWindow {
         onLaunch: destination => {
             if (destination === "Overview" && root.liveSession) root.showTasks("")
             else if (destination === "Music") root.requestMusic()
-            else if (destination === "Controls") root.setControls(true)
+            else if (destination === "Settings") root.openSettings()
             else if (destination === "Notes" && root.shellOnly) root.requestNotes()
             else if (destination === "Notes") {
                 root.minimized = false

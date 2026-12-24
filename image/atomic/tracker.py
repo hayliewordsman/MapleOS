@@ -7,7 +7,8 @@ import subprocess
 import sys
 
 from PySide6.QtCore import QObject, QProcess, QSettings, QStandardPaths, QTimer
-from tasks import action, groups, launcher, records
+from PySide6.QtGui import QIcon
+from tasks import action, applications, groups, launcher, records
 
 
 class Tracker(QObject):
@@ -33,6 +34,15 @@ class Tracker(QObject):
         root.taskAction.connect(self.perform)
         root.pinAction.connect(self.pin)
         root.launchPinned.connect(self.launch)
+        if not QIcon.themeName():
+            QIcon.setThemeSearchPaths(
+                QStandardPaths.locateAll(QStandardPaths.GenericDataLocation, "icons",
+                                         QStandardPaths.LocateDirectory) + QIcon.themeSearchPaths()
+            )
+            QIcon.setThemeName("hicolor")
+        self.catalog = set()
+        root.scanApps.connect(self.scan)
+        root.launchInstalled.connect(self.launch_installed)
         self.subscribe()
 
     def subscribe(self):
@@ -124,6 +134,20 @@ class Tracker(QObject):
             self.pins.append(key)
         self.settings.setValue("pins", self.pins)
         self.refresh.start()
+
+    def scan(self):
+        entries = list(applications(self.dirs)) if shutil.which("gio") else []
+        for entry in entries:
+            if not QIcon.hasThemeIcon(entry["themeIcon"]):
+                entry["themeIcon"] = ""
+        self.catalog = {entry["key"] for entry in entries}
+        self.root.setProperty("installedApps", entries)
+
+    def launch_installed(self, key):
+        if key in self.catalog:
+            path = launcher(key, self.dirs)
+            if path:
+                QProcess.startDetached("gio", ["launch", path])
 
     def launch(self, key):
         path = launcher(key, self.dirs)

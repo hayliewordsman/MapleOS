@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 base=$(mktemp -d)
 trap 'rm -rf "$base"' EXIT
 sh image/atomic/install.sh "$base/maple"
-export XDG_RUNTIME_DIR="$base/run" XDG_CONFIG_HOME="$base/config" HOME="$base/home"
+export XDG_DATA_HOME="$base/home/.local/share" XDG_RUNTIME_DIR="$base/run" XDG_CONFIG_HOME="$base/config" HOME="$base/home"
 mkdir -m 700 "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$HOME"
 unset SWAYSOCK WAYLAND_DISPLAY DISPLAY
 export WLR_BACKENDS=headless WLR_HEADLESS_OUTPUTS=1 WLR_RENDERER=pixman
