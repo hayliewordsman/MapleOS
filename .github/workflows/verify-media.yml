@@ -1,0 +1,51 @@
+name: Boot installer media
+on:
+  workflow_dispatch:
+  push:
+    branches: ['development/0.6']
+    paths:
+      - '.github/workflows/verify-media.yml'
+      - 'tests/installer_boot.py'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Find the latest complete pair of installer images
+        id: media
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?branch=development%2F0.6&event=push&status=success&per_page=50" \
+            --jq '[.workflow_runs[] | select(.path==".github/workflows/installer.yml")][0].id')
+          [[ "$result" =~ ^[0-9]+$ ]]
+          echo "run=$result" | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: maplOS-0.6-dev-installer-${{ matrix.arch }}
+          path: media
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.media.outputs.run }}
+      - name: Boot the read-only ISO under UEFI
+        run: |
+          (cd media/installer-* && sha256sum -c SHA256SUMS)
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-arm qemu-system-gui ovmf qemu-efi-aarch64 tesseract-ocr tesseract-ocr-eng imagemagick
+          python3 tests/installer_boot.py "${{ matrix.arch }}" media/installer-*/bootiso/install.iso
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: UEFI-${{ matrix.arch }}
+          path: boot-screen.png
+          if-no-files-found: ignore
+          retention-days: 7
