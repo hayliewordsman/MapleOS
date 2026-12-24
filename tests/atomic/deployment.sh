@@ -89,13 +89,15 @@ remote() {
 }
 boot() {
     echo "Booting deployment $1"
+    # Boot only from disk. Avoid requiring the optional iPXE firmware on ARM.
     "${emulator[@]}" -m 3072 -smp 2 \
         -drive if=pflash,format=raw,readonly=on,file="$firmware" \
         -drive if=pflash,format=raw,file=vars.fd \
         -drive file=system.raw,if=virtio,format=raw \
         -drive file=home.raw,if=none,id=data,format=raw \
         -device virtio-blk-pci,drive=data,serial=mapl-ci-home \
-        -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2222-:22 \
+        -netdev user,id=testnet,hostfwd=tcp:127.0.0.1:2222-:22 \
+        -device virtio-net-pci,netdev=testnet,romfile= \
         -display none -serial file:console.log -no-reboot &
     vm=$!
     for _ in {1..220}; do
