@@ -84,7 +84,10 @@ truncate -s 256M home.raw
 umask 077
 head -c 64 /dev/urandom >home.key
 remote() {
-    ssh -o ConnectTimeout=4 -o BatchMode=yes -o UserKnownHostsFile="$lab/hosts" \
+    # Software-emulated ARM64 can take several seconds just to send a banner.
+    # Use one multiplexed connection per VM boot, including the readiness probe.
+    ssh -o ConnectTimeout=60 -o BatchMode=yes -o UserKnownHostsFile="$lab/hosts" \
+        -o ControlMaster=auto -o ControlPersist=120 -S "$lab/ssh-$vm" \
         -o StrictHostKeyChecking=accept-new -i id -p 2222 root@127.0.0.1 "$@"
 }
 boot() {
@@ -100,13 +103,14 @@ boot() {
         -device virtio-net-pci,netdev=testnet,romfile= \
         -display none -serial file:console.log -no-reboot &
     vm=$!
-    for _ in {1..220}; do
+    local deadline=$((SECONDS + 1200))
+    while ((SECONDS < deadline)); do
         if remote "systemctl is-active --quiet greetd" 2>/dev/null; then
             remote "set -e; bootc status; test \"\$(cat /usr/share/maplos-slot)\" = $1; systemctl is-active greetd"
             return
         fi
         kill -0 "$vm" 2>/dev/null || break
-        sleep 2
+        sleep 5
     done
     tail -80 console.log
     return 1
@@ -127,7 +131,7 @@ check_data() {
 }
 shutdown_vm() {
     remote 'systemctl poweroff --no-block' || true
-    timeout 120 tail --pid="$vm" -f /dev/null
+    timeout 240 tail --pid="$vm" -f /dev/null
     wait "$vm"
     vm=
 }

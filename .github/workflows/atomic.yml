@@ -21,10 +21,12 @@ jobs:
         include:
           - runner: ubuntu-24.04
             tools: qemu-system-x86 ovmf
+            minutes: 45
           - runner: ubuntu-24.04-arm
             tools: qemu-system-arm qemu-efi-aarch64
+            minutes: 120
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
+    timeout-minutes: ${{ matrix.minutes }}
     steps:
       - uses: actions/checkout@v4
         with:
