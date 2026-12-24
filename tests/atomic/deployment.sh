@@ -24,7 +24,10 @@ lab=$(mktemp -d /var/tmp/mapl-check.XXXXXXXX)
 cd "$lab"
 cleanup() {
     if [[ -f http.log ]]; then tail -10 http.log; fi
-    if [[ -n ${vm:-} ]]; then kill "$vm" 2>/dev/null || true; fi
+    if [[ -n ${vm:-} ]]; then
+        if [[ -f console.log ]]; then tail -50 console.log; fi
+        kill "$vm" 2>/dev/null || true
+    fi
     if [[ -n ${server:-} ]]; then kill "$server" 2>/dev/null || true; fi
     if [[ -n ${registry:-} ]]; then podman rm -f "$registry" >/dev/null || true; fi
     gpgconf --kill gpg-agent || true
@@ -131,7 +134,7 @@ check_data() {
 }
 shutdown_vm() {
     remote 'systemctl poweroff --no-block' || true
-    timeout 240 tail --pid="$vm" -f /dev/null
+    timeout 1200 tail --pid="$vm" -f /dev/null
     wait "$vm"
     vm=
 }
@@ -160,12 +163,32 @@ shutdown_vm
 boot a
 unlock_home again
 check_data
-remote 'bootc upgrade --download-only'
-shutdown_vm
-boot a
-unlock_home again
-check_data
-remote 'bootc upgrade'
+if [[ $(uname -m) == aarch64 ]]; then
+    # TCG can take many minutes to commit a deployment. Let systemd report
+    # the result before losing the guest journal during shutdown. The longer
+    # stop deadline exists in /run on the test guest only.
+    remote 'set -e
+        unit=ostree-finalize-staged.service
+        mkdir -p "/run/systemd/system/$unit.d"
+        printf "[Service]\nTimeoutStopSec=30min\n" >"/run/systemd/system/$unit.d/emulation.conf"
+        systemctl daemon-reload
+        bootc upgrade --download-only
+        bootc upgrade --from-downloaded
+        bootc status
+        systemctl is-active "$unit"
+        systemctl stop "$unit" || { journalctl -u "$unit" -n 50; exit 1; }
+        journalctl -u "$unit" -n 20
+        test "$(systemctl show "$unit" -p Result --value)" = success
+        ostree admin status'
+else
+    # Exercise the extra reboot between download and activation on x86-64.
+    remote 'bootc upgrade --download-only'
+    shutdown_vm
+    boot a
+    unlock_home again
+    check_data
+    remote 'bootc upgrade'
+fi
 shutdown_vm
 podman stop "$registry" >/dev/null
 kill "$server"
