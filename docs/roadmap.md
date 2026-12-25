@@ -68,10 +68,11 @@ The [Fedora validation guide](fedora-validation.md) tracks the independent
 installer, deployment and session checks. The x86-64 direct boot tests
 restored Notes across boots and demonstrated systemd login, lock, unlock
 and logout. A separate headless Sway test restored a saved draft after an
-abrupt shell exit. The installed x86-64 VM rejected an unsigned update,
-retained the bootable system after interruption and verified a signed
-upgrade and offline rollback with a separate LUKS2 home disk. Both native
-installer ISOs reached the Fedora installer menu on virtual UEFI systems.
+abrupt shell exit. The installed x86-64 and ARM64 VMs rejected an unsigned
+update, recovered from interruption and verified a signed upgrade and
+offline rollback with a separate LUKS2 home disk. ARM64 used an explicit
+finalization step under emulation. Both installer ISOs reached the Fedora
+installer menu on virtual UEFI systems.
 
 Build signed Fedora bootc deployments for x86-64 and ARM64. Boot from an
 installer on reference machines, create a user, start Sway, update, interrupt

@@ -92,26 +92,35 @@ the test repository. Never distribute the test layer or its disk.
 2. Offer B without a signature and require a signature rejection. Sign the
    manifest and verify it against the disposable public key.
 3. Interrupt the download-only update client and confirm A and its data
-   survive a restart. Then complete a download without applying it. Shut down
-   and confirm A still boots. Neither shutdown simulates sudden power loss.
-4. Stage the upgrade and shut down. Stop the registry and signature service.
-   Boot B and check both markers.
+   survive a restart. Complete a signed download without applying it.
+   On x86-64, shut down once more and confirm A still boots. A clean
+   shutdown after interrupting the client does not simulate power loss.
+4. Queue the update. On ARM64, activate the downloaded deployment and
+   check the OSTree finalizer explicitly before shutdown. On x86-64 let
+   the normal shutdown sequence finalize it. Stop the registry and
+   signature service. Boot B and check both markers.
 5. Run `bootc rollback`, power down and boot A. Check the markers again.
 
-The [first x86-64 installed run](https://github.com/hayliewordsman/MapleOS/actions/runs/51675779627)
-passed the signature, download-only, upgrade and offline rollback checks
-with an unencrypted test home. The [extended run](https://github.com/hayliewordsman/MapleOS/actions/runs/51677038013)
-passed five x86-64 boots, including a timed interruption of the download-only
-client, a subsequent signed update and offline rollback. The test reopened
-a LUKS2 home disk and verified the draft and shortcut at each stage. The
-same run installed the ARM64 system to disk but failed to start the QEMU
-network device because its optional boot ROM was unavailable. The
-[follow-up](https://github.com/hayliewordsman/MapleOS/actions/runs/51678354500)
-booted the system disk, unlocked the LUKS volume and rejected an unsigned
-update on ARM64. Its second SSH handshake timed out under emulation. The
-[repeat run](https://github.com/hayliewordsman/MapleOS/actions/runs/51682520826)
-uses a separate SSH control connection per boot and a longer handshake
-timeout.
+### Verified results
+
+The [installed VM tests](https://github.com/hayliewordsman/MapleOS/actions/runs/51690325423)
+passed on x86-64 and ARM64. Both rejected the unsigned image, recovered from
+an interrupted update command, booted the signed update and rolled back
+without access to the registry. Each boot reopened the encrypted home
+volume and verified the note and shortcut test values. The test exercises
+bootc installation directly, independently of Anaconda's interactive setup.
+
+| Architecture | Boot sequence | Update finalization |
+| --- | --- | --- |
+| x86-64 | A, A, A, B, A | Normal shutdown |
+| ARM64 | A, A, B, A | Explicit OSTree finalization before shutdown |
+
+In an [earlier ARM64 run](https://github.com/hayliewordsman/MapleOS/actions/runs/51682520826),
+the update was queued but the old deployment returned after shutdown. In
+the passing test, a temporary systemd override in the guest allowed 30
+minutes for finalization. The service took over 18 minutes under emulation.
+This test-only change does not ship in the image. Validate the normal
+shutdown path on ARM64 hardware before treating updates as release-ready.
 
 ## Recovery on a configured test system
 
