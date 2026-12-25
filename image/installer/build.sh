@@ -17,6 +17,15 @@ out=$(mktemp -d "$PWD/out/installer-$arch-XXXXXXXX")
 chmod 755 "$out"
 echo "Installer staging in $out"
 podman build --format oci -f image/atomic/Containerfile -t "$image" .
+# Check the installed shell in the actual payload before wrapping it in an ISO.
+(
+    cd shell
+    sha256sum MapleUI/Wordmark.qml MapleUI/Style.qml MapleUI/fonts/mapl-Serif-SemiBold.ttf \
+        MapleUI/fonts/mapl-Sans-Medium.ttf Preview.qml Dock.qml SettingsApp.qml TaskList.qml
+    sha256sum ../image/atomic/Continuity.qml | sed 's|  .*/|  |'
+) >"$out/shell.sha256"
+podman run --rm -i --network none --workdir /usr/share/mapleos \
+    --entrypoint /usr/bin/sha256sum "$image" -c - <"$out/shell.sha256"
 podman pull "$builder"
 podman image inspect --format '{{.ID}}' "$image" "$builder" >"$out/images.txt"
 podman run --rm --privileged --security-opt label=disable \

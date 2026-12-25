@@ -24,7 +24,6 @@ Preview {
     media: player
     musicEnabled: !!player
     musicVisible: musicOpen
-    musicFocused: musicWindow.active
     onRequestMusic: {
         if (musicOpen && !musicMinimized && musicWindow.active) {
             musicMinimized = true
@@ -112,10 +111,12 @@ Preview {
                     Layout.fillHeight: true
                     groups: overview.filtered
                     includeNotes: !overview.filterKey
+                    includeFiles: !overview.filterKey && handset.workspace.filesOpen
                     includeMusic: !overview.filterKey && handset.musicOpen
                     onBuiltIn: name => {
                         overview.hide()
                         if (name === "Notes") handset.requestNotes()
+                        else if (name === "Files") handset.workspace.openFiles()
                         else handset.requestMusic()
                     }
                     onChoose: (ident,verb) => {
@@ -175,7 +176,6 @@ Preview {
         onLaunchInstalled: key => handset.launchInstalled(key)
         musicEnabled: handset.musicEnabled
         musicVisible: handset.musicVisible
-        musicFocused: musicWindow.active
         media: handset.player
         onRequestMusic: handset.requestMusic()
         onTaskAction: (ident,verb) => handset.taskAction(ident,verb)

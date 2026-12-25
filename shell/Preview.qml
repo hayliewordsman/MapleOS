@@ -43,15 +43,10 @@ ApplicationWindow {
     function showMusic() { phone.navigate(1); phone.activeApp = "Music" }
     property bool musicEnabled: false
     property bool musicVisible: false
-    property bool musicFocused: false
     signal taskAction(int ident, string verb)
     signal showTasks(string key)
     signal launchPinned(string key)
     signal requestMusic()
-    function taskLabel() {
-        for (const g of tasks) if (g.windows.some(w => w.focused)) return g.label
-        return musicFocused ? "Music" : minimized ? "Overview" : "Notes"
-    }
     signal requestNotes()
     signal hideNotes()
     signal resizeNotes()
@@ -87,6 +82,11 @@ ApplicationWindow {
     property KeySetup shortcuts: null
     readonly property bool configuringKeys: shortcuts?.visible ?? false
 
+    function togglePeek() {
+        if (opened) return
+        controlsOpen = false
+        peeking = !peeking
+    }
     function runShortcut(name) {
         if (configuringKeys || settingsPopup.visible) return
         if (name === "controls") {
@@ -99,19 +99,15 @@ ApplicationWindow {
             if (mobile) phone.launch(phone.samples[0])
             else {
                 minimized = false
+                filesOnTop = false
                 if (opened && !alongside) dismiss()
             }
             note.forceActiveFocus()
         } else if (name === "overview" || name === "apps") {
-            if (liveSession && !mobile && name === "overview") showTasks("")
-            else if (mobile) phone.navigate(name === "overview" ? 1 : 2)
-            else {
-                if (opened) dismiss()
-                if (name === "overview") {
-                    minimized = maximized = false
-                    deltaX = deltaY = 0
-                } else dock.forceActiveFocus()
-            }
+            if (mobile) phone.navigate(name === "overview" ? 1 : 2)
+            else if (name === "apps") applications.open()
+            else if (liveSession) showTasks("")
+            else previewOverview.open()
         } else {
             const categories = {texts: "Texts", email: "Email", calendar: "Calendar", calls: "Calls"}
             if (categories[name]) inbox.selectCategory(categories[name])
@@ -128,6 +124,7 @@ ApplicationWindow {
 
     onMobileChanged: {
         applications.close()
+        previewOverview.close()
         settingsPopup.close()
         desktopMenu.close()
         paired = filesOpen = false
@@ -172,11 +169,41 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+Shift+H"
-        enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible
+        enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible && !previewOverview.visible
         onActivated: root.controlsOpen ? root.openHub() : root.opened ? root.dismiss() : root.openHub()
     }
-    Shortcut { sequence: "Escape"; enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible && (root.controlsOpen || root.showing || root.inApp); onActivated: root.dismiss() }
+    Shortcut { sequence: "Escape"; enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible && !previewOverview.visible && (root.controlsOpen || root.showing || root.inApp); onActivated: root.dismiss() }
 
+    // The Sway session presents TaskList in its own managed window.
+    Popup {
+        id: previewOverview
+        objectName: "previewOverview"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        focus: true
+        width: Math.min(470, parent.width - 32)
+        padding: 18
+        background: Surface {}
+        contentItem: ColumnLayout {
+            objectName: "overviewPanel"
+            spacing: 12
+            RowLayout {
+                MapleText { Layout.fillWidth: true; text: "Overview"; font.pixelSize: 24; emphasis: 600 }
+                Tool { symbol: "x"; hint: "Close Overview"; onClicked: previewOverview.close() }
+            }
+            TaskList {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(contentHeight, root.height - 150)
+                includeFiles: root.filesOpen
+                onBuiltIn: name => {
+                    previewOverview.close()
+                    if (name === "Files") root.openFiles()
+                    else root.runShortcut("notes")
+                }
+            }
+        }
+    }
     Applications {
         id: applications
         parent: Overlay.overlay
@@ -204,11 +231,13 @@ ApplicationWindow {
 
     signal snapRequested(string mode)
     property bool filesOpen: false
+    property bool filesOnTop: true
     property bool paired: false
     property bool filesExpanded: false
     property real filesDx: 0
     property real filesDy: 0
     function openFiles() {
+        filesOnTop = true
         filesOpen = true
         if (liveSession) filesWindow.requestActivate()
     }
@@ -242,7 +271,7 @@ ApplicationWindow {
         nativeWindow: root.liveSession
         parent: nativeWindow ? filesWindow.contentItem : root.contentItem
         visible: root.filesOpen && !root.mobile
-        z: 3
+        z: root.liveSession || root.filesOnTop ? 1 : 0
         expanded: root.filesExpanded
         width: nativeWindow ? parent.width : expanded ? parent.width - 24 : root.paired ? notes.width : Math.min(750, parent.width - 38)
         height: nativeWindow ? parent.height : expanded || root.paired ? parent.height - 94 : Math.min(526, parent.height - 104)
@@ -360,7 +389,7 @@ ApplicationWindow {
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 18; anchors.rightMargin: 16
-            spacing: 13
+            spacing: root.width < 760 ? 6 : 13
             AbstractButton {
                 id: brand
                 objectName: "openApplications"
@@ -387,22 +416,26 @@ ApplicationWindow {
             MapleText { visible: root.mobile; text: Qt.formatTime(root.now, "h:mm"); emphasis: 700; font.pixelSize: 15 }
             Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
             Tool {
+                objectName: "desktopOverview"
                 visible: !root.mobile
-                text: root.taskLabel()
-                onClicked: {
-                    if (root.liveSession) root.showTasks("")
-                    else root.minimized = !root.minimized
+                symbol: "panels-top-left"
+                text: "Overview"
+                selected: previewOverview.visible
+                onClicked: root.runShortcut("overview")
+            }
+            Tool {
+                objectName: "hub"
+                visible: !root.mobile
+                symbol: "inbox"
+                text: Preferences.badges && root.unread ? "Hub  ·  " + root.unread : "Hub"
+                selected: root.showing
+                hint: root.opened ? "Close Hub" : "Open Hub · Right-click or hold to peek"
+                onClicked: root.opened && !root.controlsOpen ? root.dismiss() : root.openHub()
+                onPressAndHold: root.togglePeek()
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: root.togglePeek()
                 }
-            }
-            Tool {
-                visible: !root.mobile && !root.opened && !root.controlsOpen
-                objectName: "peek"; text: "Peek"; symbol: "eye"; size: 16
-                onClicked: root.peeking = !root.peeking
-            }
-            Tool {
-                visible: !root.mobile && !root.opened
-                objectName: "hub"; symbol: "inbox"; text: "Hub  ·  " + root.unread
-                onClicked: root.openHub()
             }
             Item { Layout.fillWidth: true }
             AbstractButton {
@@ -424,7 +457,7 @@ ApplicationWindow {
                 }
             }
             Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
-            MapleText { visible: !root.mobile; text: Qt.formatDateTime(root.now, "ddd, MMM d    h:mm AP"); font.pixelSize: 14; emphasis: 500 }
+            MapleText { visible: !root.mobile; text: Qt.formatDateTime(root.now, root.width < 760 ? "h:mm AP" : "ddd, MMM d    h:mm AP"); font.pixelSize: 14; emphasis: 500 }
         }
         DragHandler {
             target: null
@@ -464,6 +497,7 @@ ApplicationWindow {
     }
     Item {
         id: workspace
+        z: !root.noteHost && !root.mobile && !root.filesOnTop ? 1 : 0
         parent: root.noteHost || (root.mobile ? phone.notePage : root.contentItem)
         anchors.fill: parent
         anchors.leftMargin: !root.noteHost && root.alongside ? root.hubWidth + 2 * root.margin : 0
@@ -493,9 +527,8 @@ ApplicationWindow {
     Dock {
         id: dock
         objectName: "dock"
+        z: 2
         visible: !root.mobile
-        unread: root.unread
-        hubVisible: root.opened
         notesVisible: !root.minimized
         tasks: root.tasks
         musicEnabled: root.musicEnabled
@@ -507,22 +540,11 @@ ApplicationWindow {
         x: (parent.width - width) / 2 + (root.alongside ? Math.min(root.hubWidth / 2, (parent.width - width) / 2 - 5) : 0)
         y: parent.height - height - 6
         onLaunch: destination => {
-            if (destination === "Overview" && root.liveSession) root.showTasks("")
+            if (destination === "Apps") root.runShortcut("apps")
             else if (destination === "Files") root.openFiles()
             else if (destination === "Music") root.requestMusic()
             else if (destination === "Settings") root.openSettings()
-            else if (destination === "Notes" && root.shellOnly) root.requestNotes()
-            else if (destination === "Notes") {
-                root.minimized = false
-                note.forceActiveFocus()
-            } else if (destination === "Overview") {
-                root.maximized = false
-                root.minimized = false
-                root.deltaX = root.deltaY = 0
-                root.pinned = root.wide
-                inbox.selectCategory("All categories")
-                root.openHub()
-            } else if (destination === "Hub" && root.opened) root.dismiss()
+            else if (destination === "Notes") root.runShortcut("notes")
             else {
                 const types = {"Messages":"Texts", "Mail":"Email", "Files":"Apps", "Calls":"Calls", "Calendar":"Calendar"}
                 inbox.selectCategory(types[destination] || "All categories")
@@ -531,6 +553,7 @@ ApplicationWindow {
         }
     }
     Rectangle {
+        z: 3
         visible: root.peeking || (!root.mobile && root.opened && !root.alongside)
         anchors.fill: parent
         color: "#88000000"
@@ -538,6 +561,7 @@ ApplicationWindow {
     }
     Surface {
         id: panel
+        z: 4
         parent: root.mobile && !root.peeking ? phone.hubPage : root.contentItem
         enabled: !root.controlsOpen
         visible: root.mobile || root.showing
@@ -603,6 +627,7 @@ ApplicationWindow {
 
     Rectangle {
         anchors.fill: parent
+        z: 5
         visible: root.controlsOpen
         color: root.mobile ? theme.canvas : "#bd191617"
         MouseArea { anchors.fill: parent; onClicked: root.setControls(false) }

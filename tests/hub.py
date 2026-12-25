@@ -5,7 +5,7 @@ import os
 import tempfile
 
 from PySide6.QtCore import QObject, QPoint, QPointF, Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QFontInfo
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6 import QtQuick  # Register QQuickWindow with the QML engine.
 from PySide6.QtTest import QTest
@@ -31,34 +31,53 @@ def item(name, parent=None):
     return None
 
 
-def click(name):
-    control = item(name)
+def click(name, button=Qt.LeftButton, hold=False, parent=None):
+    control = item(name, parent)
     assert control.isVisible() and control.isEnabled(), name
     center = control.mapToScene(QPointF(control.width() / 2, control.height() / 2))
-    QTest.mouseClick(window, Qt.LeftButton, pos=center.toPoint())
+    if hold:
+        QTest.mousePress(window, button, pos=center.toPoint())
+        QTest.qWait(app.styleHints().mousePressAndHoldInterval() + 150)
+        QTest.mouseRelease(window, button, pos=center.toPoint())
+    else:
+        QTest.mouseClick(window, button, pos=center.toPoint())
     QTest.qWait(30)
 
 
-def check_mark(name):
+def check_mark(name, expected="maplOS"):
     mark = item(name)
-    assert mark.isVisible() and mark.property("name") == "maplOS"
+    assert mark.isVisible() and mark.property("name") == expected
     stem, suffix = (item(part, mark) for part in ("wordmarkStem", "wordmarkSuffix"))
-    for text, family, weight in ((stem, "Fraunces", 500), (suffix, "DM Sans", 400)):
+    for text, family, weight in ((stem, "mapl Serif", 600), (suffix, "mapl Sans", 500)):
         font = text.property("font")
         assert font.family() == family
-        axes = {bytes(key.toString()): font.variableAxisValue(key) for key in font.variableAxisTags()}
-        assert axes[b"wght"] == weight
+        assert font.weight() == weight and not font.variableAxisTags()
+        assert QFontInfo(font).family() == family
     assert suffix.x() == stem.width()
     assert abs(stem.y() + stem.baselineOffset() - suffix.y() - suffix.baselineOffset()) < 0.01
 
 
 check_mark("headerWordmark")
+overview, hub = item("desktopOverview"), item("hub")
+assert overview.isVisible() and hub.isVisible()
+assert overview.x() + overview.width() <= hub.x()
+assert not item("dockOverview") and not item("dockHub")
+click("desktopOverview")
+assert window.findChild(QObject, "previewOverview").property("visible")
+click("task-1", parent=item("overviewPanel"))
+assert window.property("alongside")
+click("dockApps")
+assert window.findChild(QObject, "applications").property("visible")
+QTest.keyClick(window, Qt.Key_Escape)
+QTest.qWait(100)
+print("PASS pinned Hub, Overview and Dock Apps launcher")
 click("openApplications")
 click("category-System")
 assert item("appResults").property("count") == 1
 click("app-settings")
 click("settingsAbout")
 check_mark("aboutWordmark")
+check_mark("companyWordmark", "mapl technologies")
 click("closeSettings")
 assert not window.findChild(QObject, "settingsPopup").property("visible")
 QTest.keyClick(window, Qt.Key_F3, Qt.AltModifier)
@@ -80,7 +99,7 @@ if window.property("opened"):
     click("close")
 note.setProperty("cursorPosition", 9)
 draft = note.property("text")
-click("peek")
+click("hub", Qt.RightButton)
 assert window.property("peeking") and not window.property("opened")
 click("close")
 click("hub")
@@ -96,7 +115,8 @@ print("PASS mouse, pin, keyboard and focus restoration")
 # Tablet Peek remains a read-only overlay.
 window.resize(768, 1024)
 QTest.qWait(80)
-click("peek")
+click("hub", hold=True)
+assert window.property("peeking") and not window.property("opened")
 target = item("event1").mapToScene(QPointF(60, 28))
 QTest.mouseClick(window, Qt.LeftButton, pos=target.toPoint())
 assert window.property("unread") == 3
@@ -127,7 +147,7 @@ def check_app():
 
 def check_page(index):
     assert window.property("page") == index, window.property("page")
-    assert not any(item(name).isVisible() for name in ("close", "hub", "pin", "peek"))
+    assert not any(item(name).isVisible() for name in ("close", "hub", "pin", "desktopOverview"))
     assert all(item(name).isVisible() for name in ("tabHub", "tabOverview", "tabApps"))
 
 
@@ -284,10 +304,12 @@ assert not item("showPreviews").property("checked") and not item("showBadges").p
 click("settingsBack")
 click("settingsAbout")
 check_mark("aboutWordmark")
+check_mark("companyWordmark", "mapl technologies")
 swipe(QPoint(175, 4), QPoint(175, 175))
 assert window.property("controlsOpen")
 click("done")
 check_mark("aboutWordmark")
+check_mark("companyWordmark", "mapl technologies")
 QTest.keyClick(window, Qt.Key_Escape)
 QTest.qWait(100)
 assert item("settingsAbout").isVisible() and window.property("inApp")

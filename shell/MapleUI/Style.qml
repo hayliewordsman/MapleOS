@@ -5,6 +5,8 @@ import "."
 QtObject {
     readonly property FontLoader ui: FontLoader { source: "fonts/DMSans.ttf" }
     readonly property FontLoader editorial: FontLoader { source: "fonts/Fraunces.ttf" }
+    readonly property FontLoader markStem: FontLoader { source: "fonts/mapl-Serif-SemiBold.ttf" }
+    readonly property FontLoader markSuffix: FontLoader { source: "fonts/mapl-Sans-Medium.ttf" }
     readonly property string sans: ui.name
     readonly property string serif: editorial.name
     readonly property var noteAxes: ({ "wght": 460, "opsz": 44, "SOFT": 25 })

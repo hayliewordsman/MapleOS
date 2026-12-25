@@ -5,6 +5,9 @@ on:
     branches: ['development/0.6']
     paths:
       - 'image/installer/**'
+      - 'shell/MapleUI/Wordmark.qml'
+      - 'shell/MapleUI/fonts/mapl-*.ttf'
+      - 'shell/Preview.qml'
       - '.github/workflows/installer.yml'
 permissions:
   contents: read

@@ -303,6 +303,13 @@ Surface {
                         text: "Version " + Style.version
                         font.pixelSize: 15; color: Style.muted
                     }
+                    Wordmark {
+                        objectName: "companyWordmark"
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        product: "technologies"
+                        ink: Style.muted
+                        pixelSize: app.compact ? 16 : 20
+                    }
                 }
             }
             Rectangle { visible: app.about; Layout.fillWidth: true; height: 1; color: Style.rule }

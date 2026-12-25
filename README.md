@@ -36,12 +36,13 @@ login. A signed public update service has not been provisioned.
 - [Try the interactive Hub preview](docs/shell.md) on a Qt desktop. Open Hub
   from the phone toolbar or swipe right from Overview. In Notes, swipe up
   from the handle to return to Overview and restore the tabs. Swipe down
-  from the top edge for Control Center. On larger screens, peek at notifications
-  or pin Hub beside a note. All notifications use sample data.
+  from the top edge for Control Center. On larger screens, use Overview to
+  switch windows and Hub for notifications. Right-click a closed Hub to
+  peek. The Dock grid opens Apps. All notifications use sample data.
 - [Build the 0.2 graphical development image](image/graphical/README.md)
   to boot the same Qt shell in a disposable x86-64 QEMU guest.
 
-![MapleOS Hub beside Notes](docs/screenshots/hub-desktop.png)
+![maplOS Hub beside Notes](docs/screenshots/hub-desktop.png)
 
 The Qt preview runs separately from the console ISOs. A full Fedora Atomic
 desktop, real inbox providers, integrated Android and Windows runtimes and

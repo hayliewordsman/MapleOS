@@ -199,20 +199,20 @@ app.exec()
         assert row["label"] == "Calculator", row
         ident = row["id"]
 
-        def dock_item(item):
-            if item.objectName() == "dockorg.gnome.calculator":
+        def find_button(item, name):
+            if item.objectName() == name:
                 return item
             return next(
                 (
                     match
                     for child in item.childItems()
-                    if (match := dock_item(child)) is not None
+                    if (match := find_button(child, name)) is not None
                 ),
                 None,
             )
 
-        def click_task():
-            button = dock_item(phone.contentItem())
+        def click_task(name="dockorg.gnome.calculator"):
+            button = find_button(phone.contentItem(), name)
             assert button and button.isVisible()
             center = button.mapToScene(QPointF(button.width() / 2, button.height() / 2))
             QTest.mouseClick(phone, Qt.LeftButton, pos=center.toPoint())
@@ -223,7 +223,7 @@ app.exec()
         wait_for(
             lambda: rows() and rows()[0]["hidden"], "window missing from scratchpad"
         )
-        phone.toggleTasks()
+        click_task("desktopOverview")
         wait_for(lambda: "Maple Overview" in views(), "Overview failed")
         capture("overview-live", "HEADLESS-1")
         phone.toggleTasks()

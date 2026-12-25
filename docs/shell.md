@@ -11,7 +11,7 @@ visible pointer target and a keyboard route.
 
 The [x86-64 graphical image](../image/graphical/README.md) and the desktop preview
 load the same Qt Quick files. The large-screen session opens with Hub pinned.
-Close Hub to try Peek.
+Close Hub, then right-click or hold its top-bar button to peek.
 
 Select the leaf and wordmark on desktop or tablet to open Applications.
 Alt+F3 also opens it when the shell has focus. Choose a category or search
@@ -23,15 +23,24 @@ built-in apps only.
 Go to Settings from the application menu, the Dock or the mobile Apps page.
 Open **About maplOS** to see the shell version and current display dimensions.
 On mobile, Back returns to Settings and the handle goes to Overview. Settings
-also controls Hub message previews and unread badges on the Dock and mobile
+also controls Hub message previews and unread badges on the top bar and mobile
 toolbar. These preferences and the chosen colour scheme are shared across
 displays and persist in
 `$XDG_CONFIG_HOME/MapleOS/shell.ini` (normally `~/.config/MapleOS/shell.ini`).
 Keyboard shortcuts are available on the Keys profile.
 
-The [wordmark](../shell/MapleUI/Wordmark.qml) joins Fraunces Medium (500)
-and DM Sans Regular (400) on one baseline. Plain text uses `maplOS` with
-no space. Existing settings paths and application IDs stay unchanged.
+The [wordmark](../shell/MapleUI/Wordmark.qml) sets **mapl** in Fraunces
+SemiBold (600) and the suffix in DM Sans Medium (500) on one baseline.
+Only **maplOS** joins the two without a space. Use **mapl technologies**
+for the company, **mapl compute** for the compact desktop, **mapl book**
+for the laptop, **mapl keys** for the keyboard phone and **mapl leaf**
+for the all-touch phone. Existing settings paths and application IDs stay unchanged.
+
+The shell bundles two static subsets for these names. They use the named
+weights and optical sizes of the bundled fonts, with the slanted final stroke
+on the Fraunces “m” preserved even at toolbar sizes. To rebuild the subsets
+with fonttools 4.61.1, run `python3 tools/wordmarks.py` from the repository
+root. The original typefaces and their OFL licences remain in the fonts folder.
 
 The [standalone preview](../shell/Preview.qml) has a sample Hub and an editable
 note. It starts in dark mode. The sample inbox and standalone note reset on exit.
@@ -121,9 +130,15 @@ require the corresponding providers.
 
 ### Tablet and desktop
 
-Peek is a read-only overlay. Click Peek, or lift from the bottom bar and
-hold, to check the inbox without changing the draft or marking anything read.
-Release a held peek to cancel, or continue right to open Hub. Click Hub or
+**Overview** in the top bar switches between windows, including minimized
+apps. **Hub** stays beside it and toggles the inbox. The Dock starts with
+**Apps**, which opens the same application menu as the wordmark. The Dock
+also shows shortcuts, pinned apps and running apps.
+
+With Hub closed, right-click or hold **Hub** for a read-only Peek. Press
+Esc to dismiss it or choose **Open Hub** to interact. On tablets you can
+also lift from the bottom handle and hold without marking anything read.
+Release the gesture to cancel or continue right to open Hub. Click Hub or
 press Ctrl+Shift+H for the full interactive view. At 800 logical pixels wide
 or above, Pin keeps the Hub beside the editor. Close or Esc restores focus.
 Gestures only operate inside this preview window.
@@ -137,7 +152,7 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software build/qt/bin/python tests/hu
 ## Default appearance
 
 [MapleUI](../shell/MapleUI/Style.qml) loads DM Sans for shell headings, labels,
-notifications and the editor. Fraunces is reserved for note titles, including
+notifications and the editor. Fraunces also appears in note titles, including
 the small title in Overview. The prototype uses weight 460 and optical size
 44 for the note title. Both variable fonts load from local files, including
 in the offline guest. The shell uses the variable axes API from Qt 6.7+.

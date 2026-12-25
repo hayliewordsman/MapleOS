@@ -7,6 +7,7 @@ ListView {
     id: list
     property var groups: []
     property bool includeNotes: true
+    property bool includeFiles: false
     property bool includeMusic: false
     signal choose(int ident, string verb)
     signal builtIn(string name)
@@ -23,6 +24,14 @@ ListView {
                 title: "Field notes",
                 icon: "notebook-pen",
                 tone: 0
+            });
+        if (includeFiles)
+            rows.push({
+                id: -3,
+                label: "Files",
+                title: "File browser",
+                icon: "folder",
+                tone: 1
             });
         if (includeMusic)
             rows.push({

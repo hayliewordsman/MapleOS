@@ -4,6 +4,7 @@ import "."
 // Two font runs share a typographic baseline and one accessible name.
 Item {
     id: mark
+    property string product: "OS"
     property int pixelSize: 18
     property color ink: Style.ink
     readonly property string name: stem.text + suffix.text
@@ -17,9 +18,9 @@ Item {
         id: stem
         objectName: "wordmarkStem"
         text: "mapl"
-        font.family: Style.serif
+        font.family: Style.markStem.name
         font.pixelSize: mark.pixelSize
-        font.variableAxes: ({ "wght": 500, "opsz": Math.max(9, Math.min(144, mark.pixelSize)) })
+        font.weight: Font.DemiBold
         font.letterSpacing: -0.025 * mark.pixelSize
         color: mark.ink
         Accessible.ignored: true
@@ -29,10 +30,10 @@ Item {
         objectName: "wordmarkSuffix"
         anchors.baseline: stem.baseline
         x: stem.implicitWidth
-        text: "OS"
-        font.family: Style.sans
+        text: mark.product === "OS" ? "OS" : " " + mark.product
+        font.family: Style.markSuffix.name
         font.pixelSize: mark.pixelSize
-        font.variableAxes: ({ "wght": 400 })
+        font.weight: Font.Medium
         font.letterSpacing: -0.04 * mark.pixelSize
         color: mark.ink
         Accessible.ignored: true

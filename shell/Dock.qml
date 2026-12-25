@@ -4,8 +4,6 @@ import "MapleUI"
 
 Surface {
     id: dock
-    required property int unread
-    required property bool hubVisible
     required property bool notesVisible
     signal launch(string destination)
 
@@ -17,7 +15,7 @@ Surface {
     signal options(string key)
     signal startPinned(string key)
     readonly property var fixed: [
-        ["Overview", "layout-grid", 5], ["Hub", "inbox", 0], ["Messages", "message-circle", 2],
+        ["Apps", "layout-grid", 5], ["Messages", "message-circle", 2],
         ["Mail", "mail", 3], ["Files", "folder", 1], ["Notes", "notebook-pen", 0],
         ["Calendar", "calendar-days", 2], ["Calls", "phone-incoming", 4]
     ]
@@ -86,15 +84,8 @@ Surface {
                         Behavior on scale { NumberAnimation { duration: Style.quick; easing.type: Easing.OutCubic } }
                     }
                     Rectangle {
-                        visible: !action.group && action.label === "Hub" && Preferences.badges && dock.unread > 0
-                        x: parent.width - 15; y: -6; z: 2
-                        height: 23; width: 23; radius: 12
-                        color: Style.accent; border.width: 2; border.color: Style.surface
-                        MapleText { anchors.centerIn: parent; emphasis: 700; font.pixelSize: 13; color: Style.canvas; text: dock.unread }
-                    }
-                    Rectangle {
                         visible: action.group ? action.group.windows.length > 0
-                              : action.label === "Hub" && dock.hubVisible || action.label === "Notes" && dock.notesVisible
+                              : action.label === "Notes" && dock.notesVisible
                                 || action.label === "Music" && dock.musicVisible || action.label === "Files" && dock.filesVisible
                         anchors.horizontalCenter: parent.horizontalCenter; y: parent.height + 6
                         color: Style.accentText; width: 5; height: 5; radius: 3

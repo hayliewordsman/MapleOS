@@ -12,7 +12,9 @@ phone board, including the CPU, GPU, display path and tested runtime versions.
 All first-party devices target **ARM64**. The proposed first product is
 **mapl compute**, a compact desktop. It lets us test the production architecture
 and app compatibility before adding the battery and display requirements of
-**mapl book** or the modem and handheld constraints of **mapl keys**.
+**mapl book**, the laptop, or the modem and handheld constraints of the
+two phones, **mapl keys** with a physical keyboard and **mapl leaf** with
+an all-touch display.
 Rockchip RK3588 is a candidate for mapl compute. The board and launch order
 remain open pending physical tests.
 
