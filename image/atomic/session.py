@@ -12,6 +12,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6 import QtQuick  # Register QQuickWindow with the QML engine.
 from tracker import Tracker
 from music import Music
+from documents import Documents
 
 
 def sway(*args):
@@ -41,6 +42,8 @@ class Session:
         self.refresh_status.start()
         self.control()
         app.aboutToQuit.connect(self.stop_devices)
+        self.documents = Documents(root)
+        root.setProperty("noteExporter", self.documents)
         self.music = Music(root)
         root.setProperty("player", self.music)
         self.tracker = Tracker(root, sway)

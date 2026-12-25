@@ -6,6 +6,7 @@ import "MapleUI"
 ListView {
     id: list
     property var groups: []
+    required property string noteTitle
     property bool includeNotes: true
     property bool includeFiles: false
     property bool includeMusic: false
@@ -21,7 +22,7 @@ ListView {
             rows.push({
                 id: -1,
                 label: "Notes",
-                title: "Field notes",
+                title: list.noteTitle,
                 icon: "notebook-pen",
                 tone: 0
             });

@@ -4,6 +4,6 @@ src=$(cd "$(dirname "$0")" && pwd)
 dest=${1:?Specify a new staging directory}
 mkdir -p "$dest"
 cp -R "$src/../../shell/." "$dest/"
-cp "$src/../session/SessionState.qml" "$src/Continuity.qml" "$src/session.py" "$src/tasks.py" "$src/tracker.py" "$src/music.py" "$src/devices.py" "$dest/"
+cp "$src/../session/SessionState.qml" "$src/Continuity.qml" "$src/session.py" "$src/tasks.py" "$src/tracker.py" "$src/music.py" "$src/documents.py" "$src/devices.py" "$dest/"
 chmod -R u=rwX,go=rX "$dest"
 install -m755 "$src/start-session" "$src/run-shell" "$dest/"

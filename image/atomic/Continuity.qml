@@ -109,6 +109,7 @@ Preview {
                 TaskList {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    noteTitle: handset.notebook.currentTitle
                     groups: overview.filtered
                     includeNotes: !overview.filterKey
                     includeFiles: !overview.filterKey && handset.workspace.filesOpen
@@ -210,7 +211,8 @@ Preview {
             else handset.workspace.openHub()
         } }
         Shortcut { sequence: "Escape"; onActivated: {
-            if (app.visibility === Window.FullScreen) app.showNormal()
+            if (handset.notebook.browsing) handset.notebook.resume()
+            else if (app.visibility === Window.FullScreen) app.showNormal()
             else if (handset.workspace.opened) handset.workspace.dismiss()
         } }
         Shortcut { sequence: "Ctrl+Shift+Q"; onActivated: { state.flush(); Qt.quit() } }

@@ -71,7 +71,7 @@ and is shared by both profiles for that architecture. Rollback changes only
 the system. It cannot undo a data migration. The two architectures have
 independent home disks.
 
-One note body, cursor and three checklist items are saved in the guest's
+The note library, active note, cursor positions and original checklist are saved in the guest's
 `~/.config/MapleOS/notes.ini` after 400 ms of inactivity or on the quit
 shortcut. Undo history and Hub activity are temporary. The standalone preview
 does not save notes. Keep real private information out of this experiment.

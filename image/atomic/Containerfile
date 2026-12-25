@@ -4,7 +4,7 @@ RUN dnf -y --setopt=install_weak_deps=False install \
     qt6-qtmultimedia glib2 NetworkManager-wifi bluez wireplumber \
     pipewire pipewire-pulseaudio brightnessctl && dnf clean all
 COPY shell/ /usr/share/mapleos/
-COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py image/atomic/devices.py /usr/share/mapleos/
+COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py image/atomic/documents.py image/atomic/devices.py /usr/share/mapleos/
 COPY image/atomic/sway.conf image/atomic/start-session image/atomic/run-shell /usr/share/mapleos/
 COPY image/atomic/maple.desktop /usr/share/wayland-sessions/maple.desktop
 COPY image/atomic/greetd.toml /etc/greetd/config.toml

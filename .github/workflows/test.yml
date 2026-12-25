@@ -33,5 +33,9 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
           QT_QUICK_BACKEND: software
+      - name: Check mobile document copies with LibreOffice Writer
+        run: |
+          sudo apt-get install -y --no-install-recommends libreoffice-writer
+          REQUIRE_WRITER=1 python tests/notes.py
       - name: Restore the saved draft after a shell failure on Sway
         run: make restart-test

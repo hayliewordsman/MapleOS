@@ -58,6 +58,8 @@ ApplicationWindow {
     property bool minimized: false
     property real deltaX: 0
     property real deltaY: 0
+    property alias notebook: notes
+    property var noteExporter: null
     readonly property var note: notes.editor
     property alias checkedItems: notes.checkedItems
     background: Image {
@@ -152,6 +154,10 @@ ApplicationWindow {
             setControls(false)
             return
         }
+        if (notes.browsing && notes.visible && !opened) {
+            notes.resume()
+            return
+        }
         if (mobile && phone.activeApp === "Settings") {
             settings.back()
             return
@@ -174,7 +180,7 @@ ApplicationWindow {
         enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible && !previewOverview.visible
         onActivated: root.controlsOpen ? root.openHub() : root.opened ? root.dismiss() : root.openHub()
     }
-    Shortcut { sequence: "Escape"; enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible && !previewOverview.visible && (root.controlsOpen || root.showing || root.inApp); onActivated: root.dismiss() }
+    Shortcut { sequence: "Escape"; enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible && !previewOverview.visible && (root.controlsOpen || root.showing || root.inApp || (notes.visible && notes.browsing && !root.noteHost)); onActivated: root.dismiss() }
 
     // The Sway session presents TaskList in its own managed window.
     Popup {
@@ -197,6 +203,7 @@ ApplicationWindow {
             TaskList {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Math.min(contentHeight, root.height - 150)
+                noteTitle: notes.currentTitle
                 includeFiles: root.filesOpen
                 onBuiltIn: name => {
                     previewOverview.close()
@@ -482,6 +489,7 @@ ApplicationWindow {
         enabled: !root.controlsOpen
         theme: root.paletteTokens
         draft: note.text
+        noteTitle: notes.currentTitle
         tasks: root.tasks
         liveSession: root.liveSession
         musicEnabled: root.musicEnabled
@@ -511,6 +519,7 @@ ApplicationWindow {
         visible: !!root.noteHost || (!root.shellOnly && (root.mobile || !root.minimized))
         Notes {
             id: notes
+            exporter: root.noteExporter
             theme: root.paletteTokens
             mobile: !root.noteHost && root.mobile
             nativeWindow: !!root.noteHost

@@ -1,7 +1,7 @@
 # maplOS roadmap to 1.0 beta
 
 The shell, session archive and Fedora installers on this branch use
-**0.6**. The 0.5 compatibility checks below remain open. Each
+**0.6.1-dev**. The 0.5 compatibility checks below remain open. Each
 milestone has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
@@ -87,9 +87,9 @@ hotplug and suspend with real audio and GPU drivers. Automate these checks in CI
 
 ## 0.6.1 · Native apps
 
-Target the native suite here, once the installation, upgrade and rollback
-tests above pass. Keep using the existing Notes, Music and Files prototypes
-as tests for the platform throughout 0.5.1 and 0.6.
+Build the native suite alongside the remaining installation and recovery
+work. The first increment adds [searchable Notes and document copies](notes.md).
+Full document editing belongs to mapl office.
 
 - Bring all system settings into one mapl Settings app across desktop,
   tablet and phone. Link Control Center shortcuts to the corresponding
@@ -102,12 +102,13 @@ as tests for the platform throughout 0.5.1 and 0.6.
   of maintaining a fork before committing to long-term divergence.
 - Check offline editing, printing, PDF export and round trips for ODT, ODS,
   ODP, DOCX, XLSX and PPTX. Test touch separately. Start with viewing on
-  phones and full editing when docked. This is a proposal beyond the core
-  0.6.1 deliverables. Preserve the [upstream notices](https://www.libreoffice.org/about-us/licenses/),
+  phones during prototyping. **Undocked editing is a 1.0 beta requirement.**
+  Compare LibreOfficeKit with a maintained downstream LibreOffice build
+  before choosing the mobile integration. Preserve the [upstream notices](https://www.libreoffice.org/about-us/licenses/),
   publish corresponding source for covered changes and review trademarks
   and third-party licences before redistribution.
 - Complete Files with safe copy, move, trash, restore and open-with actions.
-- Save multiple notes, search them and restore edits after a restart.
+- Keep the Notes migration, import, search and restart checks passing.
   Persist Music playlists and queue position. Add a desktop terminal.
 - Exercise app identity, Dock and Overview, permissions, keyboard focus and
   touch layouts on each supported target. Reopen the same data after an OS
@@ -126,6 +127,11 @@ read state, offline drafts, direct replies, retries without duplicates and
 lock-screen privacy. Test IMAP and POP3 retrieval, SMTP sending and OAuth 2.0
 or SSO with named providers. Keep credentials in the system secret store.
 
+For mapl office, prototype a reflowing phone editor with selection handles,
+undo, clipboard, lists, basic formatting and an on-screen keyboard. Test
+physical arrow keys, selection and shortcuts on mapl keys. Keep the insertion
+point visible above the keyboard. Trial ODT before DOCX interoperability.
+
 ## 0.8 · App compatibility and permissions
 
 Ship the optional Android path first. Test Waydroid per app on each supported
@@ -139,6 +145,11 @@ for desktop and small screens, covering dialogs, focus, scaling and safe close.
 Measure ARM64 translation such as FEX on hardware before promising support.
 List DRM, anti-cheat and driver limitations.
 
+Exercise mapl office offline. Reopen ODT and DOCX fixtures in LibreOffice
+and check text, styles, lists, tables and images after a mobile edit. Make
+unsupported features explicit and offer a copy instead of silently stripping
+content. Test interrupted saves, low storage and recovery of unsaved edits.
+
 ## 0.9 · mapl keys and a physical dock
 
 On the selected LTE board, verify boot, cameras, sensors, storage, charging,
@@ -148,9 +159,13 @@ emergency-call validation with carriers and certification labs. Verify the
 fingerprint scanner sends no Home action, both adjacent keys are remappable
 during setup and the capacitive keyboard can control a pointer. Repeat the
 Notes and Music tests while physically docking, sleeping and unplugging.
+In mapl office, start a document on the phone, dock mid-edit, then unplug
+and keep the same document, selection, cursor and undo history.
 
 ## 1.0 alpha · Integrate the release
 
+Feature-complete mobile document editing before the freeze. Test mapl office
+on both phone layouts, using touch and the physical keyboard independently.
 Freeze the feature set per device. Run clean installs and upgrades from prior
 builds. Exercise a full day of calls, mail, offline work, media, docking and
 recovery. Compare boot time, idle drain, wake latency, frame pacing and crash
@@ -165,3 +180,11 @@ path. Require repeatable install, upgrade and rollback, working recovery,
 and no open release blockers for data loss, security, essential input or
 device safety. Require validated cellular and emergency functions before
 listing any phone as supported. A desktop can enter beta independently.
+
+**Mobile document editing is a phone beta gate.** On both mapl keys and
+mapl leaf, disconnected from a monitor and the network, create a document,
+edit existing ODT and DOCX files, format text, undo, save and reopen after
+a restart. Confirm the files also open in desktop LibreOffice without losing
+supported content. Verify an interrupted save leaves a recoverable document.
+An export-only Notes workflow cannot pass this gate. Spreadsheet and slide
+editing on phones are separate scope decisions.

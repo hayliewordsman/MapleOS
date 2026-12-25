@@ -52,7 +52,10 @@ docking-test:
 atomic-image:
 	podman build -f image/atomic/Containerfile -t localhost/maplos:candidate .
 
-.PHONY: session-build music-test android-test
+.PHONY: session-build music-test android-test notes-test
+notes-test:
+	python3 tests/notes.py
+
 session-build: test
 	sh image/atomic/package.sh
 

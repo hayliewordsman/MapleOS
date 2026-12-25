@@ -7,6 +7,7 @@ SwipeView {
     id: pages
     required property MapleTheme theme
     required property string draft
+    required property string noteTitle
     property alias hubPage: hubPage
     property alias musicPage: musicPage
     property bool musicOpen: false
@@ -65,6 +66,7 @@ SwipeView {
             visible: !pages.activeApp && pages.liveSession
             anchors.fill: parent
             anchors.margins: 12
+            noteTitle: pages.noteTitle
             groups: pages.tasks
             includeMusic: pages.musicOpen
             onBuiltIn: name => pages.launch(pages.samples[name === "Notes" ? 0 : 8])
@@ -157,7 +159,8 @@ SwipeView {
                                 visible: !card.small && card.app.name === "Notes"
                                 spacing: 8
                                 MapleText {
-                                    text: "Field notes"
+                                    text: pages.noteTitle
+                                    Layout.fillWidth: true; elide: Text.ElideRight
                                     font.family: Style.serif
                                     font.variableAxes: Style.noteAxes
                                     font.pixelSize: card.width < 160 ? 18 : 21
@@ -210,7 +213,7 @@ SwipeView {
                             MapleText {
                                 visible: card.small
                                 Layout.fillWidth: true
-                                text: ["Field notes", "Sam Rivera", "Photo walk", "", "", "14°  North Shore"][card.modelData] || ""
+                                text: [pages.noteTitle, "Sam Rivera", "Photo walk", "", "", "14°  North Shore"][card.modelData] || ""
                                 font.family: card.modelData === 0 ? Style.serif : Style.sans
                                 font.variableAxes: card.modelData === 0 ? Style.noteAxes : ({"wght":600})
                                 font.pixelSize: card.modelData === 0 ? 19 : 16

@@ -51,6 +51,12 @@ jobs:
           test "$(uname -m)" = "${{ matrix.arch }}"
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends podman xorriso mtools cpio isomd5sum
+      - name: Read the shell version
+        id: shell
+        run: |
+          version=$(sed -n 's/^ *readonly property string version: "\([0-9a-z.-]*\)"$/\1/p' shell/MapleUI/Style.qml)
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Build Fedora image and Anaconda ISO
         run: sudo make atomic-installer
       - name: Verify boot catalogue and checksum
@@ -74,7 +80,7 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: maplOS-0.6-installer-${{ matrix.arch }}
+          name: maplOS-${{ steps.shell.outputs.version }}-installer-${{ matrix.arch }}
           path: |
             out/installer-*/bootiso/install.iso
             out/installer-*/SHA256SUMS

@@ -1,4 +1,4 @@
-# maplOS 0.6 session
+# maplOS 0.6.1 development session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -19,11 +19,15 @@ The policy for real devices still needs integration. The two shell surfaces
 use separate copies of the Hub sample data. This session does not configure
 the physical keyboard or a fingerprint sensor.
 
+[Notes](../../docs/notes.md) keeps a local library and imports document text
+as new notes. The session includes the Qt OpenDocument writer. LibreOffice
+is optional on a test host and is not bundled with the system.
+
 ## Build and test
 
 Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
 and a C++17 compiler. This checks policy, deployment fixtures and task groups,
-then produces `out/maplOS-session-0.6.tar.gz` and its SHA-256 checksum. The archive
+then produces `out/maplOS-session-0.6.1-dev.tar.gz` and its SHA-256 checksum. The archive
 contains a staged /usr tree. It requires an existing Linux environment and
 has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
 

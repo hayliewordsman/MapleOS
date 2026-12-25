@@ -22,8 +22,10 @@ podman build --format oci -f image/atomic/Containerfile -t "$image" .
     cd shell
     sha256sum MapleUI/Wordmark.qml MapleUI/Style.qml MapleUI/fonts/mapl-Serif-SemiBold.ttf \
         MapleUI/fonts/mapl-Sans-Medium.ttf maple.svg Preview.qml SessionReview.qml \
+        Notes.qml NoteLibrary.qml NoteImport.qml MobilePages.qml \
         Dock.qml SettingsApp.qml SettingsDetails.qml ControlCenter.qml MapleUI/Preferences.qml TaskList.qml
-    sha256sum ../image/atomic/Continuity.qml ../image/atomic/devices.py | sed 's|  .*/|  |'
+    sha256sum ../image/session/SessionState.qml ../image/atomic/documents.py \
+        ../image/atomic/Continuity.qml ../image/atomic/devices.py | sed 's|  .*/|  |'
 ) >"$out/shell.sha256"
 podman run --rm -i --network none --workdir /usr/share/mapleos \
     --entrypoint /usr/bin/sha256sum "$image" -c - <"$out/shell.sha256"

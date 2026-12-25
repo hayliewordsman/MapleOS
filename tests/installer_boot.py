@@ -11,7 +11,10 @@ import time
 
 def boot(arch, iso, require_mapl=False):
     # The separate download test also covers previously published Fedora menus.
-    menu = r"install.{0,12}[mn]ap[l1i|!]\s*[o0]s[ _]*[0o][.,]6(?=\s|$)"
+    style = (Path(__file__).resolve().parents[1] / "shell/MapleUI/Style.qml").read_text()
+    version = re.search(r'property string version: "([0-9a-z.-]+)"', style)[1]
+    label = re.escape(version).replace(r"\.", "[.,]").replace("0", "[0o]")
+    menu = r"install.{0,12}[mn]ap[l1i|!]\s*[o0]s[ _]*" + label + r"(?=\s|$)"
     if not require_mapl:
         menu += r"|install.{0,24}(?:fedora|map[l1i|!]\s*[o0]s)|test this media"
     if arch == "aarch64":
