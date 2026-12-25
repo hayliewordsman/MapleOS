@@ -12,6 +12,8 @@ chmod 755 "$base/usr" "$base/usr/share" "$base/usr/share/wayland-sessions"
 python3 -m compileall -q "$dest" -b
 find "$dest" -name '*.pyc' -delete
 mkdir -p out
-file=maplOS-session-0.6-dev.tar.gz
+version=$(sed -n 's/^ *readonly property string version: "\([0-9a-z.-]*\)"$/\1/p' "$dest/MapleUI/Style.qml")
+[ -n "$version" ] || { echo 'Missing shell version' >&2; exit 1; }
+file="maplOS-session-$version.tar.gz"
 tar --sort=name --owner=0 --group=0 --mtime=@0 -C "$base" -czf "out/$file" usr
 (cd out && sha256sum "$file" > "$file.sha256" && sha256sum -c "$file.sha256")

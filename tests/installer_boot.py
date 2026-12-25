@@ -11,9 +11,9 @@ import time
 
 def boot(arch, iso, require_mapl=False):
     # The separate download test also covers previously published Fedora menus.
-    menu = r"install.{0,12}(?:map[l1i|!]\s*[o0]s|0[.,]6[- ]dev)"
+    menu = r"install.{0,12}[mn]ap[l1i|!]\s*[o0]s[ _]*[0o][.,]6(?=\s|$)"
     if not require_mapl:
-        menu += r"|install.{0,24}fedora|test this media"
+        menu += r"|install.{0,24}(?:fedora|map[l1i|!]\s*[o0]s)|test this media"
     if arch == "aarch64":
         code, nvram = "/usr/share/AAVMF/AAVMF_CODE.fd", "/usr/share/AAVMF/AAVMF_VARS.fd"
         machine = ["-machine", "virt", "-device", "virtio-gpu-pci"]

@@ -32,7 +32,9 @@ jobs:
           echo "run=$result" | tee -a "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
-          name: maplOS-0.6-dev-installer-${{ matrix.arch }}
+          # During a version change, the latest successful run can still be the previous build.
+          pattern: maplOS-*-installer-${{ matrix.arch }}
+          merge-multiple: true
           path: media
           github-token: ${{ github.token }}
           run-id: ${{ steps.media.outputs.run }}

@@ -1,8 +1,8 @@
-# maplOS 0.6 development checks
+# maplOS 0.6 validation
 
-The development branch combines the 0.6-dev shell with Fedora 44 bootc.
+The v0.6 source milestone combines the 0.6 shell with Fedora 44 bootc.
 Use a fresh VM and separate test storage for each target. Do not install
-a development image over data you need. The Fedora deployment test and the
+a test image over data you need. The Fedora deployment test and the
 installer build are independent. An ISO that passes the boot catalogue check
 still needs to go through setup on its target.
 
@@ -39,7 +39,7 @@ A crash can still lose edits inside the 400 ms autosave interval.
 
 ## Installer candidates
 
-Both [native installer builds](https://github.com/hayliewordsman/MapleOS/actions/runs/51678508407)
+Earlier [native installer builds](https://github.com/hayliewordsman/MapleOS/actions/runs/51678508407)
 passed checksum verification and advertised bootable UEFI entries. The
 [read-only boot tests](https://github.com/hayliewordsman/MapleOS/actions/runs/51680432883)
 downloaded each archive, checked its ISO, and reached the Fedora Linux 44
@@ -55,7 +55,7 @@ branding. GitHub retains these development ISOs for one day.
 These hashes apply to that run only. Inside the unpacked directory,
 `SHA256SUMS` covers the ISO. The two native builds reported three bootc
 lint warnings about runtime files, logs and missing tmpfiles entries.
-Resolve those before distributing a release.
+Resolve those before production distribution.
 
 The [installer workflow](../.github/workflows/installer.yml) builds natively
 on x86-64 and ARM64. On a disposable Linux builder with rootful Podman, GNU
@@ -115,7 +115,7 @@ the test repository. Never distribute the test layer or its disk.
 
 ### Verified results
 
-The [installed VM tests](https://github.com/hayliewordsman/MapleOS/actions/runs/51690325423)
+The [installed VM tests](https://github.com/hayliewordsman/MapleOS/actions/runs/51808355326)
 passed on x86-64 and ARM64. Both rejected the unsigned image, recovered from
 an interrupted update command, booted the signed update and rolled back
 without access to the registry. Each boot reopened the encrypted home
@@ -139,7 +139,7 @@ shutdown path on ARM64 hardware before treating updates as release-ready.
 Check `bootc status` first. Before upgrading, identify the booted digest,
 the expected repository and a known-good rollback entry. Back up the user
 data separately. Use a system with an authenticated image source and the
-correct trust policy. The development ISO has no public maplOS update channel.
+correct trust policy. The [0.6 ISO has no public maplOS update channel](updates.md).
 
 - Use `sudo bootc upgrade --download-only` to prepare an update. Inspect
   `bootc status` and confirm the origin. Use `sudo bootc upgrade --from-downloaded`
@@ -152,9 +152,9 @@ correct trust policy. The development ISO has no public maplOS update channel.
   the UEFI bootloader menu. Inspect `bootc status` from that boot before
   changing the default. Do not run a second rollback blindly.
 
-## Release checks
+## Production release checks
 
-Before release, repeat the installed workflow on both architectures against
+Before production distribution, repeat the installed workflow on both architectures against
 a signed release channel with a documented key rotation policy. Simulate power loss during
 transfer and staging in separate VMs. Verify startup and retry with the
 original user data. Test an invalid signature as well as a missing one.

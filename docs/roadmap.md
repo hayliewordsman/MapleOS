@@ -1,7 +1,7 @@
 # maplOS roadmap to 1.0 beta
 
 The shell, session archive and Fedora installers on this branch use
-**0.6-dev**. The 0.5 compatibility checks below remain open. Each
+**0.6**. The 0.5 compatibility checks below remain open. Each
 milestone has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
@@ -73,7 +73,11 @@ abrupt shell exit. The installed x86-64 and ARM64 VMs rejected an unsigned
 update, recovered from interruption and verified a signed upgrade and
 offline rollback with a separate LUKS2 home disk. ARM64 used an explicit
 finalization step under emulation. Both installer ISOs reached the Fedora
-installer menu on virtual UEFI systems.
+installer menu on virtual UEFI systems. The [branded builds](https://github.com/hayliewordsman/MapleOS/actions/runs/51808355334)
+also reached the maplOS menu on both architectures.
+
+**Open after the 0.6 source milestone.** The [public update plan](updates.md)
+uses GitHub Container Registry. No public update channel ships in 0.6.
 
 Build signed Fedora bootc deployments for x86-64 and ARM64. Boot from an
 installer on reference machines, create a user, start Sway, update, interrupt
@@ -90,6 +94,18 @@ as tests for the platform throughout 0.5.1 and 0.6.
 - Bring all system settings into one mapl Settings app across desktop,
   tablet and phone. Link Control Center shortcuts to the corresponding
   Settings pages and keep their values in sync.
+- Explore **mapl office**, a downstream LibreOffice suite for local documents,
+  spreadsheets and presentations. Begin with an optional desktop package on
+  ARM64 and x86-64. Keep the upstream engines, track security releases and
+  start with a small set of changes for mapl branding, dark and light themes,
+  file associations, Dock, Overview and keyboard navigation. Assess the cost
+  of maintaining a fork before committing to long-term divergence.
+- Check offline editing, printing, PDF export and round trips for ODT, ODS,
+  ODP, DOCX, XLSX and PPTX. Test touch separately. Start with viewing on
+  phones and full editing when docked. This is a proposal beyond the core
+  0.6.1 deliverables. Preserve the [upstream notices](https://www.libreoffice.org/about-us/licenses/),
+  publish corresponding source for covered changes and review trademarks
+  and third-party licences before redistribution.
 - Complete Files with safe copy, move, trash, restore and open-with actions.
 - Save multiple notes, search them and restore edits after a restart.
   Persist Music playlists and queue position. Add a desktop terminal.

@@ -52,9 +52,9 @@ ListView {
             ]
         case "System updates":
             return [
-                ["maplOS " + Style.version, "Development build", "download", 0],
+                ["maplOS " + Style.version, "System version", "download", 0],
                 ["System image", system.atomic ? "Booted from an OSTree deployment" : "No active deployment reported", "archive", 3],
-                ["Update channel", "Public updates are not configured for this development build.", "cloud-sun", 1],
+                ["Update channel", "No public update channel is configured. Try new builds in a fresh virtual machine.", "cloud-sun", 1],
                 ["Recovery", "If available, choose the previous deployment in the boot menu.", "undo-2", 2]
             ]
         default: return []

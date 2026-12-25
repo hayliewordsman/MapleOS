@@ -1,4 +1,4 @@
-# maplOS 0.6 development session
+# maplOS 0.6 session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -23,7 +23,7 @@ the physical keyboard or a fingerprint sensor.
 
 Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
 and a C++17 compiler. This checks policy, deployment fixtures and task groups,
-then produces `out/maplOS-session-0.6-dev.tar.gz` and its SHA-256 checksum. The archive
+then produces `out/maplOS-session-0.6.tar.gz` and its SHA-256 checksum. The archive
 contains a staged /usr tree. It requires an existing Linux environment and
 has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
 
@@ -126,7 +126,7 @@ Do not point this option at a personal disk or use the image concurrently.
 The 0.5.1 shell restored a Notes edit on Fedora 44 x86-64 in QEMU, including
 after rebuilding the read-only root. The staged root passed 14 bootc lint
 checks with one skipped and warnings for runtime files, logs and missing
-tmpfiles entries. Resolve those in the image pipeline before release.
+tmpfiles entries. Resolve those in the image pipeline before production distribution.
 Device commands were tested with simulated responses. Physical device validation is still needed.
 
 ## Verification scope

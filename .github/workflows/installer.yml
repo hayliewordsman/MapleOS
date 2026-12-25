@@ -74,7 +74,7 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: maplOS-0.6-dev-installer-${{ matrix.arch }}
+          name: maplOS-0.6-installer-${{ matrix.arch }}
           path: |
             out/installer-*/bootiso/install.iso
             out/installer-*/SHA256SUMS

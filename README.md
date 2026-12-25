@@ -10,12 +10,13 @@ people using their own compatible PCs. See the [hardware roadmap](docs/roadmap.m
 The first continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-The [**0.6-dev** Fedora build](docs/fedora-validation.md) includes PAM login,
+The [**0.6** milestone](docs/fedora-validation.md) includes PAM login,
 screen locking, session recovery and installers for both architectures.
 Settings → About reports the same version as the session archive.
 The default theme is **dark mapl**. Choose **light mapl** in Settings → Appearance.
 The desktop includes a context menu, Sway window snapping and a read-only Files preview.
-The native app suite is planned for **0.6.1** after installation and recovery work.
+The [native app roadmap](docs/roadmap.md#061--native-apps) starts with **0.6.1**
+and includes an exploration of **mapl office** based on LibreOffice.
 
 The 0.5 series includes a live Dock and Overview, native local Music and an
 [experimental rounded Wine frame](experiments/wine/README.md). The
@@ -26,14 +27,15 @@ Android tests and hardware requirements.
 
 The [maplOS 0.6 installer candidates](docs/fedora-validation.md) are for
 disposable test VMs. They use Anaconda with mapl artwork and a text
-login through greetd. A signed public update service has not been provisioned.
+login through greetd. There is [no public update channel in 0.6](docs/updates.md).
+Use a fresh VM to try a newer build. Keep backups outside the VM.
 
 - Open Settings from Apps or the gear in Control Center. Search for a
   setting, right-click a quick control or hold it on a touch screen.
   Settings → About maplOS → Open source acknowledgements identifies the
   Fedora base. Accounts, application inventory, storage and updates are
   currently informational.
-- [Build the 0.6 development session](image/atomic/README.md).
+- [Build the 0.6 session](image/atomic/README.md).
   Run `make session-build` for the session archive. Use `make docking-test`
   to move Notes between a virtual phone and monitor
   and verify the selection and undo stack after two disconnections.
