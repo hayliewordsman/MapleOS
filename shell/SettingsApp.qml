@@ -179,7 +179,7 @@ Surface {
                 RowLayout {
                     spacing: 12
                     Repeater {
-                        model: ["Dark maple", "Light maple"]
+                        model: ["dark mapl", "light mapl"]
                         AbstractButton {
                             id: mode
                             padding: 10
@@ -300,6 +300,7 @@ Surface {
                     }
                     MapleText {
                         anchors.horizontalCenter: parent.horizontalCenter
+                        objectName: "aboutVersion"
                         text: "Version " + Style.version
                         font.pixelSize: 15; color: Style.muted
                     }

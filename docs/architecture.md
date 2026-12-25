@@ -17,7 +17,7 @@ A touchscreen laptop currently needs a desktop override. Test keyboard
 attachment, hinge posture and touch monitors before refining the heuristic.
 Do not treat a keyboard plugged into a dock as a global mode switch.
 
-The [shell roadmap](shell.md) covers the dark maple theme, gesture navigation,
+The [shell roadmap](shell.md) covers the **dark mapl** theme, gesture navigation,
 pointer and keyboard equivalents, and the unified Hub.
 
 The [Maple Keys input contract](keyboard.md) separates fingerprint capture,

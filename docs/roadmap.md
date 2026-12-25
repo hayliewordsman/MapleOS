@@ -1,9 +1,8 @@
 # maplOS roadmap to 1.0 beta
 
-The current shell build is **0.5.1**. It runs in the **0.6** Fedora
-experiments while shell work continues. The two tracks share the same
-session source and tests. The 0.5 compatibility checks below remain open. Each milestone below
-has a test the team can repeat. Versions describe proposed scope, with no
+The shell, session archive and Fedora installers on this branch use
+**0.6-dev**. The 0.5 compatibility checks below remain open. Each
+milestone has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
 
@@ -55,7 +54,7 @@ bridge while the shell work continues.
 
 ## 0.5.1 · Shell refinement
 
-- Keep dark maple as the default. Test both themes in Settings, Hub, Dock,
+- Keep **dark mapl** as the default. Test both themes in Settings, Hub, Dock,
   Notes and Music. Verify Settings fits the 358 × 360 logical Keys display.
 - Test desktop right-click, snap and restore using real Sway windows. Browse
   a local folder alongside Notes with the read-only Files preview.
@@ -88,6 +87,9 @@ Target the native suite here, once the installation, upgrade and rollback
 tests above pass. Keep using the existing Notes, Music and Files prototypes
 as tests for the platform throughout 0.5.1 and 0.6.
 
+- Bring all system settings into one mapl Settings app across desktop,
+  tablet and phone. Link Control Center shortcuts to the corresponding
+  Settings pages and keep their values in sync.
 - Complete Files with safe copy, move, trash, restore and open-with actions.
 - Save multiple notes, search them and restore edits after a restart.
   Persist Music playlists and queue position. Add a desktop terminal.

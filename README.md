@@ -10,11 +10,12 @@ people using their own compatible PCs. See the [hardware roadmap](docs/roadmap.m
 The first continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-**0.5.1** adds shared dark and light themes, expanded Settings, a desktop
-context menu, Sway window snapping and a read-only Files preview. In parallel,
-the [**0.6** Fedora development branch](docs/fedora-validation.md) adds
-PAM login, screen locking, session recovery and installer builds. The native app
-suite is planned for **0.6.1** after installation and recovery work.
+The [**0.6-dev** Fedora build](docs/fedora-validation.md) includes PAM login,
+screen locking, session recovery and installers for both architectures.
+Settings → About reports the same version as the session archive.
+The default theme is **dark mapl**. Choose **light mapl** in Settings → Appearance.
+The desktop includes a context menu, Sway window snapping and a read-only Files preview.
+The native app suite is planned for **0.6.1** after installation and recovery work.
 
 The 0.5 series includes a live Dock and Overview, native local Music and an
 [experimental rounded Wine frame](experiments/wine/README.md). The

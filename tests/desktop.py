@@ -61,6 +61,8 @@ def click(name):
 
 
 assert window.property("scene") == "boot"
+boot_colour = window.grabWindow().pixelColor(20, 20)
+assert boot_colour.name() == "#211d1e"
 for _ in range(60):
     if window.property("scene") == "login":
         break
@@ -68,6 +70,9 @@ for _ in range(60):
 assert window.property("scene") == "login"
 click("enterPreview")
 assert window.property("scene") == "desktop"
+screen = window.grabWindow()
+assert screen.pixelColor(screen.width() // 2, 20) == boot_colour
+print("PASS boot background matches the dark mapl top bar")
 QTest.keyClick(window, Qt.Key_L, Qt.ControlModifier | Qt.AltModifier)
 QTest.qWait(200)
 assert window.property("scene") == "lock"
@@ -80,10 +85,14 @@ print("PASS startup, login and lock design transitions")
 
 click("dockSettings")
 click("settingsAppearance")
+assert item("darkMode").property("modelData") == "dark mapl"
+assert item("lightMode").property("modelData") == "light mapl"
 click("lightMode")
 assert item("lightMode").property("chosen")
 click("darkMode")
 assert item("darkMode").property("chosen")
+click("settingsAbout")
+assert item("aboutVersion").property("text") == "Version 0.6-dev"
 click("closeSettings")
 QTest.qWait(250)
 QTest.mouseClick(window, Qt.RightButton, pos=QPoint(1070, 252))

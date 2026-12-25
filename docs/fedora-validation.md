@@ -1,6 +1,6 @@
 # maplOS 0.6 development checks
 
-The development branch combines the 0.5.1 shell with Fedora 44 bootc.
+The development branch combines the 0.6-dev shell with Fedora 44 bootc.
 Use a fresh VM and separate test storage for each target. Do not install
 a development image over data you need. The Fedora deployment test and the
 installer build are independent. An ISO that passes the boot catalogue check

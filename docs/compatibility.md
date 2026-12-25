@@ -35,7 +35,7 @@ app uses in Settings. The app keeps its own name, icon and visual identity.
   Respect client-drawn frames. Use Maple styling where the host owns the frame.
   Keep dialogs with their parent, including on another monitor. Check menus,
   tooltips and file pickers at 100%, 150% and 200% scaling.
-- **Appearance.** Follow the muted dark Maple theme by default. Ask Android
+- **Appearance.** Follow the **dark mapl** theme by default. Ask Android
   to use its dark theme and check adaptive apps, light-only apps and custom
   controls. For Wine, try DM Sans, system colors and metrics in a per-program
   profile. Keep a reset to the program defaults. Avoid global recoloring,

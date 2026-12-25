@@ -31,7 +31,7 @@ Preview {
         modal: true; focus: true; padding: 0
         closePolicy: Popup.NoAutoClose
         background: Rectangle {
-            color: "#191617"
+            color: session.scene === "boot" ? Style.darkSurface : "#191617"
             Image {
                 visible: session.scene !== "boot"
                 anchors.fill: parent

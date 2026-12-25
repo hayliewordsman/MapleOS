@@ -86,7 +86,7 @@ to the demo and cannot change the host. The Sway session queries NetworkManager,
 BlueZ, WirePlumber, brightnessctl and the battery driver. Missing device
 controls are disabled. No elevated helper is installed.
 
-### 0.5.1 desktop and session previews
+### Desktop and session previews
 
 Right-click the wallpaper to open Files, arrange Notes and Files side by
 side, choose Appearance or open Settings. Files browses local directories
@@ -165,14 +165,17 @@ in the offline guest. The shell uses the variable axes API from Qt 6.7+.
   [license](../shell/MapleUI/icons/LICENSE.txt). The North Shore landscape
   is an original maplOS wallpaper.
 
-Use the [dark maple palette](../shell/MapleTheme.qml) across the shell, Hub,
-settings and native controls. The first session starts dark on every display.
+The shell starts in **dark mapl** on every display. Choose **light mapl**
+in Settings → Appearance to switch the [shared palette](../shell/MapleTheme.qml).
+The Qt boot preview always uses the dark top bar colour, even when the saved
+theme is light.
 Respect later user choices and propagate the preferred appearance through the
 desktop portal. Test high contrast, larger text and reduced motion.
 
 | Role | Colour | Use |
 | --- | --- | --- |
 | Bark | `#191617` | Canvas |
+| Dark surface | `#211D1E` | Desktop top bar and Qt boot background |
 | Walnut | `#272122` | Panels |
 | Maple | `#E49B82` | Primary actions |
 | Amber | `#DFB87D` | Secondary accents |
