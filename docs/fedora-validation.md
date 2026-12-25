@@ -17,7 +17,10 @@ That run used a directly loaded kernel with a temporary writable overlay,
 software-emulated graphics and SELinux disabled in the disposable guest.
 It tested the PAM login path separately from installation, SELinux enforcement
 and bootloader selection. No guest account or password is in the image recipe.
-The text greeter uses agreety. The Qt login and lock designs remain previews.
+The text greeter uses agreety. It reads the maplOS banner from `/etc/issue`.
+Enter your local username at the login prompt, press Enter and type your
+password at the next prompt. The terminal leaves the password invisible.
+The Qt sign-in and lock designs remain previews.
 
 To repeat the shell tests on a Linux host with [Sway and Qt](../image/atomic/README.md),
 run the following as an ordinary user.
@@ -41,7 +44,7 @@ passed checksum verification and advertised bootable UEFI entries. The
 [read-only boot tests](https://github.com/hayliewordsman/MapleOS/actions/runs/51680432883)
 downloaded each archive, checked its ISO, and reached the Fedora Linux 44
 installer menu with QEMU networking disabled and no target disk. The media
-test stops at that menu before installation. The initial screen uses Fedora
+test stops at that menu before installation. That earlier run used Fedora
 branding. GitHub retains these development ISOs for one day.
 
 | Platform | SHA-256 of the downloaded GitHub ZIP |
@@ -56,8 +59,17 @@ Resolve those before distributing a release.
 
 The [installer workflow](../.github/workflows/installer.yml) builds natively
 on x86-64 and ARM64. On a disposable Linux builder with rootful Podman, GNU
-Make and enough disk for the images, use `sudo make atomic-installer`. This
+Make, Python 3, xorriso, cpio, mtools, isomd5sum and space for a second ISO,
+use `sudo make atomic-installer`. This
 runs the Fedora bootc recipe followed by the privileged bootc image builder.
+The branding step adds a GTK product image with the mapl leaf, header
+wordmark and palette. It edits GRUB menu captions, retains the Fedora
+volume label used to locate stage 2, and regenerates the media check.
+CI boots each candidate to its UEFI menu before upload. Check the actual
+Anaconda language and disk selection pages separately. Confirm that the
+wordmark appears at the top right, storage warnings remain legible, and
+the installed text console shows the maplOS banner.
+
 The builder needs access to the host's Podman storage. Only use a trusted
 builder. Set MAPL_BUILDER to a reviewed image digest for reproducible tests.
 The output directory under `out/installer-*` records the image IDs and the

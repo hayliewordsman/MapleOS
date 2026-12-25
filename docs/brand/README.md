@@ -32,10 +32,13 @@ the name in DM Sans Medium. Only maplOS omits the space. See the
 [font sources and licences](../../shell/MapleUI/fonts/).
 
 To rebuild the static subsets and export the artwork, use fonttools 4.61.1
-and PySide6 6.9.3. Run both commands from the project root.
-The export also creates `out/mapl-wordmarks.zip` with all the SVGs.
+and PySide6 6.9.3. Run the commands from the project root.
+The SVG export creates `out/mapl-wordmarks.zip`. The PNG exporter uses that
+archive to create `out/mapl-png.zip` with transparent 4096 px wide wordmarks
+and 2048 px square leaves.
 
 ```sh
 python3 tools/wordmarks.py
 QT_QPA_PLATFORM=offscreen python3 tools/export_wordmarks.py
+python3 tools/export_png.py
 ```

@@ -175,7 +175,7 @@ ColumnLayout {
             readonly property bool section: (!hub.compact || hub.grouped) && (index === 0 || (index > 0 && inbox.model[index - 1]
                 && inbox.model[index - 1][groupKey] !== modelData[groupKey]))
             readonly property var sourceInfo: hub.sources[modelData.type]
-            readonly property string summary: Preferences.previews ? modelData.body : modelData.type
+            readonly property string summary: Preferences.previews && !Preferences.quiet ? modelData.body : modelData.type
             width: inbox.width
             height: (section ? 30 : 0) + inbox.rowHeight
             Rectangle { width: parent.width; height: 1; color: Style.rule }

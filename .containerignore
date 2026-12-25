@@ -6,6 +6,7 @@
 !image/atomic/sway.conf
 !image/atomic/maple.desktop
 !image/atomic/greetd.toml
+!image/atomic/issue
 !image/atomic/start-session
 !image/atomic/run-shell
 !image/session/

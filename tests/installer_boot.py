@@ -9,7 +9,11 @@ import tempfile
 import time
 
 
-def boot(arch, iso):
+def boot(arch, iso, require_mapl=False):
+    # The separate download test also covers previously published Fedora menus.
+    menu = r"install.{0,12}(?:map[l1i|!]\s*[o0]s|0[.,]6[- ]dev)"
+    if not require_mapl:
+        menu += r"|install.{0,24}fedora|test this media"
     if arch == "aarch64":
         code, nvram = "/usr/share/AAVMF/AAVMF_CODE.fd", "/usr/share/AAVMF/AAVMF_VARS.fd"
         machine = ["-machine", "virt", "-device", "virtio-gpu-pci"]
@@ -60,9 +64,9 @@ def boot(arch, iso):
                 last = subprocess.check_output(
                     ["tesseract", "boot-screen.png", "stdout", "--psm", "6"],
                     text=True, stderr=subprocess.DEVNULL)
-                if re.search(r"install.{0,24}fedora|test this media", last, re.I):
+                if re.search(menu, last, re.I):
                     print(last[:500])
-                    print(f"PASS {arch} reached the Fedora installer boot menu")
+                    print(f"PASS {arch} reached the installer boot menu")
                     return
             raise AssertionError("No installer menu detected: " + last[:500])
         finally:
@@ -71,4 +75,4 @@ def boot(arch, iso):
 
 
 if __name__ == "__main__":
-    boot(sys.argv[1], Path(sys.argv[2]).resolve())
+    boot(sys.argv[1], Path(sys.argv[2]).resolve(), "--require-mapl" in sys.argv[3:])

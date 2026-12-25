@@ -24,10 +24,15 @@ Android tests and hardware requirements.
 
 ## Try maplOS
 
-The [Fedora 0.6 installer candidates](docs/fedora-validation.md) are for
-disposable test VMs. They use Fedora 44 installation screens and a text
-login. A signed public update service has not been provisioned.
+The [maplOS 0.6 installer candidates](docs/fedora-validation.md) are for
+disposable test VMs. They use Anaconda with mapl artwork and a text
+login through greetd. A signed public update service has not been provisioned.
 
+- Open Settings from Apps or the gear in Control Center. Search for a
+  setting, right-click a quick control or hold it on a touch screen.
+  Settings → About maplOS → Open source acknowledgements identifies the
+  Fedora base. Accounts, application inventory, storage and updates are
+  currently informational.
 - [Build the 0.6 development session](image/atomic/README.md).
   Run `make session-build` for the session archive. Use `make docking-test`
   to move Notes between a virtual phone and monitor

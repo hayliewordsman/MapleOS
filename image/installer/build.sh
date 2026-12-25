@@ -22,11 +22,13 @@ podman build --format oci -f image/atomic/Containerfile -t "$image" .
     cd shell
     sha256sum MapleUI/Wordmark.qml MapleUI/Style.qml MapleUI/fonts/mapl-Serif-SemiBold.ttf \
         MapleUI/fonts/mapl-Sans-Medium.ttf maple.svg Preview.qml SessionReview.qml \
-        Dock.qml SettingsApp.qml TaskList.qml
-    sha256sum ../image/atomic/Continuity.qml | sed 's|  .*/|  |'
+        Dock.qml SettingsApp.qml SettingsDetails.qml ControlCenter.qml MapleUI/Preferences.qml TaskList.qml
+    sha256sum ../image/atomic/Continuity.qml ../image/atomic/devices.py | sed 's|  .*/|  |'
 ) >"$out/shell.sha256"
 podman run --rm -i --network none --workdir /usr/share/mapleos \
     --entrypoint /usr/bin/sha256sum "$image" -c - <"$out/shell.sha256"
+podman run --rm --network none --entrypoint /usr/bin/cat "$image" /etc/issue >"$out/issue"
+cmp image/atomic/issue "$out/issue"
 podman pull "$builder"
 podman image inspect --format '{{.ID}}' "$image" "$builder" >"$out/images.txt"
 podman run --rm --privileged --security-opt label=disable \
@@ -35,5 +37,6 @@ podman run --rm --privileged --security-opt label=disable \
 cd "$out"
 iso=$(find . -type f -name '*.iso' -print)
 [ -n "$iso" ] && [ -s "$iso" ] || { echo 'Expected one installer ISO' >&2; exit 1; }
+python3 ../../image/installer/brand.py "$iso"
 sha256sum "$iso" >SHA256SUMS
 sha256sum -c SHA256SUMS

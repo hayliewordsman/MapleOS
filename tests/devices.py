@@ -37,3 +37,17 @@ with TemporaryDirectory() as root, patch.object(devices, "run") as run, patch.ob
     assert devices.apply("wifi; unexpected", 1) is None
     run.assert_not_called()
 print("PASS device status, absent services, bounded controls and unknown actions")
+
+with patch.object(devices.shutil, "which", side_effect=lambda name: name == "wine64"), \
+        patch.object(devices.platform, "freedesktop_os_release", return_value={"PRETTY_NAME": "Fedora Linux 44"}), \
+        patch.object(devices.shutil, "disk_usage") as usage, patch.object(devices, "run") as run:
+    usage.return_value.free, usage.return_value.total = 30, 100
+    status = devices.system_info()
+    system = status["system"]
+    assert status["baseOS"] == "Fedora Linux 44" and system["account"]
+    assert system["wine"] and not system["waydroid"]
+    assert (system["free"], system["total"]) == (30, 100)
+    usage.side_effect = OSError
+    assert "free" not in devices.system_info()["system"]
+    run.assert_not_called()
+print("PASS local account, OS, launcher detection and missing storage")

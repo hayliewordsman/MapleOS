@@ -14,6 +14,7 @@ Rectangle {
     property bool hasShortcutKeys: false
     signal editKeys()
     signal dismiss()
+    signal settingsRequested(string section)
     color: theme.panel
     radius: 18
     implicitHeight: 354
@@ -30,8 +31,14 @@ Rectangle {
             spacing: center.compact ? 6 : 12
             RowLayout {
                 Layout.fillWidth: true
-                MapleText { text: "Control Center"; font.pixelSize: 23; color: center.theme.ink; emphasis: 700 }
+                MapleText { text: "Control Center"; font.pixelSize: center.width < 380 ? 18 : 23; color: center.theme.ink; emphasis: 700 }
                 Item { Layout.fillWidth: true }
+                Tool {
+                    objectName: "controlSettings"
+                    symbol: "settings"; hint: "Open Settings"
+                    tint: center.theme.maple
+                    onClicked: center.settingsRequested("")
+                }
                 Tool {
                     visible: center.hasShortcutKeys
                     objectName: "editKeys"
@@ -71,8 +78,17 @@ Rectangle {
                         objectName: modelData
                         checkable: true
                         readonly property string command: ["wifi","bluetooth","muted","quiet"][index]
-                        enabled: index < 3 ? center.status[command] !== undefined : !center.live
-                        checked: !!center.status[command]
+                        readonly property string section: index < 2 ? "Connections" : index === 2 ? "Sound & display" : "Hub"
+                        enabled: index === 3 || center.status[command] !== undefined
+                        checked: index === 3 ? Preferences.quiet : !!center.status[command]
+                        onPressAndHold: center.settingsRequested(section)
+                        TapHandler {
+                            acceptedButtons: Qt.RightButton
+                            onTapped: center.settingsRequested(tile.section)
+                        }
+                        ToolTip.text: "Right-click or hold for " + section
+                        ToolTip.visible: hovered && !pressed
+                        ToolTip.delay: 600
                         opacity: enabled ? 1 : .45
                         onToggled: center.control(command, checked ? 1 : 0)
                         Accessible.name: modelData
@@ -103,8 +119,12 @@ Rectangle {
                 }
             }
             RowLayout {
-                Glyph { symbol: "sun"; tint: center.theme.maple }
-                MapleText { font.pixelSize: 14; text: "Brightness"; color: center.theme.ink }
+                Tool {
+                    objectName: "brightnessSettings"
+                    symbol: "sun"; text: "Brightness"; hint: "Sound & display settings"
+                    font.pixelSize: 14
+                    onClicked: center.settingsRequested("Sound & display")
+                }
                 Slider {
                     Layout.fillWidth: true
                     enabled: center.status.brightness !== undefined

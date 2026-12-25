@@ -109,7 +109,7 @@ boot() {
     local deadline=$((SECONDS + 1200))
     while ((SECONDS < deadline)); do
         if remote "systemctl is-active --quiet greetd" 2>/dev/null; then
-            remote "set -e; bootc status; test \"\$(cat /usr/share/maplos-slot)\" = $1; systemctl is-active greetd"
+            remote "set -e; bootc status; test \"\$(cat /usr/share/maplos-slot)\" = $1; grep -Fq maplOS /etc/issue; systemctl is-active greetd"
             return
         fi
         kill -0 "$vm" 2>/dev/null || break

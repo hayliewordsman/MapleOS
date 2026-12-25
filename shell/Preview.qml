@@ -25,13 +25,15 @@ ApplicationWindow {
     property bool liveSession: false
     property var tasks: []
     property var deviceState: ({})
-    property var simulated: ({wifi:true, bluetooth:true, volume:55, brightness:70})
+    property var simulated: ({wifi:true, bluetooth:true, volume:55, brightness:70, muted:false})
     readonly property var status: liveSession ? deviceState : simulated
     signal deviceRequest(string key, int value)
     function control(key, value) {
-        if (liveSession) deviceRequest(key, value)
+        if (key === "quiet") Preferences.quiet = !!value
+        else if (liveSession) deviceRequest(key, value)
         else simulated = Object.assign({}, simulated, {[key]: value})
     }
+    readonly property string timeFormat: Preferences.clock24 ? "HH:mm" : "h:mm AP"
     property date now: new Date()
     Timer { interval: 1000; running: root.visible; repeat: true; onTriggered: root.now = new Date() }
     property var installedApps: []
@@ -342,8 +344,9 @@ ApplicationWindow {
 
     function openSettings(section = "") {
         setControls(false)
-        settings.section = section
-        settingsPopup.open()
+        if (mobile) phone.launch({name: "Settings"})
+        else settingsPopup.open()
+        settings.resetNavigation(section)
     }
 
     Popup {
@@ -357,8 +360,8 @@ ApplicationWindow {
         dim: popupType === Popup.Item
         Overlay.modal: Rectangle { color: "#aa100c0d" }
         padding: 0
-        width: Math.min(768, parent.width - 32)
-        height: Math.min(500, parent.height - 32)
+        width: Math.min(868, parent.width - 32)
+        height: Math.min(654, parent.height - 32)
         background: null
         contentItem: Item { id: desktopSettings }
         closePolicy: Popup.CloseOnPressOutside
@@ -370,6 +373,8 @@ ApplicationWindow {
         parent: root.mobile ? phone.settingsPage : desktopSettings
         anchors.fill: parent
         theme: root.paletteTokens
+        installed: root.installedApps
+        onRefreshApps: root.scanApps()
         layoutName: root.mobile ? "Mobile" : root.wide ? "Desktop" : "Tablet"
         displaySize: Qt.size(root.width, root.height)
         status: root.status
@@ -413,7 +418,7 @@ ApplicationWindow {
                     Wordmark { objectName: "headerWordmark"; Accessible.ignored: true }
                 }
             }
-            MapleText { visible: root.mobile; text: Qt.formatTime(root.now, "h:mm"); emphasis: 700; font.pixelSize: 15 }
+            MapleText { visible: root.mobile; text: Qt.formatTime(root.now, Preferences.clock24 ? "HH:mm" : "h:mm"); emphasis: 700; font.pixelSize: 15 }
             Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
             Tool {
                 objectName: "desktopOverview"
@@ -427,7 +432,7 @@ ApplicationWindow {
                 objectName: "hub"
                 visible: !root.mobile
                 symbol: "inbox"
-                text: Preferences.badges && root.unread ? "Hub  ·  " + root.unread : "Hub"
+                text: Preferences.badges && !Preferences.quiet && root.unread ? "Hub  ·  " + root.unread : "Hub"
                 selected: root.showing
                 hint: root.opened ? "Close Hub" : "Open Hub · Right-click or hold to peek"
                 onClicked: root.opened && !root.controlsOpen ? root.dismiss() : root.openHub()
@@ -457,7 +462,7 @@ ApplicationWindow {
                 }
             }
             Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
-            MapleText { visible: !root.mobile; text: Qt.formatDateTime(root.now, root.width < 760 ? "h:mm AP" : "ddd, MMM d    h:mm AP"); font.pixelSize: 14; emphasis: 500 }
+            MapleText { visible: !root.mobile; text: Qt.formatDateTime(root.now, (root.width >= 760 && Preferences.showDate ? "ddd, MMM d    " : "") + root.timeFormat); font.pixelSize: 14; emphasis: 500 }
         }
         DragHandler {
             target: null
@@ -484,7 +489,7 @@ ApplicationWindow {
         onMusicRequested: root.requestMusic()
         onTaskAction: (ident,verb) => root.taskAction(ident,verb)
         onActiveAppChanged: {
-            if (activeApp === "Settings") settings.section = ""
+            if (activeApp === "Settings") settings.resetNavigation()
             if (root.noteHost && activeApp === "Notes") {
                 navigate(1)
                 root.requestNotes()
@@ -639,6 +644,7 @@ ApplicationWindow {
             width: Math.min(420, parent.width - 16)
             height: Math.min(implicitHeight, parent.height - 8)
             onDismiss: root.setControls(false)
+            onSettingsRequested: section => root.openSettings(section)
             media: root.media
             status: root.status
             live: root.liveSession

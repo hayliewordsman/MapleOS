@@ -32,7 +32,7 @@ QtObject {
     readonly property var tints: light ? ["#883c28","#74501b","#35532c","#305065","#5d3860","#5e4339"] : ["#f2a589", "#ecc388", "#bfd3ac", "#b5cedd", "#dfc6e6", "#f2e2d6"]
     readonly property var backgrounds: light ? ["#f5d6c7","#f2e3c8","#e1ebd8","#dce9f1","#eedff1","#f0e1d9"] : ["#50342f", "#483929", "#343e33", "#303b44", "#423644", "#433b39"]
     readonly property int panelRadius: 21
-    readonly property int quick: 150
-    readonly property int motion: 240
+    readonly property int quick: Preferences.reducedMotion ? 0 : 150
+    readonly property int motion: Preferences.reducedMotion ? 0 : 240
     function icon(name) { return Qt.resolvedUrl("icons/" + name + ".svg") }
 }

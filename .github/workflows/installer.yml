@@ -5,12 +5,19 @@ on:
     branches: ['development/0.6']
     paths:
       - 'image/installer/**'
+      - 'image/atomic/issue'
+      - 'docs/brand/maplOS-on-dark.svg'
       - 'shell/MapleUI/Wordmark.qml'
       - 'shell/MapleUI/fonts/mapl-*.ttf'
       - 'shell/MapleUI/Style.qml'
       - 'shell/Preview.qml'
       - 'shell/SessionReview.qml'
       - 'shell/SettingsApp.qml'
+      - 'shell/SettingsDetails.qml'
+      - 'shell/ControlCenter.qml'
+      - 'shell/MapleUI/Preferences.qml'
+      - 'image/atomic/devices.py'
+      - 'tests/installer_boot.py'
       - 'shell/maple.svg'
       - '.github/workflows/installer.yml'
 permissions:
@@ -43,7 +50,7 @@ jobs:
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends podman xorriso
+          sudo apt-get install -y --no-install-recommends podman xorriso mtools cpio isomd5sum
       - name: Build Fedora image and Anaconda ISO
         run: sudo make atomic-installer
       - name: Verify boot catalogue and checksum
@@ -54,6 +61,17 @@ jobs:
           iso=$(find . -type f -name '*.iso' -print -quit)
           xorriso -indev "$iso" -report_el_torito plain 2>&1 | tee "$RUNNER_TEMP/boot-catalogue"
           grep -Eq 'El Torito boot img .*UEFI +y ' "$RUNNER_TEMP/boot-catalogue"
+      - name: Check the branded UEFI menu on the new media
+        run: |
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-arm qemu-system-gui ovmf qemu-efi-aarch64 tesseract-ocr tesseract-ocr-eng imagemagick
+          python3 tests/installer_boot.py "${{ matrix.arch }}" out/installer-*/bootiso/install.iso --require-mapl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: menu-${{ matrix.arch }}
+          path: boot-screen.png
+          retention-days: 7
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: maplOS-0.6-dev-installer-${{ matrix.arch }}

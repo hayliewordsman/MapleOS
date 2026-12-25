@@ -13,21 +13,49 @@ Surface {
     required property bool live
     property string section: ""
     readonly property bool about: section === "About maplOS"
+    readonly property string creditsTitle: "Open source acknowledgements"
+    readonly property bool credits: section === creditsTitle
     readonly property bool compact: height < 365
     readonly property bool split: width >= 620
+    required property var installed
+    signal refreshApps()
     readonly property var categories: [
-        ["Appearance", "sun", 0], ["Connections", "wifi", 3],
-        ["Sound & display", "volume-2", 2], ["Hub", "inbox", 1],
-        ...(hasShortcutKeys ? [["Keyboard shortcuts", "keyboard", 4]] : []),
-        ["About maplOS", "settings", 5]
+        ["Appearance", "sun", 0, "theme colour dark light"],
+        ["Connections", "wifi", 3, "network internet wi-fi wifi bluetooth"],
+        ["Sound & display", "volume-2", 2, "volume mute audio brightness screen"],
+        ["Hub", "inbox", 1, "notifications badges previews messages do not disturb quiet"],
+        ...(hasShortcutKeys ? [["Keyboard shortcuts", "keyboard", 4, "keys buttons back recents"]] : []),
+        ["General", "settings-2", 5, "accessibility reduce motion animation date time clock"],
+        ["Accounts & privacy", "lock", 4, "login password security user sign in lock screen"],
+        ["Apps", "layout-grid", 3, "applications installed android wine windows"],
+        ["Power & storage", "battery-full", 2, "battery charging space disk free home"],
+        ["System updates", "download", 0, "software upgrade bootc rollback recovery"],
+        ["About maplOS", "settings", 5, "version fedora linux resolution device open source acknowledgements contributors licences"]
     ]
+    readonly property string query: search.text.trim().toLowerCase()
+    readonly property var matches: categories.filter(c => query.split(/\s+/).every(
+        term => (c[0] + " " + c[3]).toLowerCase().includes(term)))
+    function resetNavigation(target = "") {
+        search.clear()
+        nav.contentY = 0
+        section = target
+    }
+    function select(label) {
+        if (!label) return
+        if (label === "Keyboard shortcuts") { editKeys(); return }
+        section = label
+        if (!split) search.focus = false
+    }
+    onPageChanged: if (page === "Apps" && live) refreshApps()
     readonly property string page: section || (split ? "Appearance" : "")
     signal control(string key, int value)
     signal dismiss()
     signal editKeys()
     floating: layoutName !== "Mobile"
     function back() {
-        if (section && !split) section = ""
+        if (credits) section = "About maplOS"
+        else if (section && !split) section = ""
+        else if (search.text) search.clear()
         else dismiss()
     }
 
@@ -38,7 +66,7 @@ Surface {
         property bool side: false
         property bool active: false
         Layout.fillWidth: true
-        implicitHeight: app.compact ? 40 : side ? 48 : 58
+        implicitHeight: app.compact ? 40 : side ? 43 : 54
         padding: app.compact ? 6 : 10
         hoverEnabled: true
         opacity: enabled ? 1 : .6
@@ -59,7 +87,7 @@ Surface {
                 color: option.active ? Style.accentText : Style.ink
                 elide: Text.ElideRight
                 emphasis: 550
-                font.pixelSize: app.width < 350 || option.side ? 14 : 16
+                font.pixelSize: app.width < 350 || option.side || (app.width < 420 && option.text === app.creditsTitle) ? 14 : 16
             }
             Glyph { visible: !option.checkable && !option.side; symbol: "chevron-right"; tint: Style.muted }
             Rectangle {
@@ -104,7 +132,7 @@ Surface {
             visible: app.split || !app.page
             Layout.fillHeight: true
             Layout.fillWidth: !app.split
-            Layout.preferredWidth: app.split ? 215 : -1
+            Layout.preferredWidth: app.split ? 232 : -1
             Layout.margins: app.compact ? 8 : 16
             spacing: app.compact ? 4 : 13
             RowLayout {
@@ -116,8 +144,37 @@ Surface {
                 }
                 MapleText { text: "Settings"; leftPadding: app.split ? 8 : 0; font.pixelSize: 25; emphasis: 650 }
             }
+            TextField {
+                id: search
+                objectName: "settingsSearch"
+                Layout.fillWidth: true
+                implicitHeight: app.compact ? 36 : 42
+                leftPadding: 36; rightPadding: 32
+                font.family: Style.sans
+                font.pixelSize: 15
+                placeholderText: "Search settings"
+                Accessible.name: placeholderText
+                color: Style.ink
+                placeholderTextColor: Style.muted
+                selectionColor: Style.selected
+                background: Rectangle {
+                    radius: 12; color: Style.field
+                    border.color: search.activeFocus ? Style.focus : Style.rule
+                }
+                Glyph { x: 10; anchors.verticalCenter: parent.verticalCenter; symbol: "search"; tint: Style.muted; size: 17 }
+                Tool {
+                    visible: !!search.text
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    symbol: "x"; hint: "Clear search"; size: 16
+                    onClicked: { search.clear(); search.forceActiveFocus() }
+                }
+                onTextChanged: nav.contentY = 0
+                onAccepted: if (app.matches.length) app.select(app.matches[0][0])
+            }
             Flickable {
                 id: nav
+                objectName: "settingsNavigation"
+                Layout.minimumHeight: 0
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 contentHeight: links.implicitHeight
@@ -128,15 +185,26 @@ Surface {
                     id: links
                     width: nav.width
                     spacing: app.compact ? 3 : 6
+                    MapleText {
+                        visible: !app.matches.length
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap; color: Style.muted; font.pixelSize: 14
+                        text: "No matching settings"
+                    }
                     Repeater {
-                        model: app.categories
+                        model: app.matches
                         Setting {
                             required property var modelData
                             text: modelData[0]; symbol: modelData[1]; tone: modelData[2]
                             objectName: text === "Keyboard shortcuts" ? "settingsKeys" : text === "About maplOS" ? "settingsAbout" : "settings" + text
                             side: app.split
-                            active: app.split && text === app.page
-                            onClicked: if (text === "Keyboard shortcuts") app.editKeys(); else app.section = text
+                            active: app.split && (text === app.page || (app.credits && text === "About maplOS"))
+                            onClicked: app.select(text)
+                            onActiveFocusChanged: if (activeFocus) {
+                                if (y < nav.contentY) nav.contentY = y
+                                else if (y + height > nav.contentY + nav.height)
+                                    nav.contentY = y + height - nav.height
+                            }
                         }
                     }
                 }
@@ -153,15 +221,17 @@ Surface {
             RowLayout {
                 Layout.fillWidth: true
                 Tool {
-                    visible: !app.split
+                    visible: !app.split || app.credits
                     objectName: "settingsBack"
-                    symbol: "arrow-left"; hint: "Back to Settings"
+                    symbol: "arrow-left"; hint: app.credits ? "Back to About" : "Back to Settings"
                     onClicked: app.back()
                 }
                 MapleText {
                     text: app.about ? "About" : app.page
+                    maximumLineCount: 2; wrapMode: Text.WordWrap
+                    elide: Text.ElideRight
                     Layout.fillWidth: true
-                    font.pixelSize: app.compact ? 22 : 25
+                    font.pixelSize: app.credits && app.width < 480 ? 17 : app.compact ? 22 : 25
                     emphasis: 650
                 }
                 Tool {
@@ -240,6 +310,12 @@ Surface {
                 visible: app.page === "Hub"
                 Layout.fillWidth: true
                 Setting {
+                    text: "Do not disturb"; symbol: "moon"; tone: 4
+                    objectName: "quietMode"
+                    checkable: true; checked: Preferences.quiet
+                    onToggled: app.control("quiet", checked ? 1 : 0)
+                }
+                Setting {
                     text: "Show Hub previews"; symbol: "eye"; tone: 3
                     objectName: "showPreviews"
                     checkable: true; checked: Preferences.previews
@@ -250,6 +326,11 @@ Surface {
                     objectName: "showBadges"
                     checkable: true; checked: Preferences.badges
                     onToggled: Preferences.badges = checked
+                }
+                MapleText {
+                    visible: Preferences.quiet
+                    text: "Badges and previews are paused. Messages still arrive in Hub."
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; color: Style.muted; font.pixelSize: 13
                 }
             }
             ColumnLayout {
@@ -272,8 +353,45 @@ Surface {
             ColumnLayout {
                 visible: app.page === "Sound & display"
                 Layout.fillWidth: true
+                Setting {
+                    text: enabled ? "Mute" : "Mute unavailable"; symbol: "volume-2"; tone: 2
+                    objectName: "muteOutput"
+                    enabled: app.status.muted !== undefined
+                    checkable: true; checked: !!app.status.muted
+                    onToggled: app.control("muted", checked ? 1 : 0)
+                }
                 Level { label: "Output volume"; key: "volume" }
                 Level { label: "Brightness"; key: "brightness" }
+            }
+            ColumnLayout {
+                visible: app.page === "General"
+                Layout.fillWidth: true
+                Setting {
+                    text: "24-hour clock"; symbol: "sun"; tone: 1
+                    objectName: "clock24"; checkable: true; checked: Preferences.clock24
+                    onToggled: Preferences.clock24 = checked
+                }
+                Setting {
+                    text: "Show date on desktop"; symbol: "calendar-days"; tone: 3
+                    checkable: true; checked: Preferences.showDate
+                    onToggled: Preferences.showDate = checked
+                }
+                Setting {
+                    text: "Reduce motion"; symbol: "settings-2"; tone: 4
+                    checkable: true; checked: Preferences.reducedMotion
+                    onToggled: Preferences.reducedMotion = checked
+                }
+            }
+            SettingsDetails {
+                id: details
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+                page: app.page
+                status: app.status
+                installed: app.installed
+                live: app.live
+                onOpenSection: label => app.select(label)
             }
             MapleText {
                 visible: ["Sound & display","Connections"].includes(app.page)
@@ -282,6 +400,7 @@ Surface {
                 text: !app.live ? "Preview controls only" : app.status.error || (app.status.battery !== undefined ? "Battery  " + app.status.battery + "%" : "")
             }
             Item {
+                visible: !details.visible
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 Column {
@@ -291,12 +410,12 @@ Surface {
                     Image {
                         anchors.horizontalCenter: parent.horizontalCenter
                         source: "maple.svg"
-                        sourceSize: Qt.size(app.compact ? 52 : 76, app.compact ? 52 : 76)
+                        sourceSize: Qt.size(app.compact ? 44 : 76, app.compact ? 44 : 76)
                     }
                     Wordmark {
                         objectName: "aboutWordmark"
                         anchors.horizontalCenter: parent.horizontalCenter
-                        pixelSize: app.compact ? 44 : 60
+                        pixelSize: app.compact ? 38 : 60
                     }
                     MapleText {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -325,6 +444,13 @@ Surface {
                     color: Style.muted
                     font.pixelSize: 14
                 }
+            }
+            Setting {
+                visible: app.about
+                objectName: "openSource"
+                text: app.creditsTitle
+                symbol: "book-open"; tone: 3
+                onClicked: app.select(text)
             }
         }
     }

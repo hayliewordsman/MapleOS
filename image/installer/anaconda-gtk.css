@@ -1,0 +1,61 @@
+/* Anaconda 44 reads this stylesheet from the product image. Leave its
+   warning, error and storage confirmation colours in place. */
+.logo-sidebar {
+    background-image: linear-gradient(to bottom, #211d1e, #392e2d);
+    background-color: #211d1e;
+}
+.logo {
+    background: transparent url("maple.svg") no-repeat center 42%;
+    background-size: 48% auto;
+}
+.product-logo {
+    background-image: none;
+}
+#nav-box {
+    background-image: none;
+    background-color: #211d1e;
+    color: #f5eae0;
+}
+#anaconda-name-label {
+    color: #f5eae0;
+    text-shadow: none;
+}
+/* Keep the upstream product identifier available to assistive technology.
+   Present the maplOS artwork in the reserved distribution label area. */
+#anaconda-distro-label {
+    min-width: 104px;
+    min-height: 28px;
+    color: transparent;
+    text-shadow: none;
+    background: transparent url("maplOS.svg") no-repeat right center;
+    background-size: 98px auto;
+}
+button.suggested-action, #anaconda-spoke-window-done {
+    background-image: none;
+    background-color: #e49b82;
+    color: #211d1e;
+    border-color: #e49b82;
+    text-shadow: none;
+    box-shadow: none;
+}
+button.suggested-action:hover, #anaconda-spoke-window-done:hover {
+    background-color: #ffd0bd;
+}
+button.suggested-action:disabled, #anaconda-spoke-window-done:disabled {
+    background-color: #e0d8d4;
+    border-color: #e0d8d4;
+    color: #645853;
+}
+progressbar progress {
+    background-image: none;
+    background-color: #973f29;
+    border-color: #973f29;
+}
+window.background {
+    background-color: #fffaf4;
+    color: #30201c;
+}
+list row:selected, treeview.view:selected, entry selection {
+    background-color: #884332;
+    color: #fffaf4;
+}

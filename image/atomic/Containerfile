@@ -8,8 +8,9 @@ COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/ses
 COPY image/atomic/sway.conf image/atomic/start-session image/atomic/run-shell /usr/share/mapleos/
 COPY image/atomic/maple.desktop /usr/share/wayland-sessions/maple.desktop
 COPY image/atomic/greetd.toml /etc/greetd/config.toml
+COPY image/atomic/issue /etc/issue
 RUN chmod -R u=rwX,go=rX /usr/share/mapleos && \
     chmod 755 /usr/share/mapleos/start-session /usr/share/mapleos/run-shell && \
-    chmod 644 /usr/share/wayland-sessions/maple.desktop /etc/greetd/config.toml && \
+    chmod 644 /usr/share/wayland-sessions/maple.desktop /etc/greetd/config.toml /etc/issue && \
     test -x /usr/bin/agreety && systemctl enable greetd.service NetworkManager.service && \
     systemctl set-default graphical.target && bootc container lint

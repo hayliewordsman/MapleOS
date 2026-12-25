@@ -2,6 +2,9 @@
 
 import json
 import os
+import platform
+import pwd
+import shutil
 from pathlib import Path
 import re
 import subprocess
@@ -16,6 +19,29 @@ def run(*args):
         ).stdout.strip()
     except (OSError, subprocess.SubprocessError, UnicodeError):
         return None
+
+
+def system_info():
+    """Read only local facts. Detecting a launcher must never run it."""
+    info = {
+        "atomic": Path("/run/ostree-booted").exists(),
+        "waydroid": bool(shutil.which("waydroid")),
+        "wine": bool(shutil.which("wine") or shutil.which("wine64")),
+    }
+    try:
+        info["account"] = pwd.getpwuid(os.getuid()).pw_name
+        usage = shutil.disk_usage(Path.home())
+        info.update(free=usage.free, total=usage.total)
+    except (OSError, KeyError, RuntimeError):
+        pass
+    try:
+        release = platform.freedesktop_os_release()
+        base = release.get("PRETTY_NAME", "Linux")
+        if release.get("ID") == "fedora" and release.get("VERSION_ID"):
+            base = f"Fedora Linux {release['VERSION_ID']}"
+    except OSError:
+        base = "Linux"
+    return {"baseOS": base, "system": info}
 
 
 def snapshot():
@@ -64,7 +90,7 @@ def apply(key, value):
 
 if __name__ == "__main__":
     failed = len(sys.argv) == 3 and apply(sys.argv[1], int(sys.argv[2])) is None
-    data = snapshot()
+    data = {**system_info(), **snapshot()}
     if failed:
         data["error"] = "Change failed. Check device permissions."
     print(json.dumps(data))
