@@ -35,7 +35,7 @@ expose inline replies only through an authorized reply action. Open the app
 when it provides no reply action. Keep notification history in Hub and reserve
 the top-edge gesture for Control Center.
 
-## Maple Keys layout study
+## mapl keys layout study
 
 [Unihertz Titan Pocket dimensions](https://www.unihertz.com/products/titan-pocket)
 are the design target for the enclosure, 132.5 × 73.2 × 16.8 mm. Test the
@@ -47,7 +47,7 @@ keyboard mapping, touch response and engraving tolerances need a physical sample
 | --- | --- | --- |
 | ![Hub](keys/hub.png) | ![Email reply](keys/email.png) | ![Notes with only the handle](keys/notes.png) |
 
-The [single-colour mark](keys/Maple-Keys.svg) uses the MapleOS leaf with
-negative-space veins, Maple in Fraunces and Keys in DM Sans. The lettering is
-outlined. Black denotes the area to etch. The physical finish depends on the
+The [single-colour mark](keys/Maple-Keys.svg) uses the maplOS leaf with
+negative-space veins, mapl in Fraunces SemiBold and keys in DM Sans Medium.
+The lettering is outlined. Black denotes the area to etch. The physical finish depends on the
 material and process.

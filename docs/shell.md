@@ -34,7 +34,8 @@ SemiBold (600) and the suffix in DM Sans Medium (500) on one baseline.
 Only **maplOS** joins the two without a space. Use **mapl technologies**
 for the company, **mapl compute** for the compact desktop, **mapl book**
 for the laptop, **mapl keys** for the keyboard phone and **mapl leaf**
-for the all-touch phone. Existing settings paths and application IDs stay unchanged.
+for the all-touch phone. See the [outlined artwork](brand/). Existing
+settings paths and application IDs stay unchanged.
 
 The shell bundles two static subsets for these names. They use the named
 weights and optical sizes of the bundled fonts, with the slanted final stroke
@@ -52,7 +53,7 @@ build/qt/bin/python -m pip install PySide6-Essentials==6.9.3
 build/qt/bin/pyside6-qml shell/Preview.qml
 ```
 
-For the physical keyboard model use the [Maple Keys setup](keyboard.md).
+For the physical keyboard model use the [mapl keys setup](keyboard.md).
 The fingerprint sensor has no navigation role.
 
 ### Phone navigation
@@ -122,7 +123,7 @@ Mail and Calendar in the sample launcher open their matching Hub views.
 
 Select the reply arrow on a text or email to write in Hub. Each event keeps
 its own draft in memory. Send and Ctrl+Enter simulate a reply locally.
-See the [Mail plan and Maple Keys captures](mail.md).
+See the [Mail plan and mapl keys captures](mail.md).
 
 The preview uses sample events. It does not connect to a phone modem,
 an email account or a live notification daemon. Text and email sending
@@ -131,7 +132,7 @@ require the corresponding providers.
 ### Tablet and desktop
 
 **Overview** in the top bar switches between windows, including minimized
-apps. **Hub** stays beside it and toggles the inbox. The Dock starts with
+apps. Super+Tab also opens Overview in Sway. **Hub** stays beside it and toggles the inbox. The Dock starts with
 **Apps**, which opens the same application menu as the wordmark. The Dock
 also shows shortcuts, pinned apps and running apps.
 
@@ -162,7 +163,7 @@ in the offline guest. The shell uses the variable axes API from Qt 6.7+.
   their [SIL Open Font Licenses](../shell/MapleUI/fonts/).
 - The [Lucide icons](https://lucide.dev) include their
   [license](../shell/MapleUI/icons/LICENSE.txt). The North Shore landscape
-  is an original MapleOS wallpaper.
+  is an original maplOS wallpaper.
 
 Use the [dark maple palette](../shell/MapleTheme.qml) across the shell, Hub,
 settings and native controls. The first session starts dark on every display.
@@ -185,9 +186,9 @@ text and 3:1 for control boundaries and focus indicators.
 
 1. **System navigation.** Test system-wide edge recognition in a nested Sway session.
    Swipe up and release to see running app cards, hold to peek, then slide
-   right to enter Hub. Reverse to cancel. Add a taskbar overview button and
-   Meta+Tab, clickable cards, a system-wide Control Center gesture and a
-   clickable status menu. Keep notification history exclusively in Hub. Preserve app scrolling and selection away from reserved edges.
+   right to enter Hub. Reverse to cancel. Test that the top-bar Overview button
+   and Super+Tab expose the same windows. Add a system-wide Control Center
+   gesture and clickable cards. Keep notification history exclusively in Hub. Preserve app scrolling and selection away from reserved edges.
 2. **Unified inbox.** Integrate SMS through the modem service, email
    through an account provider, calendar invitations, calls and application
    events through the desktop notification service. Support composing and

@@ -1,4 +1,7 @@
-# maplOS
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/maplOS-on-dark.svg">
+  <img alt="maplOS" src="docs/brand/maplOS-on-light.svg" width="220">
+</picture>
 
 maplOS is a Linux operating system project for phones, tablets and desktops.
 All first-party hardware targets ARM64. We also build an x86-64 installer for
