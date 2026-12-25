@@ -5,9 +5,10 @@ import os
 import tempfile
 
 from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QImage, QPainter
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6 import QtQuick  # Register QQuickWindow with the QML engine.
+from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtTest import QTest
 
 config = tempfile.TemporaryDirectory()
@@ -16,8 +17,24 @@ os.environ["HOME"] = config.name
 (Path(config.name) / "Journals").mkdir()
 (Path(config.name) / "Journals" / "Maple.txt").write_text("Maple")
 app = QGuiApplication([])
+root = Path(__file__).resolve().parents[1]
+leaf = root / "shell/maple.svg"
+brand = root / "docs/brand"
+assert leaf.read_bytes() == (brand / "maple-logomark.svg").read_bytes()
+for asset in (leaf, brand / "maple-logomark-black.svg", brand / "maple-logomark-white.svg"):
+    renderer = QSvgRenderer(str(asset))
+    image = QImage(400, 400, QImage.Format_ARGB32)
+    image.fill(Qt.transparent)
+    with QPainter(image) as painter:
+        renderer.render(painter)
+    # A solid blade, clear centre and two clear branching veins.
+    assert image.pixelColor(160, 180).alpha() == 255
+    for x, y in ((200, 200), (160, 230), (240, 230)):
+        assert image.pixelColor(x, y).alpha() == 0, asset
+print("PASS standalone and shell leaves have transparent veins")
+
 engine = QQmlApplicationEngine()
-engine.load(str(Path(__file__).resolve().parents[1] / "shell" / "SessionReview.qml"))
+engine.load(str(root / "shell" / "SessionReview.qml"))
 window = engine.rootObjects()[0]
 window.resize(1440, 900)
 QTest.qWait(100)

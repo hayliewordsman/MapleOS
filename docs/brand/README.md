@@ -1,4 +1,15 @@
-# Wordmark artwork
+# mapl artwork
+
+## Maple leaf logomark
+
+[Maple](maple-logomark.svg) · [Black](maple-logomark-black.svg) · [White](maple-logomark-white.svg)
+
+The standalone leaf has a transparent centre on every background. Its
+[master SVG](../../shell/maple.svg) supplies the desktop toolbar, About screen,
+Qt boot preview and engraving. The **mapl leaf** phone wordmark is listed
+separately below.
+
+## Wordmarks
 
 Use the light lettering on dark backgrounds and the dark lettering on light
 backgrounds. These SVGs contain outlines and work without installed fonts.
@@ -22,6 +33,7 @@ the name in DM Sans Medium. Only maplOS omits the space. See the
 
 To rebuild the static subsets and export the artwork, use fonttools 4.61.1
 and PySide6 6.9.3. Run both commands from the project root.
+The export also creates `out/mapl-wordmarks.zip` with all the SVGs.
 
 ```sh
 python3 tools/wordmarks.py

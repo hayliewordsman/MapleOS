@@ -8,6 +8,7 @@ on:
       - 'shell/MapleUI/Wordmark.qml'
       - 'shell/MapleUI/fonts/mapl-*.ttf'
       - 'shell/Preview.qml'
+      - 'shell/maple.svg'
       - '.github/workflows/installer.yml'
 permissions:
   contents: read
