@@ -16,7 +16,7 @@ only after testing it on the specified architecture and device.
 | Stage | System work | What has to work before moving on |
 | --- | --- | --- |
 | 0.7 | Shell, device controls, accounts, Hub and core apps | Complete a normal work session with touch alone, then repeat with a mouse and keyboard. Receive a real message, reply offline, reconnect and deliver it exactly once. |
-| 0.8 | Android, selected Windows programs, file permissions, app lifecycle and document compatibility | Run and restore independent applications, revoke access, recover interrupted saves and verify document round trips. |
+| 0.8 | App compatibility, permissions, [adaptive browser](#adaptive-browser) and [GitHub-powered OTA updates](#github-powered-ota-updates) | Restore apps and documents, revoke permissions, browse across displays and verify signed upgrades and offline rollback on both architectures. |
 | 0.9 | Physical hardware, graphics, power, peripherals, cellular and docking | Qualify each board with install, recovery, performance and hotplug results. A modem needs separate carrier validation. |
 | 1.0 alpha | Integrate the feature set per device and freeze it | Complete a day of use, an upgrade, a backup restore and a rollback with no lost work. Test accessibility and resource budgets. |
 | 1.0 beta | Public testing on qualified hardware | Ship signed images, repeatable installation and recovery instructions, a tested compatibility list, known issues and a private reporting route. |
@@ -200,7 +200,9 @@ Then address Calc cell entry and Impress slides. Test Draw tools, Math input
 and the Base wizard separately. Verify full documents across hotplug and
 real touch input before claiming phone support for any module.
 
-## 0.8 · App compatibility and permissions
+## 0.8 · App compatibility, adaptive browsing and system updates
+
+### App compatibility and permissions
 
 Ship the optional Android path first. Test Waydroid per app on each supported
 architecture, including files, clipboard, Hub actions, audio, updates and
@@ -217,6 +219,43 @@ Exercise mapl office offline. Reopen ODT and DOCX fixtures in LibreOffice
 and check text, styles, lists, tables and images after a mobile edit. Make
 unsupported features explicit and offer a copy instead of silently stripping
 content. Test interrupted saves, low storage and recovery of unsaved edits.
+
+### Adaptive browser
+
+Prototype mapl browser with upstream Firefox first. In the initial x86-64
+Sway test, stock Firefox ESR and Chromium both gave a responsive page a
+500 CSS pixel viewport on narrower displays. An experimental Firefox
+profile fit both phone widths. Repeat the comparison on Fedora on ARM64
+and x86-64 before choosing the engine or committing to a fork.
+
+- On mapl leaf, test thumb-reachable navigation, a bottom address bar and
+  touch tab switching at 390 × 844. On mapl keys, test 358 × 360 with the
+  physical keyboard, shortcuts, capacitive scrolling and the Sym panel.
+- On tablets, keep touch controls in split and floating windows. On a
+  desktop or docked display, expose a full tab strip and keyboard commands.
+- Pass when the same session retains tabs, form input and scroll position
+  through docking and undocking. Check that the site origin, security
+  warnings, permission prompts, sign-in and downloads remain accessible
+  without clipping. Verify that an upstream security update preserves the UI.
+
+### GitHub-powered OTA updates
+
+Build the [over-the-air update channel](updates.md#proposed-public-channel)
+with GitHub Actions and GitHub Container Registry (GHCR). Start with a test
+channel. Devices should be able to fetch signed system images without a
+GitHub account or a dedicated mapl update server.
+
+- Build and sign Fedora bootc images for x86-64 and ARM64. Publish a
+  multi-architecture index and verify the signed release and selected
+  architecture against the trust policy installed on each device.
+- In Settings → System updates, show version, size and release notes. Let
+  users defer downloads on metered networks, stage the verified update and
+  choose when to restart. Confirm the booted image after restart.
+- Before promoting a stable channel, test anonymous retrieval, key rotation,
+  rejection of invalid or stale images, interrupted downloads, low storage
+  and failed boots. On each architecture, install the update, disconnect
+  from the network and roll back with user data intact. Verify a migration path for
+  existing local-image installations.
 
 ## 0.9 · Hardware qualification and a physical dock
 
