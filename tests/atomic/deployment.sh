@@ -130,7 +130,14 @@ unlock_home() {
 }
 check_data() {
     remote 'set -e; mountpoint -q /var/home; cd /var/home/tester/.config/MapleOS
-        grep -Fx text=draft notes.ini; grep -Fx triangle=hub shortcuts.ini'
+        grep -Fx text=draft notes.ini; grep -Fx triangle=hub shortcuts.ini
+        grep -Fx position=12500 Music.conf
+        grep -Fx "Field journal" office-marker
+        cd /var/home/tester
+        sha256sum -c saved-data.sha256
+        test -f /usr/share/mapleos/services.py
+        test -x /usr/bin/secret-tool
+        python3 -c "import gi, sqlite3; gi.require_version(\"Vte\", \"2.91\")"'
 }
 shutdown_vm() {
     remote 'systemctl poweroff --no-block' || true
@@ -147,7 +154,14 @@ remote 'set -e; useradd -m tester
     cd .config/MapleOS
     printf "[FieldNotes]\ntext=draft\ncursor=4\n" >notes.ini
     printf "[MapleKeys]\ncomplete=true\ntriangle=hub\nsquare=notes\n" >shortcuts.ini
-    chown tester:tester notes.ini shortcuts.ini'
+    printf "[General]\nposition=12500\n" >Music.conf
+    printf "Field journal\n" >office-marker
+    cd /var/home/tester
+    install -d -m 700 .local/share/maplos/hub Documents
+    printf "Pending reply\n" >.local/share/maplos/hub/draft-marker
+    printf "Birch Grove\n" >Documents/notes.txt
+    sha256sum .config/MapleOS/* .local/share/maplos/hub/draft-marker Documents/notes.txt >saved-data.sha256
+    chown -R tester:tester .config .local Documents saved-data.sha256'
 check_data
 if remote 'bootc upgrade' >unsigned.log 2>&1; then
     echo 'Unsigned deployment accepted' >&2

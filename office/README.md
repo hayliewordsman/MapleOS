@@ -1,4 +1,4 @@
-# mapl office in maplOS 0.7.1
+# mapl office in maplOS 0.7.2-dev
 
 In the live session, open Apps → Office on a phone or the desktop menu →
 Office → mapl office. Choose Writer, Calc, Impress, Draw, Math or Base.
@@ -25,6 +25,8 @@ shell's gesture handle. Use the window close control or Super+Tab for Overview.
 **Quick draft** is a separate phone editor for simple documents. It can
 open a copy of UTF-8 text or a simple ODT from Documents, mapl Notes or
 mapl office. It retains paragraph text, bold, italics and underline.
+Use the magnifier or Ctrl+F to find text, move between matches and
+replace the selected occurrence. Undo restores its formatting.
 Bullets are plain characters. It does not retain images, tables, tracked
 changes or full page formatting. Save copy creates a new ODT in Documents
 under mapl office. Existing files are never overwritten. The title is the

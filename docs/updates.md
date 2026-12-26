@@ -1,5 +1,12 @@
 # Updating maplOS
 
+## Development session
+
+In 0.7.2-dev, Settings → System updates reads bootc status on an active
+deployment. It displays the available running, staged and previous image
+identifiers. These labels do not establish trust or enable remote updates.
+The [0.7.2 checklist](0.7.2.md) tracks installation and recovery separately.
+
 ## What works in 0.6
 
 Settings → System updates shows the shell version and whether the machine

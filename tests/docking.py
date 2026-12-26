@@ -69,6 +69,9 @@ def test():
     editor.select(len(original) + 9, len(original) + 15)
     assert editor.property("selectedText") == "sunset"
     capture("phone", "HEADLESS-1")
+    session.services.add("fixture", dict(category="Email",uid="1",title="Inbox",body="One shared item"))
+    session.services.reload()
+    assert phone.property("unread")==1
     for cycle in range(2):
         sway("create_output")
         second = next(
@@ -86,6 +89,12 @@ def test():
                  "docked Notes editor did not receive keyboard focus")
         assert not phone.property("keyboardOpen")
         assert not session.touch.enabled()
+        desktop = next(w for w in app.allWindows() if w.title() == "Maple Desktop")
+        assert desktop.property("unread") == phone.property("unread")
+        if not cycle:
+            session.services.eventAction(session.services.events[0]["id"],"read")
+            assert desktop.property("unread")==phone.property("unread")==0
+            print("PASS shared Hub and read state across outputs")
         tree = views()
         assert tree["Maple Handset"]["rect"]["width"] == 358
         assert tree["Maple Desktop"]["rect"]["width"] == 1440

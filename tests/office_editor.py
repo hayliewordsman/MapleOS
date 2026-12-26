@@ -133,6 +133,16 @@ if sys.argv[1] == "edit":
         else:
             click("office" + word)
     verify_runs(fragments(office.document))
+    click("officeFind")
+    find("officeNeedle").setProperty("text", "italic")
+    click("officeNext")
+    assert editor.property("selectedText") == "Italic"
+    find("officeReplacement").setProperty("text", "Changed")
+    click("officeReplace")
+    assert ("Changed", 2) in list(fragments(office.document))
+    click("officeFind")
+    click("officeUndo")
+    verify_runs(fragments(office.document))
     click("officeUndo")
     assert ("Underline", 4) not in list(fragments(office.document))
     click("officeRedo")

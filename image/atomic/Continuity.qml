@@ -230,6 +230,7 @@ Preview {
         id: desktop
         touchPrimary: false
         liveSession: true
+        services: handset.services
         deviceState: handset.deviceState
         onFocusSettings: handset.focusSettings()
         onSnapRequested: mode => handset.snapRequested(mode)

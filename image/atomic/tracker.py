@@ -126,7 +126,7 @@ class Tracker(QObject):
         self.rows = {r["id"]: r for r in records(tree, os.getpid())}
         if self.handheld():
             for ident, row in self.rows.items():
-                if ident not in previous and row["key"] in SUITE and row["focused"]:
+                if ident not in previous and (row["key"] in SUITE or row["key"] in {"org.maplos.Terminal", "org.gnome.Snapshot", "org.gnome.Loupe", "firefox"}) and row["focused"]:
                     self.perform(ident, "focus")
         current = groups(self.rows.values(), self.pins, self.dirs)
         if current != self.previous:

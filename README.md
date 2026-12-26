@@ -10,6 +10,8 @@ people using their own compatible PCs. See the [hardware roadmap](docs/roadmap.m
 The first continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
+**[0.7.2-dev](docs/0.7.2.md)** combines the remaining 0.7 milestones for review.
+
 **0.7.1** adds the [touch keyboard](docs/shell.md#touch-keyboard),
 edge gestures and a touch-first tablet workspace. On [mapl keys](docs/keyboard.md#sym-in-the-sway-session),
 Sym opens a compact symbols and emoji panel. The first ARM64 desktop

@@ -27,6 +27,16 @@ with TemporaryDirectory() as root, patch.object(devices, "run") as run, patch.ob
     run.side_effect = lambda *args: responses.get(args)
     assert devices.snapshot() == dict(wifi=True, network="ethernet", bluetooth=False,
                                       volume=43, muted=True, brightness=85, battery=67)
+    (battery / "scope").write_text("Device")
+    assert "battery" not in devices.snapshot()
+    (battery / "scope").write_text("System")
+    (battery / "present").write_text("0")
+    assert "battery" not in devices.snapshot()
+    (battery / "present").write_text("1")
+    (battery / "capacity").write_text("0")
+    assert devices.snapshot()["battery"] == 0
+    (battery / "capacity").write_text("101")
+    assert "battery" not in devices.snapshot()
     devices.apply("brightness", -1)
     run.assert_called_with("brightnessctl", "-c", "backlight", "set", "5%")
     devices.apply("volume", 132)
@@ -60,3 +70,11 @@ with TemporaryDirectory() as root:
     compatible.write_bytes(b"xunlong,orangepi-5-max\0rockchip,rk3588\0")
     assert devices.compute_board(compatible)
 print("PASS Orange Pi 5 Max device tree and fallback")
+
+import json
+deployment = {"image":{"version":"beta", "imageDigest":"sha256:"+"b"*64}}
+assert devices.deployments(json.dumps({"status":{"booted":deployment,"rollback":deployment,"staged":None}})) == {
+    "booted":"beta · bbbbbbbbbbbb", "rollback":"beta · bbbbbbbbbbbb"}
+for data in (None, "{}", "bad", '{"status":{"booted":{"image":{"imageDigest":"unsigned"}}}}'):
+    assert devices.deployments(data) == {}
+print("PASS deployment labels and missing bootc data")

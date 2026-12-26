@@ -76,6 +76,8 @@ try:
     wait_for(lambda: not root.property("tabletWorking"), "Overview failed")
     capture("tablet-windows", output)
     assert root.property("settingsOpen")
+    session.services.add("fixture", dict(uid="1",category="Email",title="Tablet test",body="Touch"))
+    session.services.reload()
     tap("tabletTabHub")
     tap("tabletCategory2")
     assert find("hubInbox", root.contentItem()).property("category") == "Email"

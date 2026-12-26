@@ -23,9 +23,10 @@ podman build --format oci -f image/atomic/Containerfile -t "$image" .
     sha256sum MapleUI/Wordmark.qml MapleUI/Style.qml MapleUI/fonts/mapl-Serif-SemiBold.ttf \
         MapleUI/fonts/mapl-Sans-Medium.ttf maple.svg Preview.qml SessionReview.qml \
         SuiteHome.qml Office.qml TabletHome.qml Notes.qml NoteLibrary.qml NoteImport.qml MobilePages.qml \
-        Dock.qml SettingsApp.qml SettingsDetails.qml ControlCenter.qml MapleUI/Preferences.qml TaskList.qml
+        Files.qml Music.qml HubInbox.qml HubReply.qml HubAccounts.qml Dock.qml SettingsApp.qml SettingsDetails.qml ControlCenter.qml MapleUI/Preferences.qml TaskList.qml
     sha256sum ../image/atomic/input_method.py ../image/atomic/typing_policy.py ../image/atomic/touch.py ../image/atomic/touch_panel.py ../image/session/SessionState.qml ../image/atomic/documents.py ../image/atomic/office.py ../image/atomic/suite.py \
         ../image/atomic/Continuity.qml ../image/atomic/devices.py | sed 's|  .*/|  |'
+    (cd ../image/atomic && sha256sum session.py music.py services.py fileops.py notifications.py communications.py terminal.py start-session)
     (cd ../image/atomic && sha256sum themes/*/gtk-3.0/gtk.css)
 ) >"$out/shell.sha256"
 podman run --rm -i --network none --workdir /usr/share/mapleos \

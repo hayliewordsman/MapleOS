@@ -7,6 +7,7 @@ from PySide6.QtCore import (
     QObject,
     QSettings,
     QStandardPaths,
+    QTimer,
     QUrl,
     Signal,
     Slot,
@@ -28,6 +29,13 @@ class Music(QObject):
         self.player.setAudioOutput(self.audio)
         self.files = []
         self.current = -1
+        self.library = []
+        self.resume = 0
+        self.filtered = False
+        self.favourites = self.settings.value("favourites", [], type=list)
+        self.checkpoint = QTimer(self, interval=5000)
+        self.checkpoint.timeout.connect(self.remember)
+        self.checkpoint.start()
         self.error = ""
         self.player.playbackStateChanged.connect(lambda _: self.changed.emit())
         self.player.positionChanged.connect(lambda _: self.progress.emit())
@@ -35,11 +43,70 @@ class Music(QObject):
         self.player.metaDataChanged.connect(self.changed)
         self.player.mediaStatusChanged.connect(self.status)
         self.player.errorOccurred.connect(self.failed)
-        self.directory = self.settings.value(
-            "directory", ""
-        ) or QStandardPaths.writableLocation(QStandardPaths.MusicLocation)
+        self.directory = self.settings.value("directory", "") or QStandardPaths.writableLocation(
+            QStandardPaths.MusicLocation
+        )
         if self.directory and Path(self.directory).is_dir():
+            path = Path(self.settings.value("track", ""))
+            position = self.settings.value("position", 0, type=int)
+            filtered = self.settings.value("filtered", False, type=bool)
             self.openFolder(QUrl.fromLocalFile(self.directory))
+            if filtered and any(str(f) in self.favourites for f in self.library):
+                self.filterQueue()
+            if path in self.files:
+                self.current = self.files.index(path)
+                self.resume = position
+                self.player.setSource(QUrl.fromLocalFile(str(path)))
+
+    @Slot()
+    def remember(self):
+        self.settings.setValue("filtered", self.filtered)
+        self.settings.setValue("favourites", self.favourites)
+        self.settings.setValue("track", str(self.files[self.current]) if self.current >= 0 else "")
+        self.settings.setValue("position", self.resume or self.position)
+        self.settings.sync()
+
+    @Slot()
+    def favourite(self):
+        if self.current < 0:
+            return
+        path = str(self.files[self.current])
+        if path in self.favourites:
+            self.favourites.remove(path)
+            if self.filtered:
+                self.filterQueue()
+        else:
+            self.favourites.append(path)
+        self.remember()
+        self.changed.emit()
+
+    @Slot()
+    def filterQueue(self):
+        tracks = [f for f in self.library if str(f) in self.favourites]
+        if not tracks and not self.filtered:
+            return
+        previous = self.files[self.current] if self.current >= 0 else None
+        self.filtered = not self.filtered
+        self.files = tracks if self.filtered else self.library
+        if previous in self.files:
+            self.current = self.files.index(previous)
+        else:
+            self.resume = 0
+            self.player.stop()
+            self.player.setSource(QUrl())
+            self.current = 0 if self.files else -1
+        self.remember()
+        self.changed.emit()
+
+    filteredQueue = Property(bool, lambda self: self.filtered, notify=changed)
+    starred = Property(
+        bool,
+        lambda self: self.current >= 0 and str(self.files[self.current]) in self.favourites,
+        notify=changed,
+    )
+    hasFavourites = Property(
+        bool, lambda self: any(str(f) in self.favourites for f in self.library), notify=changed
+    )
 
     @Slot(QUrl)
     def openFolder(self, url):
@@ -63,7 +130,9 @@ class Music(QObject):
         self.player.setSource(QUrl())
         self.directory = str(folder)
         self.settings.setValue("directory", self.directory)
-        self.files = files
+        self.filtered = False
+        self.resume = 0
+        self.library = self.files = files
         self.current = 0 if files else -1
         self.error = "" if files else "No audio files in this folder."
         self.changed.emit()
@@ -71,6 +140,7 @@ class Music(QObject):
     @Slot(int)
     def select(self, index):
         if 0 <= index < len(self.files):
+            self.resume = 0
             self.current = index
             self.error = ""
             self.player.setSource(QUrl.fromLocalFile(str(self.files[index])))
@@ -81,6 +151,7 @@ class Music(QObject):
     def toggle(self):
         if self.playing:
             self.player.pause()
+            self.remember()
         elif self.player.source().isEmpty() or self.error:
             self.select(self.current)
         else:
@@ -101,6 +172,9 @@ class Music(QObject):
         self.player.stop()
 
     def status(self, state):
+        if state == QMediaPlayer.LoadedMedia and self.resume:
+            self.seek(self.resume)
+            self.resume = 0
         if state == QMediaPlayer.EndOfMedia and self.current + 1 < len(self.files):
             self.select(self.current + 1)
 
@@ -116,10 +190,7 @@ class Music(QObject):
     def title(self):
         if self.current < 0:
             return "Choose a music folder"
-        return (
-            self.player.metaData().stringValue(QMediaMetaData.Title)
-            or self.files[self.current].stem
-        )
+        return self.player.metaData().stringValue(QMediaMetaData.Title) or self.files[self.current].stem
 
     @Property(str, notify=changed)
     def subtitle(self):

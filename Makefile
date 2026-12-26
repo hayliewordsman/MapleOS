@@ -5,6 +5,7 @@ test: build/test-presentation
 	python3 tests/tasks.py
 	python3 tests/office_suite.py
 	python3 tests/devices.py
+	python3 tests/mail_transports.py
 	python3 tests/keyboard_policy.py
 	python3 tests/session_supervisor.py
 
@@ -90,3 +91,7 @@ fields-test:
 .PHONY: sym-test
 sym-test:
 	sh tests/docking.sh sym
+
+.PHONY: apps-test
+apps-test:
+	dbus-run-session -- sh tests/docking.sh apps

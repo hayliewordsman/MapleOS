@@ -24,9 +24,11 @@ ApplicationWindow {
     property bool shellOnly: false
     property bool externalWorkspace: false
     property bool liveSession: false
+    property var services: null
+    readonly property string shellVersion: Style.version
     property var tasks: []
     property var deviceState: ({})
-    property var simulated: ({wifi:true, bluetooth:true, volume:55, brightness:70, muted:false})
+    property var simulated: ({wifi:true, battery:78, bluetooth:true, volume:55, brightness:70, muted:false})
     readonly property var status: liveSession ? deviceState : simulated
     signal deviceRequest(string key, int value)
     function control(key, value) {
@@ -244,6 +246,7 @@ ApplicationWindow {
     }
     Applications {
         id: applications
+        terminalEnabled: !!root.services
         parent: Overlay.overlay
         objectName: "applications"
         x: 12
@@ -257,6 +260,7 @@ ApplicationWindow {
         onLaunch: (key, external) => {
             if (external) root.launchInstalled(key)
             else if (key === "settings") root.openSettings()
+            else if (key === "terminal") root.services.terminal()
             else if (key === "files") root.openFiles()
             else if (key === "office") root.requestOffice()
             else if (key === "music") root.requestMusic()
@@ -278,6 +282,7 @@ ApplicationWindow {
     property real filesDx: 0
     property real filesDy: 0
     function openFiles() {
+        if (mobile) { phone.launch({name:"Files"}); return }
         filesMinimized = false
         filesOnTop = true
         filesOpen = true
@@ -320,8 +325,10 @@ ApplicationWindow {
         objectName: "files"
         touch: root.tablet
         nativeWindow: root.liveSession
-        parent: nativeWindow ? filesWindow.contentItem : root.contentItem
-        visible: root.filesOpen && !root.filesMinimized && !root.mobile
+        backend: root.services
+        mobile: root.mobile
+        parent: mobile ? phone.filesPage : nativeWindow ? filesWindow.contentItem : root.contentItem
+        visible: mobile ? phone.activeApp === "Files" : root.filesOpen && !root.filesMinimized
         z: root.liveSession || root.filesOnTop ? 1 : 0
         expanded: root.filesExpanded
         width: nativeWindow ? parent.width : expanded ? parent.width - 24 : root.paired ? notes.width : Math.min(750, parent.width - 38)
@@ -336,6 +343,7 @@ ApplicationWindow {
             if (!root.paired && !expanded) { root.filesDx += dx; root.filesDy += dy }
         }
         onCloseFiles: {
+            if (root.mobile) { phone.navigate(2); return }
             root.filesOpen = root.paired = root.filesExpanded = false
             if (nativeWindow && filesWindow.visibility === Window.FullScreen) filesWindow.hide()
         }
@@ -435,6 +443,8 @@ ApplicationWindow {
     }
     SettingsApp {
         id: settings
+        backend: root.services
+        onShowFiles: root.openFiles()
         objectName: "settingsApp"
         parent: root.mobile ? phone.settingsPage : preferencesWindow.contentItem
         anchors.fill: parent
@@ -531,11 +541,52 @@ ApplicationWindow {
                 contentItem: Row {
                     id: icons
                     spacing: root.mobile ? 8 : 14
-                    MapleText { anchors.verticalCenter: parent.verticalCenter; visible: root.status.battery !== undefined; text: (root.status.battery ?? 0) + "%"; font.pixelSize: 14 }
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; visible: root.liveSession && !root.status.network && root.status.volume === undefined; symbol: "settings-2" }
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; visible: !root.liveSession || root.status.volume !== undefined; symbol: root.mobile && !root.liveSession ? "signal" : "volume-2"; opacity: root.status.muted ? .5 : 1; size: 18 }
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; visible: !root.liveSession || !!root.status.network; symbol: root.status.network === "ethernet" ? "globe" : "wifi"; opacity: root.status.network === "offline" || !root.liveSession && !root.status.wifi ? .4 : 1; size: 18 }
-                    Glyph { anchors.verticalCenter: parent.verticalCenter; visible: !root.liveSession; symbol: "battery-full"; size: 22 }
+                    Glyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.desktopMode && root.liveSession && !root.status.network && root.status.volume === undefined && root.status.battery === undefined
+                        symbol: "settings-2"
+                    }
+                    Glyph {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !root.liveSession || (root.desktopMode && root.status.volume !== undefined)
+                        symbol: root.mobile ? "signal" : "volume-2"; opacity: root.status.muted ? .5 : 1; size: 18
+                    }
+                    Glyph {
+                        objectName: "networkIndicator"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.liveSession ? root.status.network === "wifi" || root.status.network === "ethernet" : !!root.status.wifi
+                        symbol: root.status.network === "ethernet" ? "globe" : "wifi"
+                        size: 18
+                    }
+                    MapleText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        objectName: "batteryPercent"
+                        visible: battery.visible
+                        text: (root.status.battery ?? 0) + "%"
+                        font.pixelSize: 13; emphasis: 550
+                    }
+                    Item {
+                        id: battery
+                        objectName: "batteryIndicator"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.status.battery !== undefined
+                        width: 23; height: 12
+                        readonly property int level: root.status.battery ?? 0
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: "Battery " + level + "%"
+                        Rectangle {
+                            width: 20; height: 12; radius: 3
+                            color: "transparent"; border.width: 1.4; border.color: Style.ink
+                            Rectangle {
+                                x: 2.5
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.max(0, Math.min(15, .15 * battery.level))
+                                height: 7; radius: 1
+                                color: battery.level >= 0 && battery.level <= 15 ? Style.accent : Style.ink
+                            }
+                        }
+                        Rectangle { x: 21; y: 4; width: 2; height: 4; radius: 1; color: Style.ink }
+                    }
                 }
             }
             Rectangle { visible: root.desktopMode; color: Style.rule; width: 1; height: 16 }
@@ -572,6 +623,7 @@ ApplicationWindow {
         else if (key === "office") requestOffice()
         else if (key === "music") requestMusic()
         else if (key === "settings") openSettings()
+        else if (key === "terminal") services.terminal()
         else if (key === "files") openFiles()
         else runShortcut(key)
     }
@@ -599,6 +651,9 @@ ApplicationWindow {
     }
     MobilePages {
         id: phone
+        installed: root.installedApps
+        onRefreshApps: root.scanApps()
+        onLaunchExternal: key => root.launchInstalled(key)
         objectName: "pages"
         anchors.fill: parent
         visible: root.mobile
@@ -755,6 +810,9 @@ ApplicationWindow {
             }
             HubInbox {
                 id: inbox
+                backend: root.services
+                live: root.liveSession
+                onManage: root.openSettings("Mail & messages")
                 objectName: "hubInbox"
                 theme: root.paletteTokens
                 tablet: root.tablet

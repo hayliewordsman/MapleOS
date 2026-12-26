@@ -7,6 +7,18 @@ import "MapleUI"
 
 Surface {
     id: files
+    property var backend: null
+    property bool mobile: false
+    floating: !mobile && !expanded
+    property url selection
+    property url clipboard
+    property url opening
+    property bool cutting: false
+    readonly property bool chosen: !!selection.toString()
+    function perform(action) {
+        opening = action === "handlers" ? selection : ""
+        backend.fileAction(action, selection, folderModel.folder, "")
+    }
     property bool expanded: false
     property bool touch: false
     property bool nativeWindow: false
@@ -17,6 +29,7 @@ Surface {
     readonly property string folderName: folderModel.folder === home ? "Home" : decodeURIComponent(folderModel.folder.toString().split("/").pop()) || "/"
     function enter(location) {
         if (location.toString()) {
+            selection = ""
             folderModel.folder = location
             search.clear()
             listing.currentIndex = -1
@@ -35,6 +48,7 @@ Surface {
         anchors.fill: parent
         spacing: 0
         MapleBar {
+            mobile: files.mobile; compact: files.mobile
             touch: files.touch
             label: "Files"; glyph: "folder"; detail: files.folderName
             Layout.fillWidth: true
@@ -85,6 +99,7 @@ Surface {
                     Tool { symbol: "arrow-left"; objectName: "parentFolder"; hint: "Parent folder"; enabled: !!folderModel.parentFolder.toString(); onClicked: files.enter(folderModel.parentFolder) }
                     TextField {
                         id: search
+                        onTextChanged: files.selection = ""
                         objectName: "fileFilter"
                         Accessible.name: "Filter folder"
                         placeholderText: "Filter this folder"
@@ -99,7 +114,10 @@ Surface {
                 }
                 MapleText {
                     Layout.fillWidth: true; color: Style.muted; font.pixelSize: 13
-                    text: decodeURIComponent(folderModel.folder.toString().replace(/^file:\/\//, ""))
+                    text: folderModel.folder === files.home ? "Home" :
+                          folderModel.folder.toString().startsWith(files.home.toString() + "/") ?
+                          "Home  /  " + decodeURIComponent(folderModel.folder.toString().slice(files.home.toString().length+1)).split("/").join("  /  ") :
+                          decodeURIComponent(folderModel.folder.toString().replace(/^file:\/\//, ""))
                     elide: Text.ElideMiddle
                 }
                 ListView {
@@ -128,11 +146,11 @@ Surface {
                         padding: 6
                         onClicked: {
                             if (fileIsDir) files.enter(fileUrl)
-                            else listing.currentIndex = index
+                            else { listing.currentIndex = index; files.selection = fileUrl }
                         }
                         background: Rectangle {
                             radius: 11
-                            color: entry.ListView.isCurrentItem ? Style.selected : entry.hovered ? Style.raised : "transparent"
+                            color: files.selection === entry.fileUrl ? Style.selected : entry.hovered ? Style.raised : "transparent"
                             border.color: entry.visualFocus ? Style.focus : "transparent"
                         }
                         contentItem: RowLayout {
@@ -152,7 +170,60 @@ Surface {
                     MapleText { anchors.centerIn: parent; text: "Empty or unavailable"; color: Style.muted; visible: !listing.count }
                 }
                 Rectangle { color: Style.rule; Layout.fillWidth: true; height: 1 }
-                MapleText { font.pixelSize: 13; color: Style.muted; text: listing.count + (listing.count === 1 ? " item" : " items") + "   ·   Read-only preview" }
+                RowLayout {
+                    visible: !!files.backend
+                    enabled: !files.backend?.fileBusy
+                    Layout.fillWidth: true
+                    spacing: 1
+                    Repeater {
+                        model: ["Open", "Copy", "Move", "Trash", "Restore"]
+                        Tool {
+                            required property string modelData
+                            objectName: "file" + modelData
+                            text: modelData
+                            hint: modelData === "Restore" ? "Restore last trashed file" : modelData === "Open" ? "Open with…" : text
+                            font.pixelSize: 14
+                            implicitWidth: implicitContentWidth + 14
+                            Layout.fillWidth: true
+                            enabled: modelData === "Restore" || files.chosen
+                            opacity: enabled ? 1 : .45
+                            onClicked: {
+                                if (text === "Copy" || text === "Move") {
+                                    files.clipboard = files.selection
+                                    files.cutting = text === "Move"
+                                    files.opening = ""
+                                } else files.perform(text === "Open" ? "handlers" : text.toLowerCase())
+                            }
+                        }
+                    }
+                }
+                ComboBox {
+                    visible: !!files.opening.toString() && files.opening === files.selection && count > 0
+                    Layout.fillWidth: true
+                    model: files.backend?.apps || []
+                    textRole: "name"
+                    displayText: "Open with…"
+                    onActivated: index => files.backend.fileAction("open", files.opening, folderModel.folder, model[index].key)
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    MapleText {
+                        Layout.fillWidth: true
+                        elide: Text.ElideMiddle; font.pixelSize: 13; color: Style.muted
+                        text: files.clipboard.toString() ? decodeURIComponent(files.clipboard.toString().split("/").pop())
+                              : files.backend?.fileMessage || listing.count + (listing.count === 1 ? " item" : " items") + (files.backend ? "" : "   ·   Read-only preview")
+                    }
+                    Tool {
+                        visible: !!files.clipboard.toString()
+                        text: files.cutting ? "Move here" : "Paste"
+                        selected: true; enabled: !files.backend?.fileBusy
+                        onClicked: {
+                            files.backend.fileAction(files.cutting ? "move" : "copy", files.clipboard, folderModel.folder, "")
+                            files.clipboard = ""
+                        }
+                    }
+                    Tool { visible: !!files.clipboard.toString(); symbol: "x"; hint: "Cancel"; onClicked: files.clipboard = "" }
+                }
             }
         }
     }

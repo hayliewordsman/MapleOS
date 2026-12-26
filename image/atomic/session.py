@@ -12,6 +12,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from PySide6 import QtQuick  # Register QQuickWindow with the QML engine.
 from tracker import Tracker
 from music import Music
+from services import Services
 from documents import Documents
 from office import Office
 from touch import TouchController
@@ -56,7 +57,12 @@ class Session:
         root.focusSettings.connect(self.settingsLayout.start)
         self.documents = Documents(root)
         root.setProperty("noteExporter", self.documents)
+        self.services = Services(root)
+        root.setProperty("services", self.services)
+        self.services.start(root.property("shellVersion"))
+        app.aboutToQuit.connect(self.services.stop)
         self.music = Music(root)
+        app.aboutToQuit.connect(self.music.remember)
         root.setProperty("player", self.music)
         self.tracker = Tracker(root, sway)
         app.aboutToQuit.connect(self.tracker.stop)

@@ -124,6 +124,22 @@ Surface {
                         emphasis: 600
                     }
                     Tool {
+                        objectName: "musicFavourite"; symbol: "flag"
+                        hint: selected ? "Remove from Favourites" : "Add to Favourites"
+                        selected: !!music.player?.starred
+                        enabled: (music.player?.index ?? -1) >= 0
+                        onClicked: music.player.favourite()
+                    }
+                    Tool {
+                        objectName: "musicFilter"; symbol: "list-checks"
+                        text: music.width < 825 ? "" : "Favourites"
+                        hint: selected ? "Show all tracks" : "Play favourites"
+                        selected: !!music.player?.filteredQueue
+                        enabled: !!music.player?.hasFavourites
+                        opacity: enabled ? 1 : .45
+                        onClicked: music.player.filterQueue()
+                    }
+                    Tool {
                         objectName: "musicFolder"
                         symbol: "folder"
                         hint: "Choose a music folder"

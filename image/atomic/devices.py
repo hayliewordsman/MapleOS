@@ -55,6 +55,22 @@ def system_info():
     return {"baseOS": base, "system": info}
 
 
+def deployments(raw):
+    """Return display labels only. Never infer trust or upgrade eligibility from a tag."""
+    try:
+        status = json.loads(raw)["status"]
+        result = {}
+        for slot in ("booted", "staged", "rollback"):
+            image = (status.get(slot) or {}).get("image") or {}
+            digest = image.get("imageDigest", "")
+            version = image.get("version") or ""
+            if re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+                result[slot] = (str(version)[:50] + " · " if version else "") + digest[7:19]
+        return result
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return {}
+
+
 def snapshot():
     result = {}
     wifi = run("nmcli", "radio", "wifi")
@@ -62,8 +78,9 @@ def snapshot():
         result["wifi"] = wifi == "enabled"
     devices = run("nmcli", "-t", "-f", "TYPE,STATE", "device")
     if devices:
-        result["network"] = next((line.split(":")[0] for line in devices.splitlines()
-                                  if line in ("wifi:connected", "ethernet:connected")), "offline")
+        connected = set(devices.splitlines())
+        result["network"] = next((kind for kind in ("wifi","ethernet")
+                                  if kind + ":connected" in connected), "offline")
     power = re.search(r"Powered: (yes|no)", run("bluetoothctl", "show") or "")
     if power:
         result["bluetooth"] = power[1] == "yes"
@@ -78,8 +95,17 @@ def snapshot():
         result["brightness"] = round(100 * int(value) / int(maximum))
     for path in Path("/sys/class/power_supply").glob("*/capacity"):
         try:
-            if (path.parent / "type").read_text().strip() == "Battery":
-                result["battery"] = int(path.read_text())
+            if (path.parent / "type").read_text().strip() != "Battery":
+                continue
+            scope = path.parent / "scope"
+            if scope.is_file() and scope.read_text().strip() == "Device":
+                continue
+            present = path.parent / "present"
+            if present.is_file() and present.read_text().strip() != "1":
+                continue
+            capacity = int(path.read_text())
+            if 0 <= capacity <= 100:
+                result["battery"] = capacity
                 break
         except (OSError, ValueError):
             continue
@@ -102,6 +128,8 @@ def apply(key, value):
 if __name__ == "__main__":
     failed = len(sys.argv) == 3 and apply(sys.argv[1], int(sys.argv[2])) is None
     data = {**system_info(), **snapshot()}
+    if data["system"]["atomic"]:
+        data["deployments"] = deployments(run("bootc","status","--json"))
     if failed:
         data["error"] = "Change failed. Check device permissions."
     print(json.dumps(data))

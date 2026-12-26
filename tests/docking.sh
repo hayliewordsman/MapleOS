@@ -15,6 +15,9 @@ sed '/^exec /d' image/atomic/sway.conf > "$base/test.conf"
 if [ "${1:-}" = tablet ]; then
     export MAPL_FORM_FACTOR=tablet MAPLE_TEST_SCRIPT=tablet
     echo "output HEADLESS-1 mode 1180x820 scale 1" >> "$base/test.conf"
+elif [ "${1:-}" = apps ]; then
+    export MAPL_FORM_FACTOR=auto MAPLE_TEST_SCRIPT=session_apps
+    echo "output HEADLESS-1 mode 390x844 scale 1" >> "$base/test.conf"
 elif [ "${1:-}" = sym ]; then
     export MAPL_FORM_FACTOR=keys MAPLE_TEST_SCRIPT=sym MAPL_SYM_DEVICE=0:0:wlr_virtual_keyboard_v1
     echo "output HEADLESS-1 mode 716x720 scale 2" >> "$base/test.conf"

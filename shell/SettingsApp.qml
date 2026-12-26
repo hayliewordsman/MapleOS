@@ -11,6 +11,8 @@ Surface {
     required property bool hasShortcutKeys
     required property var status
     required property bool live
+    property var backend: null
+    signal showFiles()
     property string section: ""
     readonly property bool about: section === "About maplOS"
     readonly property string creditsTitle: "Open source acknowledgements"
@@ -27,6 +29,7 @@ Surface {
         ...(hasShortcutKeys ? [["Keyboard shortcuts", "keyboard", 4, "keys buttons back recents"]] : []),
         ["General", "settings-2", 5, "accessibility reduce motion animation date time clock"],
         ["Accounts & privacy", "lock", 4, "login password security user sign in lock screen"],
+        ...(backend ? [["Mail & messages", "mail", 1, "contacts email imap pop3 calendar sms texts accounts"]] : []),
         ["Apps", "layout-grid", 3, "applications installed android wine windows"],
         ["Power & storage", "battery-full", 2, "battery charging space disk free home"],
         ["System updates", "download", 0, "software upgrade bootc rollback recovery"],
@@ -422,6 +425,12 @@ Surface {
                     onToggled: Preferences.reducedMotion = checked
                 }
             }
+            HubAccounts {
+                id: accounts
+                backend: app.backend
+                visible: !!app.backend && app.page === "Mail & messages"
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
+            }
             SettingsDetails {
                 id: details
                 Layout.fillWidth: true
@@ -431,7 +440,12 @@ Surface {
                 status: app.status
                 installed: app.installed
                 live: app.live
-                onOpenSection: label => app.select(label)
+                backend: app.backend
+                onOpenSection: label => {
+                    if (label === "Files") app.showFiles()
+                    else if (label === "Lock") app.backend.lock()
+                    else app.select(label)
+                }
             }
             MapleText {
                 visible: ["Sound & display","Connections"].includes(app.page)
@@ -440,7 +454,7 @@ Surface {
                 text: !app.live ? "Preview controls only" : app.status.error || (app.status.battery !== undefined ? "Battery  " + app.status.battery + "%" : "")
             }
             Item {
-                visible: !details.visible
+                visible: !details.visible && !accounts.visible
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 Column {

@@ -9,6 +9,9 @@ ColumnLayout {
     required property bool preview
     required property bool compact
     property bool tablet: false
+    property bool live: false
+    property var backend: null
+    signal manage()
     readonly property bool composing: composer.composing && !preview
     function leaveReply() { composer.back() }
     property int status: 0
@@ -20,7 +23,8 @@ ColumnLayout {
     spacing: compact ? 4 : 10
 
     // A single record per event keeps flags and read state consistent across views.
-    property var events: [
+    property var events: backend ? backend.events : live ? [] : samples
+    property var samples: [
         {id: 1, day: "Today", time: "9:38", type: "Texts", title: "Sam Rivera", body: "See you at the trailhead at nine?", read: false, flagged: false},
         {id: 2, day: "Today", time: "9:24", type: "Email", title: "North Shore Park", body: "Your campsite reservation", detail: "We’ve held site 12 by the lake. Will you arrive before sunset?", read: false, flagged: true},
         {id: 3, day: "Today", time: "8:52", type: "Calendar", title: "Photo walk", body: "Saturday, 9:00–11:00", read: false, flagged: false},
@@ -36,6 +40,7 @@ ColumnLayout {
     })
     function toggle(eventId, key) {
         if (preview) return
+        if (backend) { backend.eventAction(eventId, key); return }
         const next = events.slice()
         const index = next.findIndex(e => e.id === eventId)
         next[index] = Object.assign({}, next[index])
@@ -58,6 +63,7 @@ ColumnLayout {
 
     HubReply {
         id: composer
+        backend: hub.backend
         objectName: "replyPane"
         visible: hub.composing
         theme: hub.theme
@@ -143,6 +149,12 @@ ColumnLayout {
                 }
             }
         }
+        Item { Layout.fillWidth: true }
+        Tool {
+            visible: !!hub.backend; symbol: "settings-2"
+            objectName: "manageHub"; hint: "Accounts, contacts and calendar"
+            onClicked: hub.manage()
+        }
     }
     ListView {
         id: inbox
@@ -193,7 +205,7 @@ ColumnLayout {
                 id: entry
                 objectName: "event" + row.modelData.id
                 anchors.bottom: parent.bottom
-                width: parent.width - flag.width - (answer.visible ? answer.width : 0)
+                width: parent.width - flag.width - (answer.visible ? answer.width : 0) - remove.width
                 height: inbox.rowHeight - 1
                 enabled: !hub.preview
                 padding: 0
@@ -204,7 +216,10 @@ ColumnLayout {
                 }
                 Accessible.name: row.modelData.type + " " + row.modelData.title + ", " + row.summary
                                  + (row.modelData.read ? " Mark unread" : " Mark read")
-                onClicked: hub.toggle(row.modelData.id, "read")
+                onClicked: {
+                    if (row.modelData.actionable) hub.backend.eventAction(row.modelData.id, "open")
+                    else hub.toggle(row.modelData.id, "read")
+                }
                 contentItem: RowLayout {
                     spacing: 11
                     Tile {
@@ -249,7 +264,7 @@ ColumnLayout {
             Tool {
                 id: answer
                 objectName: "reply" + row.modelData.id
-                visible: !hub.preview && (row.modelData.type === "Texts" || row.modelData.type === "Email")
+                visible: !hub.preview && (hub.backend ? !!row.modelData.recipient : row.modelData.type === "Texts" || row.modelData.type === "Email")
                 anchors.right: flag.left
                 anchors.verticalCenter: entry.verticalCenter
                 width: hub.tablet ? 48 : 36; height: 48
@@ -264,7 +279,7 @@ ColumnLayout {
             Tool {
                 id: flag
                 objectName: "flag" + row.modelData.id
-                anchors.right: parent.right
+                anchors.right: remove.left
                 anchors.verticalCenter: entry.verticalCenter
                 width: hub.tablet ? 48 : 38; height: 48
                 enabled: !hub.preview
@@ -273,6 +288,21 @@ ColumnLayout {
                 symbol: "flag"
                 size: 16
                 tint: row.modelData.flagged ? Style.amber : Style.muted
+            }
+            Tool {
+                id: remove
+                objectName: "dismiss" + row.modelData.id
+                anchors.right: parent.right
+                anchors.verticalCenter: entry.verticalCenter
+                visible: !!hub.backend && !hub.preview
+                width: visible ? (hub.tablet ? 48 : 32) : 0; height: 48
+                symbol: "x"; size: 16; tint: Style.muted
+                hint: "Dismiss"
+                onClicked: {
+                    const message = row.modelData
+                    if (hub.backend.draft(message.id)) composer.begin(message)
+                    else hub.backend.eventAction(message.id, "dismiss")
+                }
             }
         }
     }

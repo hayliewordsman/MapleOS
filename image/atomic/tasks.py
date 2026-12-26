@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 KNOWN = {
+    "org.maplos.terminal": ("Terminal", "square-terminal", 4),
     "libreoffice-writer": ("Writer", "file", 3),
     "libreoffice-calc": ("Calc", "layout-grid", 2),
     "libreoffice-impress": ("Impress", "panels-top-left", 0),
@@ -16,6 +17,8 @@ KNOWN = {
     "org.mapleos.music": ("Music", "headphones", 2),
     "org.gnome.calculator": ("Calculator", "calculator", 4),
     "org.gnome.nautilus": ("Files", "folder", 1),
+    "org.gnome.loupe": ("Image Viewer", "photo", 2),
+    "org.gnome.snapshot": ("Camera", "photo", 4),
     "firefox": ("Firefox", "globe", 0),
 }
 
@@ -121,7 +124,7 @@ CATEGORIES = {
     "Audio": ("Media", "headphones", 2),
     "Video": ("Media", "headphones", 2),
     "Graphics": ("Graphics", "pencil", 4),
-    "Development": ("Development", "keyboard", 3),
+    "Development": ("Development", "code-xml", 3),
     "Game": ("Games", "layout-grid", 1),
     "Education": ("Education", "book-open", 3),
     "Science": ("Science", "calculator", 5),

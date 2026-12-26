@@ -14,10 +14,14 @@ SwipeView {
     property bool officeOpen: false
     property string officeTitle: ""
     signal officeRequested()
+    property alias filesPage: fileHost
     property alias musicPage: musicPage
     property bool musicOpen: false
     property alias notePage: notePage
     property bool liveSession: false
+    property var installed: []
+    signal refreshApps()
+    signal launchExternal(string key)
     property var tasks: []
     property bool musicEnabled: false
     signal musicRequested()
@@ -37,12 +41,13 @@ SwipeView {
         {name: "Hub", icon: "inbox", tone: 0, type: "All categories"},
         {name: "Settings", icon: "settings", tone: 5},
         {name:"Music",icon:"headphones",tone:2},
-        {name:"Office",icon:"file",tone:1}
+        {name:"Office",icon:"file",tone:1},
+        {name:"Files",icon:"folder",tone:1}
     ]
     function launch(app) {
         if (app.name === "Office") officeRequested()
         else if (app.name === "Music") musicRequested()
-        else if (app.name === "Notes" || app.name === "Settings") {
+        else if (app.name === "Notes" || app.name === "Settings" || app.name === "Files") {
             setCurrentIndex(1)
             activeApp = app.name
         } else categoryRequested(app.type)
@@ -56,7 +61,10 @@ SwipeView {
         activeApp = ""
         setCurrentIndex(index)
     }
-    onCurrentIndexChanged: if (currentIndex !== 1) activeApp = ""
+    onCurrentIndexChanged: {
+        if (currentIndex !== 1) activeApp = ""
+        if (liveSession && currentIndex === 2) refreshApps()
+    }
 
     Item { id: hubPage }
 
@@ -68,6 +76,7 @@ SwipeView {
         }
         Item { id: settingsPage; anchors.fill: parent; visible: pages.activeApp === "Settings" }
         Item { id: officePage; anchors.fill:parent; visible: pages.activeApp === "Office" }
+        Item { id: fileHost; anchors.fill:parent; visible: pages.activeApp === "Files" }
         Item { id: musicPage; anchors.fill:parent; visible: pages.activeApp === "Music" }
         Cards { visible: !pages.activeApp && !pages.liveSession; overview: true }
         TaskList {
@@ -84,7 +93,80 @@ SwipeView {
         }
     }
 
-    Item { Cards { overview: false } }
+    Item {
+        Loader { anchors.fill: parent; active: !pages.liveSession; sourceComponent: Component { Cards { overview: false } } }
+        ColumnLayout {
+            visible: pages.liveSession
+            anchors.fill: parent
+            anchors.margins: height < 330 ? 7 : 18
+            spacing: 12
+            TextField {
+                id: appSearch
+                visible: pages.height > 405 || activeFocus
+                Layout.fillWidth: true
+                implicitHeight: 46
+                leftPadding: 16; font.family: Style.sans; font.pixelSize: 16
+                placeholderText: "Search apps"; Accessible.name: placeholderText
+                color: Style.ink; placeholderTextColor: Style.muted
+                background: Rectangle { radius: 14; color: Style.field; border.color: appSearch.activeFocus ? Style.accent : Style.rule }
+                onAccepted: if (appGrid.count) appGrid.open(appGrid.model[0])
+            }
+            GridView {
+                id: appGrid
+                Layout.fillHeight: true; Layout.fillWidth: true; Layout.minimumHeight: 0
+                clip: true
+                cellWidth: width / Math.max(3, Math.floor(width / 92))
+                cellHeight: height < 350 ? 77 : 105
+                ScrollBar.vertical: ScrollBar {}
+                readonly property var builtins: [0,9,8,1,3,10,2,6,7,4].filter(i =>
+                    (i !== 9 || pages.officeEnabled) && (i !== 8 || pages.musicEnabled)).map(i => pages.samples[i])
+                model: !pages.liveSession ? [] : builtins.concat(pages.installed.slice().sort((a,b) => a.name.localeCompare(b.name))).filter(app =>
+                    app.name.toLowerCase().includes(appSearch.text.trim().toLowerCase()))
+                function open(app) {
+                    appSearch.focus = false
+                    if (app.key) pages.launchExternal(app.key)
+                    else pages.launch(app)
+                    appSearch.clear()
+                }
+                delegate: AbstractButton {
+                    id: launcher
+                    required property var modelData
+                    objectName: "launch" + modelData.name
+                    width: appGrid.cellWidth; height: appGrid.cellHeight
+                    padding: 3
+                    Accessible.name: modelData.name
+                    onClicked: appGrid.open(modelData)
+                    background: Rectangle { radius: 15; color: launcher.down || launcher.visualFocus ? Style.selected : "transparent" }
+                    contentItem: Column {
+                        spacing: 6
+                        topPadding: 3
+                        Button {
+                            visible: !!launcher.modelData.themeIcon
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            enabled: false; Accessible.ignored: true
+                            width: launcher.height > 90 ? 56 : 40; height: width
+                            icon.name: launcher.modelData.themeIcon || ""
+                            icon.width: width; icon.height: height
+                            padding: 0; icon.color: "transparent"; background: null
+                        }
+                        Tile {
+                            visible: !launcher.modelData.themeIcon
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            symbol: launcher.modelData.icon; tone: launcher.modelData.tone
+                            raised: true; size: launcher.height > 90 ? 56 : 40
+                        }
+                        MapleText {
+                            width: parent.width; elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
+                            text: launcher.modelData.name; color: "#fff8ef"
+                            font.pixelSize: 14; emphasis: 600
+                            style: Text.Raised; styleColor: "#55100a0a"
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     component Cards: ColumnLayout {
         id: grid
@@ -111,7 +193,7 @@ SwipeView {
             rowSpacing: !grid.overview && pages.officeEnabled && grid.height < 380 ? 3 : 14
             Repeater {
                 model: grid.overview ? [0, 5, 2, 1]
-                    : pages.officeEnabled ? [0, 9, pages.musicEnabled ? 8 : 5, 1, 3, 4, 2, 6, 7]
+                    : pages.officeEnabled ? [0, 9, pages.musicEnabled ? 8 : 5, 1, 3, 10, 2, 6, 7]
                     : [0, 1, 2, 3, 4, pages.musicEnabled ? 8 : 5, 6, 7]
                 Button {
                     id: card

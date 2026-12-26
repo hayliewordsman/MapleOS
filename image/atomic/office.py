@@ -154,6 +154,31 @@ class Office(Documents):
             if path:
                 path.unlink(missing_ok=True)
 
+    @Slot(str, bool, result=bool)
+    def findText(self, needle, backwards):
+        if not needle:
+            return False
+        flags = self.document.FindFlag.FindBackward if backwards else self.document.FindFlag(0)
+        edge = "selectionStart" if backwards else "selectionEnd"
+        match = self.document.find(needle, self.editor.property(edge), flags)
+        if match.isNull():
+            match = self.document.find(needle, self.document.characterCount()-1 if backwards else 0, flags)
+        if match.isNull():
+            return False
+        self.editor.select(match.selectionStart(), match.selectionEnd())
+        return True
+
+    @Slot(str, str, result=bool)
+    def replaceSelection(self, needle, replacement):
+        if not needle or self.editor.property("selectedText").casefold() != needle.casefold():
+            return False
+        cursor = QTextCursor(self.document)
+        cursor.setPosition(self.editor.property("selectionStart"))
+        cursor.setPosition(self.editor.property("selectionEnd"), QTextCursor.KeepAnchor)
+        cursor.insertText(replacement)
+        self.editor.setProperty("cursorPosition", cursor.position())
+        return True
+
     @Slot(int, result=str)
     def openCopy(self, index):
         if index == -1:

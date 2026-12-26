@@ -45,5 +45,18 @@ with tempfile.TemporaryDirectory() as temp:
     wait_for(lambda: music.index == 1 and music.playing)
     music.step(-1)
     assert music.index == 0
+    music.favourite()
+    music.filterQueue()
+    assert music.tracks == ["A"] and music.starred
+    music.toggle()
+    wait_for(lambda: music.player.isSeekable() and music.duration > 0)
+    music.seek(530)
+    music.remember()
+    restored = Music()
+    wait_for(lambda: restored.position >= 500)
+    assert not restored.playing and restored.filteredQueue and restored.tracks == ["A"]
+    restored.filterQueue()
+    assert restored.tracks == ["A", "B"]
+    print("PASS favourites, restored track and paused playhead")
     music.stop()
     print("PASS local music playback, pause, seek, automatic next and previous")

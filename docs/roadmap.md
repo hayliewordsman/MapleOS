@@ -1,7 +1,7 @@
 # maplOS roadmap to 1.0 beta
 
 The shell, session archive and Fedora installers on this branch use
-**0.7.1**. The 0.5 compatibility checks below remain open. Each
+**0.7.2-dev**. The 0.5 compatibility checks below remain open. Each
 milestone has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
@@ -156,10 +156,10 @@ Full document editing belongs to mapl office.
 | Development milestone | Scope | Acceptance check |
 | --- | --- | --- |
 | 0.7.1 | Touch keyboard, cross-app gestures and tablet windows | Type, switch apps, rotate and restore a window with touch. Verify real touch hardware and third-party editors. |
-| 0.7.2 | Unified Settings, Files, Music and Terminal | Change device settings, copy and recover a file, resume playback and launch a terminal. |
-| 0.7.3 | Live Hub notifications and app integration | Receive, filter, open and dismiss real notifications. Keep the top swipe exclusive to Control Center. |
-| 0.7.4 | Email, contacts, calendar, SMS and Hub replies | Connect accounts and verify sending, offline drafts, deduplication and privacy. |
-| 0.7.5 | Mobile mapl office editing, installation, updates and stabilization | Edit and reopen a document on a phone. Prove installation, upgrade, rollback and recovery on supported hardware. |
+| [0.7.2](0.7.2.md) | Unified Settings, Files, Music, Terminal, live Hub, mail, contacts, calendar, SMS, replies, mobile office, installation, updates and stabilization | Exercise the complete [review checklist](0.7.2.md), including provider, touch, installation and rollback checks per target. |
+
+0.7.2 consolidates all remaining 0.7 work. Carry forward outstanding 0.7.1
+hardware checks here. Keep the earlier milestone as the regression baseline.
 
 **0.7.1 software milestone.** The mapl keys profile opens the
 [extended panel](keyboard.md#sym-in-the-sway-session) only on Sym.

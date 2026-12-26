@@ -8,6 +8,7 @@ Popup {
     required property MapleTheme theme
     required property var installed
     required property bool musicEnabled
+    property bool terminalEnabled: false
     property bool officeEnabled: false
     signal launch(string key, bool external)
     property string category: "All apps"
@@ -18,6 +19,8 @@ Popup {
             {name: "Notes", key: "notes", group: "Office", icon: "notebook-pen", tone: 0},
             {name: "Settings", key: "settings", group: "System", icon: "settings", tone: 5}
         ]
+        if (terminalEnabled)
+            builtins.push({name:"Terminal", key:"terminal", group:"Utilities", icon:"square-terminal", tone:4})
         if (officeEnabled)
             builtins.push({name: "mapl office", key: "office", group: "Office", icon: "file", tone: 1})
         if (musicEnabled)

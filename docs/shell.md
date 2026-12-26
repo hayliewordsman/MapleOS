@@ -121,9 +121,12 @@ All, Unread and Flagged apply within the selected category. Select a row to
 toggle its read state or its flag icon to change only the flag. Messages,
 Mail and Calendar in the sample launcher open their matching Hub views.
 
-Select the reply arrow on a text or email to write in Hub. Each event keeps
-its own draft in memory. Send and Ctrl+Enter simulate a reply locally.
-See the [Mail plan and mapl keys captures](mail.md).
+In the live session the reply arrow opens a saved draft. Send and
+Ctrl+Enter can submit a reply through the connected transport.
+See [Mail and Hub replies](mail.md) for account setup. Wi-Fi appears only
+while connected. The battery indicator requires a system battery reading.
+In the standalone design preview, drafts stay in memory and Send simulates
+the action locally.
 
 The preview uses sample events. It does not connect to a phone modem,
 an email account or a live notification daemon. Text and email sending

@@ -13,6 +13,19 @@ Surface {
     property bool home: true
     readonly property string documentName: home ? "mapl office" : title.text.trim() || "Quick draft"
     property bool browsing: false
+    property bool finding: false
+    function findNext(previous = false) {
+        const found = backend.findText(needle.text, previous)
+        status = found ? "" : "No match"
+        if (found) Qt.callLater(body.reveal)
+        else feedback.restart()
+    }
+    function toggleSearch() {
+        finding = !finding
+        if (finding) needle.forceActiveFocus()
+        else { status = ""; body.forceActiveFocus() }
+    }
+    Shortcut { sequence: "Ctrl+F"; enabled: office.editing; onActivated: office.toggleSearch() }
     property int pending: -2
     property string status: ""
     onVisibleChanged: if (visible && editing) Qt.callLater(body.forceActiveFocus)
@@ -21,12 +34,14 @@ Surface {
     floating: !mobile && !full
     color: Style.panel
     function back() {
-        if (pending !== -2) pending = -2
+        if (finding) toggleSearch()
+        else if (pending !== -2) pending = -2
         else if (browsing) { browsing = false; body.forceActiveFocus() }
         else if (!home) { home = true; status = "" }
         else dismiss()
     }
     function showFiles() {
+        finding = false
         pending = -2
         status = ""
         files.model = backend.listCopies()
@@ -34,6 +49,7 @@ Surface {
         files.positionViewAtBeginning()
     }
     function request(index) {
+        finding = false
         if (backend.modified) pending = index
         else load(index)
     }
@@ -115,6 +131,11 @@ Surface {
                 onClicked: office.request(-1)
             }
             Action {
+                objectName: "officeFind"; symbol: "search"; hint: "Find and replace (Ctrl+F)"
+                visible: office.editing; selected: office.finding
+                onClicked: office.toggleSearch()
+            }
+            Action {
                 objectName: "officeOpen"; symbol: "folder"; hint: "Open a copy (Ctrl+O)"
                 visible: office.editing
                 onClicked: office.showFiles()
@@ -141,6 +162,37 @@ Surface {
             }
         }
         Rectangle { Layout.fillWidth: true; height: 1; color: Style.rule }
+        component SearchBox: TextField {
+            Layout.fillWidth: true; Layout.minimumWidth: 0
+            implicitHeight: 38; leftPadding: 12
+            font.family: Style.sans; font.pixelSize: 15
+            color: Style.ink; placeholderTextColor: Style.muted
+            Accessible.name: placeholderText
+            background: Rectangle { color: Style.field; radius: 9; border.color: parent.activeFocus ? Style.accent : Style.rule }
+        }
+        RowLayout {
+            visible: office.editing && office.finding
+            Layout.fillWidth: true; Layout.margins: 5
+            SearchBox {
+                id: needle; objectName: "officeNeedle"; placeholderText: "Find"
+                onAccepted: office.findNext()
+            }
+            Action { symbol: "arrow-left"; hint: "Previous match"; enabled: !!needle.text; onClicked: office.findNext(true) }
+            Action { objectName: "officeNext"; symbol: "chevron-right"; hint: "Next match"; enabled: !!needle.text; onClicked: office.findNext() }
+            Action { symbol: "x"; hint: "Close search"; onClicked: office.toggleSearch() }
+        }
+        RowLayout {
+            visible: office.editing && office.finding
+            Layout.fillWidth: true; Layout.leftMargin: 5; Layout.rightMargin: 5
+            SearchBox { id: replacement; objectName: "officeReplacement"; placeholderText: "Replace with" }
+            Action {
+                objectName: "officeReplace"; text: "Replace"; enabled: !!needle.text && !!body.selectedText
+                onClicked: {
+                    office.backend.replaceSelection(needle.text, replacement.text)
+                    office.findNext()
+                }
+            }
+        }
         SuiteHome {
             visible: office.home
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
@@ -295,7 +347,7 @@ Surface {
                             }
                         }
                         function reveal() {
-                            if (!activeFocus || !visible) return
+                            if ((!activeFocus && !office.finding) || !visible) return
                             const view = sheet.contentItem
                             const top = y + cursorRectangle.y
                             const bottom = top + cursorRectangle.height + 10
@@ -312,7 +364,7 @@ Surface {
         }
         Rectangle { visible: office.editing; Layout.fillWidth: true; color: Style.rule; height: 1 }
         RowLayout {
-            visible: office.editing
+            visible: office.editing && !office.finding
             Layout.fillWidth: true; Layout.preferredHeight: office.compact ? 42 : 52
             Layout.maximumHeight: Layout.preferredHeight
             Layout.leftMargin: 6; Layout.rightMargin: 6
@@ -342,8 +394,8 @@ Surface {
                 readonly property int count: body.text.trim() ? body.text.trim().split(/\s+/).length : 0
                 text: (office.backend?.modified ? "Draft  ·  " : "") + count + (count === 1 ? " word" : " words")
             }
-            Action { symbol: "clipboard-copy"; hint: "Copy selection"; enabled: body.selectionStart !== body.selectionEnd; onClicked: body.copy() }
-            Action { symbol: "clipboard-copy"; hint: "Paste"; visible: !office.narrow; enabled: body.canPaste; text: "Paste"; onClicked: body.paste() }
+            Action { symbol: "clipboard-copy"; hint: "Copy selection"; visible: !office.narrow || body.selectionStart !== body.selectionEnd; enabled: body.selectionStart !== body.selectionEnd; onClicked: body.copy() }
+            Action { symbol: "clipboard-copy"; hint: "Paste"; visible: !office.narrow || body.selectionStart === body.selectionEnd; enabled: body.canPaste; text: office.narrow ? "" : "Paste"; onClicked: body.paste() }
         }
     }
 }

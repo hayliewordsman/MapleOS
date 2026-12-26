@@ -38,7 +38,7 @@ Item {
             color: Style.muted
             font.pixelSize: 15
             elide: Text.ElideRight
-            Layout.maximumWidth: Math.max(0, bar.width - 305)
+            Layout.maximumWidth: Math.max(0, bar.width - (bar.mobile ? 178 : 305))
         }
         Item {
             Layout.fillWidth: true

@@ -6,6 +6,7 @@ import "MapleUI"
 // Read-only system information is separate from controls that change state.
 ListView {
     id: details
+    property var backend: null
     required property string page
     readonly property string attribution: "maplOS is based on " + (status.baseOS || (live ? "Linux" : "Fedora Linux 44")) + "."
     required property var status
@@ -13,6 +14,7 @@ ListView {
     required property var installed
     signal openSection(string label)
     readonly property var system: status.system || {}
+    readonly property var images: status.deployments || {}
     function runtime(found) {
         return !live ? "Requires a live session" : found === undefined ? "Unavailable"
                 : found ? "Launcher detected" : "No launcher detected"
@@ -34,14 +36,16 @@ ListView {
         case "Accounts & privacy":
             return [
                 ["Local account", system.account || (live ? "Unavailable" : "Preview session"), "house", 3],
-                ["Sign-in", "Local username and password. Online accounts are not connected.", "lock", 4],
-                ["Lock screen", "Press Super+L in the installed Sway session.", "keyboard", 1],
+                ["Sign-in", "Local username and password.", "lock", 4],
+                ["Lock screen", "Press Super+L in the installed Sway session.", "keyboard", 1, backend ? "Lock" : ""],
+                ...(backend ? [["Mail & messages", backend.accounts.length + " mail accounts · Contacts and calendar", "mail", 1, "Mail & messages"],
+                              ["App notifications", backend.connected ? "Delivered to Hub" : "Notification service unavailable", "inbox", 3]] : []),
                 ["Message privacy", "Manage message previews and badges in Hub.", "eye", 0, "Hub"]
             ]
         case "Power & storage":
             return [
                 ["Battery", status.battery === undefined ? "No battery reported" : status.battery + "%", "battery-full", 2],
-                ["Home storage", space(system.free) + (system.total ? " free of " + space(system.total) : ""), "folder", 1],
+                ["Home storage", space(system.free) + (system.total ? " free of " + space(system.total) : ""), "folder", 1, backend ? "Files" : ""],
                 ["Screen brightness", "Adjust in Sound & display.", "sun", 0, "Sound & display"]
             ]
         case "Apps":
@@ -55,6 +59,9 @@ ListView {
             return [
                 ["maplOS " + Style.version, "System version", "download", 0],
                 ["System image", system.atomic ? "Booted from an OSTree deployment" : "No active deployment reported", "archive", 3],
+                ...(images.booted ? [["Running image", images.booted, "circle-check", 2]] : []),
+                ...(images.staged ? [["Ready on restart", images.staged, "download", 1]] : []),
+                ...(images.rollback ? [["Previous image", images.rollback, "undo-2", 2]] : []),
                 ["Update channel", "No public update channel is configured. Try new builds in a fresh virtual machine.", "cloud-sun", 1],
                 ["Recovery", "If available, choose the previous deployment in the boot menu.", "undo-2", 2]
             ]
