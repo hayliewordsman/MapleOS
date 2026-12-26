@@ -9,6 +9,11 @@ SwipeView {
     required property string draft
     required property string noteTitle
     property alias hubPage: hubPage
+    property alias officePage: officePage
+    property bool officeEnabled: false
+    property bool officeOpen: false
+    property string officeTitle: ""
+    signal officeRequested()
     property alias musicPage: musicPage
     property bool musicOpen: false
     property alias notePage: notePage
@@ -31,10 +36,12 @@ SwipeView {
         {name: "Weather", icon: "cloud-sun", tone: 3, type: "Apps"},
         {name: "Hub", icon: "inbox", tone: 0, type: "All categories"},
         {name: "Settings", icon: "settings", tone: 5},
-        {name:"Music",icon:"headphones",tone:2}
+        {name:"Music",icon:"headphones",tone:2},
+        {name:"Office",icon:"file",tone:1}
     ]
     function launch(app) {
-        if (app.name === "Music") musicRequested()
+        if (app.name === "Office") officeRequested()
+        else if (app.name === "Music") musicRequested()
         else if (app.name === "Notes" || app.name === "Settings") {
             setCurrentIndex(1)
             activeApp = app.name
@@ -60,6 +67,7 @@ SwipeView {
             visible: pages.activeApp === "Notes"
         }
         Item { id: settingsPage; anchors.fill: parent; visible: pages.activeApp === "Settings" }
+        Item { id: officePage; anchors.fill:parent; visible: pages.activeApp === "Office" }
         Item { id: musicPage; anchors.fill:parent; visible: pages.activeApp === "Music" }
         Cards { visible: !pages.activeApp && !pages.liveSession; overview: true }
         TaskList {
@@ -68,8 +76,10 @@ SwipeView {
             anchors.margins: 12
             noteTitle: pages.noteTitle
             groups: pages.tasks
+            includeOffice: pages.officeOpen
+            officeTitle: pages.officeTitle
             includeMusic: pages.musicOpen
-            onBuiltIn: name => pages.launch(pages.samples[name === "Notes" ? 0 : 8])
+            onBuiltIn: name => pages.launch(pages.samples[name === "Notes" ? 0 : name === "Office" ? 9 : 8])
             onChoose: (ident, verb) => pages.taskAction(ident,verb)
         }
     }
@@ -95,11 +105,14 @@ SwipeView {
         GridLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            columns: grid.landscape ? (grid.overview ? 4 : 8) : grid.overview ? 2 : 4
+            columns: grid.overview ? (grid.landscape ? 4 : 2)
+                       : pages.officeEnabled ? (grid.landscape ? 5 : 3) : grid.landscape ? 8 : 4
             columnSpacing: grid.overview ? 12 : 3
-            rowSpacing: 14
+            rowSpacing: !grid.overview && pages.officeEnabled && grid.height < 380 ? 3 : 14
             Repeater {
-                model: grid.overview ? [0, 5, 2, 1] : [0, 1, 2, 3, 4, pages.musicEnabled ? 8 : 5, 6, 7]
+                model: grid.overview ? [0, 5, 2, 1]
+                    : pages.officeEnabled ? [0, 9, pages.musicEnabled ? 8 : 5, 1, 3, 4, 2, 6, 7]
+                    : [0, 1, 2, 3, 4, pages.musicEnabled ? 8 : 5, 6, 7]
                 Button {
                     id: card
                     required property int modelData

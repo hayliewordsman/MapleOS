@@ -11,6 +11,7 @@ from PySide6.QtCore import Qt, QUrl, QPointF
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtTest import QTest
+from PySide6.QtQuick import QQuickItem
 
 directory = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(directory))
@@ -122,6 +123,25 @@ def test():
     QTest.keyClick(phone, Qt.Key_Z, Qt.ControlModifier)
     assert editor.property("text") == original
     print("PASS the original editor and undo history survived both disconnects")
+    phone.requestOffice.emit()
+    pane = phone.findChild(QQuickItem, "officePane")
+    pane.setProperty("home", False)
+    draft = session.office.editor
+    wait_for(lambda: draft.isVisible(), "Quick draft missing")
+    draft.insert(0, "Meet at sunrise")
+    draft.select(8, 15)
+    sway("create_output")
+    second = next(s["name"] for s in sway("-t", "get_outputs") if s["name"] != "HEADLESS-1")
+    sway(f"output {second} mode 1440x900 position 358 0")
+    wait_for(lambda: views().get("mapl office", {}).get("focused"), "Office missing")
+    assert draft.window().title() == "mapl office"
+    assert draft.property("selectedText") == "sunrise"
+    sway(f"output {second} unplug")
+    wait_for(lambda: draft.window() == phone and draft.isVisible(), "Office did not return")
+    assert draft.property("selectedText") == "sunrise" and draft.property("canUndo")
+    print("PASS Quick draft selection and undo survived docking and unplugging")
+    phone.setProperty("officeVisible", False)
+    phone.editNote()
     sway("output HEADLESS-1 mode 1440x900 scale 1")
     wait_for(
         lambda: views().get("Maple Notes", {}).get("focused"), "desktop Notes missing"

@@ -10,6 +10,7 @@ Surface {
     property var tasks: []
     property bool filesVisible: false
     property bool musicEnabled: false
+    property bool officeVisible: false
     property bool musicVisible: false
     signal taskAction(int ident, string verb)
     signal options(string key)
@@ -19,11 +20,12 @@ Surface {
         ["Mail", "mail", 3], ["Files", "folder", 1], ["Notes", "notebook-pen", 0],
         ["Calendar", "calendar-days", 2], ["Calls", "phone-incoming", 4]
     ]
-    readonly property int limit: Math.max(0, Math.floor((parent.width - 58) / 49) - fixed.length - 2)
+    readonly property int limit: Math.max(0, Math.floor((parent.width - 58) / 49) - fixed.length - 2 - (officeVisible ? 1 : 0))
     // Keep delegates alive while a pointer press transfers focus to the Dock.
     readonly property string keys: JSON.stringify(tasks.slice(0, limit).map(g => g.key))
     readonly property var items: {
         let result = fixed.slice()
+        if (officeVisible) result.push(["Office", "file", 1])
         if (musicEnabled) result.push(["Music", "headphones", 2])
         for (const key of JSON.parse(keys)) result.push(["", "", 0, key])
         result.push(["Settings", "settings", 5])
@@ -86,6 +88,7 @@ Surface {
                     Rectangle {
                         visible: action.group ? action.group.windows.length > 0
                               : action.label === "Notes" && dock.notesVisible
+                                || action.label === "Office" && dock.officeVisible
                                 || action.label === "Music" && dock.musicVisible || action.label === "Files" && dock.filesVisible
                         anchors.horizontalCenter: parent.horizontalCenter; y: parent.height + 6
                         color: Style.accentText; width: 5; height: 5; radius: 3

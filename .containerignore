@@ -2,6 +2,8 @@
 !image/
 !image/atomic/
 !image/atomic/*.py
+!image/atomic/themes/
+!image/atomic/themes/**
 !image/atomic/*.qml
 !image/atomic/sway.conf
 !image/atomic/maple.desktop

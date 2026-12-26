@@ -27,6 +27,7 @@ ListView {
                 ["Fedora Project", attribution, "archive", 0],
                 ["Sway and Wayland", "Window management and display protocol.", "panels-top-left", 3],
                 ["Qt and PySide", "User interface and Python bindings.", "layout-grid", 2],
+                ["LibreOffice", "mapl office uses the LibreOffice suite from The Document Foundation and contributors.", "file", 1],
                 ["Fraunces and DM Sans", "Typefaces distributed under the SIL Open Font License.", "book-open", 1],
                 ["Lucide and Feather", "Icons distributed under the ISC and MIT licences.", "eye", 4]
             ]

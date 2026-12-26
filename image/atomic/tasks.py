@@ -6,6 +6,12 @@ import re
 from pathlib import Path
 
 KNOWN = {
+    "libreoffice-writer": ("Writer", "file", 3),
+    "libreoffice-calc": ("Calc", "layout-grid", 2),
+    "libreoffice-impress": ("Impress", "panels-top-left", 0),
+    "libreoffice-draw": ("Draw", "pencil", 1),
+    "libreoffice-math": ("Math", "calculator", 4),
+    "libreoffice-base": ("Base", "archive", 5),
     "7zfm.exe": ("7-Zip", "archive", 1),
     "org.mapleos.music": ("Music", "headphones", 2),
     "org.gnome.calculator": ("Calculator", "calculator", 4),

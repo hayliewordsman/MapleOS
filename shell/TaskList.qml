@@ -9,6 +9,8 @@ ListView {
     required property string noteTitle
     property bool includeNotes: true
     property bool includeFiles: false
+    property bool includeOffice: false
+    property string officeTitle: ""
     property bool includeMusic: false
     signal choose(int ident, string verb)
     signal builtIn(string name)
@@ -34,6 +36,8 @@ ListView {
                 icon: "folder",
                 tone: 1
             });
+        if (includeOffice)
+            rows.push({id: -4, label: "Office", title: list.officeTitle, icon: "file", tone: 1});
         if (includeMusic)
             rows.push({
                 id: -2,

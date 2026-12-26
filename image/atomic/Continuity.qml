@@ -18,6 +18,53 @@ Preview {
     SessionState { id: state; shell: handset }
 
     liveSession: true
+    readonly property bool officeLight: Style.light
+    property var officeBackend: null
+    property bool officeMinimized: true
+    officeEnabled: !!officeBackend
+    officeTitle: office.documentName
+    signal focusOffice()
+    onOfficeBack: office.back()
+    onRequestOffice: {
+        if (officeWindow.active && officeWindow.visible) {
+            officeMinimized = true
+            return
+        }
+        officeVisible = true
+        officeMinimized = false
+        if (!standalone && !docked) showOffice()
+        else focusOffice()
+    }
+    property ApplicationWindow writerWindow: ApplicationWindow {
+        id: officeWindow
+        objectName: "officeWindow"
+        title: "mapl office"
+        flags: Qt.FramelessWindowHint | Qt.Window
+        color: "transparent"
+        width: 710; height: 560
+        minimumWidth: 320; minimumHeight: 300
+        visible: handset.officeVisible && !handset.officeMinimized && (handset.standalone || handset.docked)
+        onVisibleChanged: if (visible) handset.focusOffice()
+        onClosing: event => {
+            event.accepted = false
+            handset.officeBackend.flush()
+            handset.officeVisible = false
+        }
+        Shortcut { sequence: "Escape"; onActivated: office.back() }
+    }
+    property Office officePane: Office {
+        id: office
+        objectName: "officePane"
+        parent: mobile ? handset.officePage : officeWindow.contentItem
+        anchors.fill: parent
+        mobile: !handset.docked && !handset.standalone
+        backend: handset.officeBackend
+        onMinimize: handset.officeMinimized = true
+        onDismiss: {
+            if (mobile) handset.showOverview()
+            else officeWindow.close()
+        }
+    }
     property var player: null
     property bool musicOpen: false
     property bool musicMinimized: true
@@ -113,11 +160,14 @@ Preview {
                     groups: overview.filtered
                     includeNotes: !overview.filterKey
                     includeFiles: !overview.filterKey && handset.workspace.filesOpen
+                    includeOffice: !overview.filterKey && handset.officeVisible
+                    officeTitle: handset.officeTitle
                     includeMusic: !overview.filterKey && handset.musicOpen
                     onBuiltIn: name => {
                         overview.hide()
                         if (name === "Notes") handset.requestNotes()
                         else if (name === "Files") handset.workspace.openFiles()
+                        else if (name === "Office") handset.requestOffice()
                         else handset.requestMusic()
                     }
                     onChoose: (ident,verb) => {
@@ -137,18 +187,21 @@ Preview {
     function dock() {
         standalone = false
         if (docked) return
+        officeMinimized = !officeActive
         musicMinimized = !musicActive
         showOverview()
         docked = true
-        desktop.minimized = !musicMinimized
+        desktop.minimized = !musicMinimized || !officeMinimized
         layoutRequested()
     }
     function undock(singleDesktop) {
         standalone = singleDesktop
         if (!docked) return
+        const writing = officeWindow.active || (officeVisible && !officeMinimized && desktop.minimized)
         const editing = !desktop.minimized
         docked = false
         if (singleDesktop) minimized = !editing
+        else if (writing) showOffice()
         else if (musicOpen && !musicMinimized) showMusic()
         else if (editing) editNote()
         else showOverview()
@@ -175,6 +228,10 @@ Preview {
         installedApps: handset.installedApps
         onScanApps: handset.scanApps()
         onLaunchInstalled: key => handset.launchInstalled(key)
+        officeEnabled: handset.officeEnabled
+        officeVisible: handset.officeVisible
+        officeTitle: handset.officeTitle
+        onRequestOffice: handset.requestOffice()
         musicEnabled: handset.musicEnabled
         musicVisible: handset.musicVisible
         media: handset.player

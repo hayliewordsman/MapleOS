@@ -37,5 +37,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends libreoffice-writer
           REQUIRE_WRITER=1 python tests/notes.py
+          REQUIRE_WRITER=1 python tests/office_editor.py
+          QT_QPA_PLATFORM=offscreen python office/branding.py build/office/artwork
       - name: Restore the saved draft after a shell failure on Sway
         run: make restart-test

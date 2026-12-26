@@ -13,6 +13,7 @@ from PySide6 import QtQuick  # Register QQuickWindow with the QML engine.
 from tracker import Tracker
 from music import Music
 from documents import Documents
+from office import Office
 
 
 def sway(*args):
@@ -42,6 +43,12 @@ class Session:
         self.refresh_status.start()
         self.control()
         app.aboutToQuit.connect(self.stop_devices)
+        self.office = Office(root)
+        root.setProperty("officeBackend", self.office)
+        app.aboutToQuit.connect(self.office.flush)
+        self.officeLayout = QTimer(root, singleShot=True, interval=125)
+        self.officeLayout.timeout.connect(lambda: self.place_app("mapl office"))
+        root.focusOffice.connect(self.officeLayout.start)
         self.documents = Documents(root)
         root.setProperty("noteExporter", self.documents)
         self.music = Music(root)
@@ -55,7 +62,7 @@ class Session:
         self.layout.timeout.connect(self.place)
         self.attempts = 0
         self.musicLayout = QTimer(root, singleShot=True, interval=125)
-        self.musicLayout.timeout.connect(self.place_music)
+        self.musicLayout.timeout.connect(lambda: self.place_app("Maple Music"))
         root.focusPlayer.connect(self.musicLayout.start)
         root.layoutRequested.connect(self.request)
         root.notesFocusRequested.connect(self.focus)
@@ -113,16 +120,16 @@ class Session:
         self.root.dock()
         self.request()
 
-    def place_music(self):
+    def place_app(self, title):
         target = self.external or self.builtin
         if not re.fullmatch(r"[a-zA-Z0-9_.:-]+", target):
             return
         try:
-            node = dict(windows(sway("-t", "get_tree"))).get("Maple Music")
+            node = dict(windows(sway("-t", "get_tree"))).get(title)
             if node:
                 sway(f'[con_id={node["id"]}] floating enable, move to output {target}, focus')
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
-            print("MapleOS Music placement:", exc, file=sys.stderr)
+            print(title, "placement:", exc, file=sys.stderr)
 
     def focus(self):
         if self.external or self.root.property("standalone"):
@@ -150,6 +157,8 @@ class Session:
                 desk = clients["Maple Desktop"]["id"]
                 sway(f"[con_id={phone}] move to output {self.builtin}, floating disable, border none; "
                      f"[con_id={desk}] move to output {target}, floating disable, border none")
+            if self.root.findChild(QtQuick.QQuickWindow, "officeWindow").isVisible():
+                self.officeLayout.start()
             if not self.root.findChild(QtQuick.QQuickWindow, "notesWindow").isVisible():
                 return
             note = clients["Maple Notes"]["id"]

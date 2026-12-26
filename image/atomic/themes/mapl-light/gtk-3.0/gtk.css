@@ -1,0 +1,25 @@
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained.css");
+@define-color theme_bg_color #fffaf4;
+@define-color theme_fg_color #30201c;
+@define-color theme_base_color #f5ece4;
+@define-color theme_text_color #30201c;
+@define-color theme_selected_bg_color #f3d6c8;
+@define-color theme_selected_fg_color #30201c;
+@define-color borders #eadace;
+.background, toolbar, menubar, menu, headerbar, statusbar, .sidebar {
+    background: #fffaf4;
+    color: #30201c;
+}
+menubar > menuitem, menu > menuitem, toolbar button, label { color: #30201c; }
+button, entry, combobox button {
+    background: #f5ece4;
+    border-color: #eadace;
+    color: #30201c;
+    box-shadow: none;
+}
+button:hover, menuitem:hover, menubar > menuitem:hover {
+    background: #eadace;
+    color: #973f29;
+}
+button:checked, selection { background: #f3d6c8; color: #30201c; }
+button:focus, entry:focus { border-color: #973f29; }

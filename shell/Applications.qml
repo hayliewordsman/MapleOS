@@ -8,6 +8,7 @@ Popup {
     required property MapleTheme theme
     required property var installed
     required property bool musicEnabled
+    property bool officeEnabled: false
     signal launch(string key, bool external)
     property string category: "All apps"
     readonly property var entries: {
@@ -17,6 +18,8 @@ Popup {
             {name: "Notes", key: "notes", group: "Office", icon: "notebook-pen", tone: 0},
             {name: "Settings", key: "settings", group: "System", icon: "settings", tone: 5}
         ]
+        if (officeEnabled)
+            builtins.push({name: "mapl office", key: "office", group: "Office", icon: "file", tone: 1})
         if (musicEnabled)
             builtins.push({name: "Music", key: "music", group: "Media", icon: "headphones", tone: 2})
         return builtins.concat(installed.map(app => Object.assign({external:true}, app)))

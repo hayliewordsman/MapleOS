@@ -40,6 +40,14 @@ ApplicationWindow {
     signal scanApps()
     signal launchInstalled(string key)
     property var media: null
+    property alias officePage: phone.officePage
+    property bool officeEnabled: false
+    property bool officeVisible: false
+    property string officeTitle: ""
+    signal requestOffice()
+    signal officeBack()
+    readonly property bool officeActive: phone.activeApp === "Office"
+    function showOffice() { phone.navigate(1); phone.activeApp = "Office" }
     property alias musicPage: phone.musicPage
     readonly property bool musicActive: phone.activeApp === "Music"
     function showMusic() { phone.navigate(1); phone.activeApp = "Music" }
@@ -158,6 +166,7 @@ ApplicationWindow {
             notes.resume()
             return
         }
+        if (mobile && officeActive) { officeBack(); return }
         if (mobile && phone.activeApp === "Settings") {
             settings.back()
             return
@@ -221,6 +230,7 @@ ApplicationWindow {
         y: root.header.height + 6
         popupType: root.liveSession ? Popup.Window : Popup.Item
         theme: root.paletteTokens
+        officeEnabled: root.officeEnabled
         musicEnabled: root.musicEnabled
         installed: root.installedApps
         onAboutToShow: root.scanApps()
@@ -228,6 +238,7 @@ ApplicationWindow {
             if (external) root.launchInstalled(key)
             else if (key === "settings") root.openSettings()
             else if (key === "files") root.openFiles()
+            else if (key === "office") root.requestOffice()
             else if (key === "music") root.requestMusic()
             else root.runShortcut(key)
         }
@@ -493,6 +504,10 @@ ApplicationWindow {
         tasks: root.tasks
         liveSession: root.liveSession
         musicEnabled: root.musicEnabled
+        officeEnabled: root.officeEnabled
+        officeOpen: root.officeVisible
+        officeTitle: root.officeTitle
+        onOfficeRequested: root.requestOffice()
         musicOpen: root.musicVisible
         onMusicRequested: root.requestMusic()
         onTaskAction: (ident,verb) => root.taskAction(ident,verb)
@@ -546,6 +561,7 @@ ApplicationWindow {
         notesVisible: !root.minimized
         tasks: root.tasks
         musicEnabled: root.musicEnabled
+        officeVisible: root.officeVisible
         musicVisible: root.musicVisible
         filesVisible: root.filesOpen
         onTaskAction: (ident,verb) => root.taskAction(ident,verb)
@@ -556,6 +572,7 @@ ApplicationWindow {
         onLaunch: destination => {
             if (destination === "Apps") root.runShortcut("apps")
             else if (destination === "Files") root.openFiles()
+            else if (destination === "Office") root.requestOffice()
             else if (destination === "Music") root.requestMusic()
             else if (destination === "Settings") root.openSettings()
             else if (destination === "Notes") root.runShortcut("notes")

@@ -1,7 +1,7 @@
 # maplOS roadmap to 1.0 beta
 
 The shell, session archive and Fedora installers on this branch use
-**0.6.1-dev**. The 0.5 compatibility checks below remain open. Each
+**0.7-dev**. The 0.5 compatibility checks below remain open. Each
 milestone has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
@@ -94,12 +94,8 @@ Full document editing belongs to mapl office.
 - Bring all system settings into one mapl Settings app across desktop,
   tablet and phone. Link Control Center shortcuts to the corresponding
   Settings pages and keep their values in sync.
-- Explore **mapl office**, a downstream LibreOffice suite for local documents,
-  spreadsheets and presentations. Begin with an optional desktop package on
-  ARM64 and x86-64. Keep the upstream engines, track security releases and
-  start with a small set of changes for mapl branding, dark and light themes,
-  file associations, Dock, Overview and keyboard navigation. Assess the cost
-  of maintaining a fork before committing to long-term divergence.
+- Carry [mapl office](../office/README.md) into 0.7 as a full-suite
+  integration. Keep Notes lightweight and separate from document editing.
 - Check offline editing, printing, PDF export and round trips for ODT, ODS,
   ODP, DOCX, XLSX and PPTX. Test touch separately. Start with viewing on
   phones during prototyping. **Undocked editing is a 1.0 beta requirement.**
@@ -127,10 +123,15 @@ read state, offline drafts, direct replies, retries without duplicates and
 lock-screen privacy. Test IMAP and POP3 retrieval, SMTP sending and OAuth 2.0
 or SSO with named providers. Keep credentials in the system secret store.
 
-For mapl office, prototype a reflowing phone editor with selection handles,
-undo, clipboard, lists, basic formatting and an on-screen keyboard. Test
-physical arrow keys, selection and shortcuts on mapl keys. Keep the insertion
-point visible above the keyboard. Trial ODT before DOCX interoperability.
+The first mapl office integration launches all six LibreOffice modules.
+Test compact menus and Writer Web View on the phone. Quick draft covers simple
+text, inline emphasis, clipboard, undo, literal bullets and ODT copies.
+
+Build a dedicated touch interface around the upstream document engine.
+Prioritize Writer selection, keyboard avoidance, file dialogs and reflow.
+Then address Calc cell entry and Impress slides. Test Draw tools, Math input
+and the Base wizard separately. Verify full documents across hotplug and
+real touch input before claiming phone support for any module.
 
 ## 0.8 · App compatibility and permissions
 

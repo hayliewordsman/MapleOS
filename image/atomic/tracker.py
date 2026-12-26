@@ -8,7 +8,11 @@ import sys
 
 from PySide6.QtCore import QObject, QProcess, QSettings, QStandardPaths, QTimer
 from PySide6.QtGui import QIcon
+from suite import MODULES
 from tasks import action, applications, groups, launcher, records, snap_commands
+
+
+SUITE = {"libreoffice-" + name: name for name in MODULES}
 
 
 class Tracker(QObject):
@@ -109,7 +113,12 @@ class Tracker(QObject):
             print("MapleOS task refresh:", error, file=sys.stderr)
             self.refresh.start(1000)
             return
+        previous = self.rows
         self.rows = {r["id"]: r for r in records(tree, os.getpid())}
+        if self.handheld():
+            for ident, row in self.rows.items():
+                if ident not in previous and row["key"] in SUITE and row["focused"]:
+                    self.perform(ident, "focus")
         current = groups(self.rows.values(), self.pins, self.dirs)
         if current != self.previous:
             self.root.setProperty("tasks", current)
@@ -149,18 +158,30 @@ class Tracker(QObject):
     def scan(self):
         entries = list(applications(self.dirs)) if shutil.which("gio") else []
         for entry in entries:
+            if entry["key"] in SUITE:
+                entry["name"] = "mapl office " + SUITE[entry["key"]].capitalize()
             if not QIcon.hasThemeIcon(entry["themeIcon"]):
                 entry["themeIcon"] = ""
         self.catalog = {entry["key"] for entry in entries}
         self.root.setProperty("installedApps", entries)
 
     def launch_installed(self, key):
-        if key in self.catalog:
+        if key in self.catalog and key in SUITE:
+            self.launch_module(key)
+        elif key in self.catalog:
             path = launcher(key, self.dirs)
             if path:
                 QProcess.startDetached("gio", ["launch", path])
 
+    def launch_module(self, key):
+        problem = self.root.property("officeBackend").launch(
+            SUITE[key], self.handheld(), self.root.property("officeLight"))
+        if problem:
+            print(problem, file=sys.stderr)
+
     def launch(self, key):
         path = launcher(key, self.dirs)
-        if key in self.pins and path and shutil.which("gio"):
+        if key in self.pins and path and key in SUITE:
+            self.launch_module(key)
+        elif key in self.pins and path and shutil.which("gio"):
             QProcess.startDetached("gio", ["launch", path])

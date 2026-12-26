@@ -1,0 +1,4 @@
+[submodule "office/upstream"]
+	path = office/upstream
+	url = https://github.com/LibreOffice/core.git
+	shallow = true

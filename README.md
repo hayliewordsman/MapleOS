@@ -10,7 +10,9 @@ people using their own compatible PCs. See the [hardware roadmap](docs/roadmap.m
 The first continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-This branch starts **0.6.1-dev**. In [Notes](docs/notes.md), create and
+This branch starts **0.7-dev**. Open **Office** in the live session for
+[mapl office](office/README.md). It launches six LibreOffice modules and
+includes Quick draft for simple offline writing across displays. In [Notes](docs/notes.md), create and
 search multiple drafts, import plain text from local documents and export
 an OpenDocument copy. The [0.6 source tag](https://github.com/hayliewordsman/MapleOS/tree/v0.6)
 remains available.
@@ -21,7 +23,7 @@ Settings → About reports the same version as the session archive.
 The default theme is **dark mapl**. Choose **light mapl** in Settings → Appearance.
 The desktop includes a context menu, Sway window snapping and a read-only Files preview.
 The [native app roadmap](docs/roadmap.md#061--native-apps) starts with **0.6.1**
-and includes an exploration of **mapl office** based on LibreOffice.
+and continues with the first **mapl office** integration in 0.7.
 The phone beta requires editing and saving documents while undocked.
 
 The 0.5 series includes a live Dock and Overview, native local Music and an
@@ -41,7 +43,7 @@ Use a fresh VM to try a newer build. Keep backups outside the VM.
   Settings → About maplOS → Open source acknowledgements identifies the
   Fedora base. Accounts, application inventory, storage and updates are
   currently informational.
-- [Build the 0.6.1 development session](image/atomic/README.md).
+- [Build the 0.7 development session](image/atomic/README.md).
   Run `make session-build` for the session archive. Use `make docking-test`
   to move Notes between a virtual phone and monitor
   and verify the selection and undo stack after two disconnections.
