@@ -82,7 +82,7 @@ the recovery material outside the guest. Eject the ISO before the next boot.
 Confirm `getenforce` reports Enforcing, `lsblk -f` shows the intended LUKS
 volume, and `bootc status` identifies the expected OS. If the installer
 does not offer these choices, record a failure. Never rely on an assumed
-default account. Test on the proposed RK3588 board separately. Generic ARM64
+default account. Test on the [Orange Pi 5 Max](compute.md) separately. Generic ARM64
 UEFI boot cannot establish compatibility with its firmware and peripherals.
 
 ## Installed system test

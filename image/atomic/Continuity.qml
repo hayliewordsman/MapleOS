@@ -12,12 +12,18 @@ Preview {
     property bool standalone: false
     readonly property var workspace: docked ? desktop : handset
     shellOnly: standalone
+    externalWorkspace: docked
     signal layoutRequested()
     signal notesFocusRequested()
     noteHost: docked || standalone ? app.contentItem : null
     SessionState { id: state; shell: handset }
 
     liveSession: true
+    tabletMediaVisible: !docked && (musicWindow.visible || officeWindow.visible)
+    onMinimizeTabletApps: if (!docked) {
+        musicMinimized = true
+        officeMinimized = true
+    }
     readonly property bool officeLight: Style.light
     property var officeBackend: null
     property bool officeMinimized: true
@@ -113,7 +119,7 @@ Preview {
     signal focusPlayer()
     signal pinAction(string key)
     function toggleTasks() {
-        if (mobile && !docked) showOverview()
+        if ((mobile || tablet) && !docked) showOverview()
         else if (overview.visible) overview.hide()
         else showTasks("")
     }
@@ -159,6 +165,7 @@ Preview {
                     noteTitle: handset.notebook.currentTitle
                     groups: overview.filtered
                     includeNotes: !overview.filterKey
+                    includeSettings: !overview.filterKey && handset.workspace.settingsOpen
                     includeFiles: !overview.filterKey && handset.workspace.filesOpen
                     includeOffice: !overview.filterKey && handset.officeVisible
                     officeTitle: handset.officeTitle
@@ -166,6 +173,7 @@ Preview {
                     onBuiltIn: name => {
                         overview.hide()
                         if (name === "Notes") handset.requestNotes()
+                        else if (name === "Settings") handset.workspace.openSettings()
                         else if (name === "Files") handset.workspace.openFiles()
                         else if (name === "Office") handset.requestOffice()
                         else handset.requestMusic()
@@ -220,8 +228,10 @@ Preview {
 
     property Preview desktopWindow: Preview {
         id: desktop
+        touchPrimary: false
         liveSession: true
         deviceState: handset.deviceState
+        onFocusSettings: handset.focusSettings()
         onSnapRequested: mode => handset.snapRequested(mode)
         onDeviceRequest: (key, value) => handset.deviceRequest(key, value)
         tasks: handset.tasks

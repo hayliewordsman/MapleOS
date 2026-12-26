@@ -10,10 +10,10 @@ visible pointer target and a keyboard route.
 ## Working Qt preview
 
 The [x86-64 graphical image](../image/graphical/README.md) and the desktop preview
-load the same Qt Quick files. The large-screen session opens with Hub pinned.
+load the same Qt Quick files. The desktop session opens with Hub pinned.
 Close Hub, then right-click or hold its top-bar button to peek.
 
-Select the leaf and wordmark on desktop or tablet to open Applications.
+Select the leaf and wordmark on desktop to open Applications.
 Alt+F3 also opens it when the shell has focus. Choose a category or search
 across all applications. Use the arrow keys and Enter to select a result.
 The live Sway session adds installed desktop entries from XDG application
@@ -129,7 +129,79 @@ The preview uses sample events. It does not connect to a phone modem,
 an email account or a live notification daemon. Text and email sending
 require the corresponding providers.
 
-### Tablet and desktop
+### Tablet
+
+Phones and tablets are touch-first. The Sway session detects a touchscreen
+at startup. A short edge of at least 600 logical pixels enables the tablet
+workspace on a touch-first display. Set MAPL_FORM_FACTOR=tablet or
+MAPL_FORM_FACTOR=desktop in the session environment to override touch
+detection on convertibles or a test seat. Attaching a mouse or keyboard
+does not change the presentation. An external monitor uses the desktop.
+
+Swipe horizontally or tap Hub, Overview and Apps in the bottom bar. Hub
+keeps the source categories beside the inbox. Overview shows a draft and
+restorable windows. Search Apps or use the five shortcuts beside the tabs.
+Swipe down from the top for Control Center. Swipe up from the handle to
+return to Overview. The shell can minimize windows when changing pages.
+In the single-display touch session, a separate Wayland app gets a bottom
+handle. Tap it or swipe up for Overview, swipe up and right for Hub or
+pull down from the top edge for Control Center. Back sends Escape, which
+some apps handle differently. Touchscreen devices offer a keyboard button.
+External apps can be restored from Overview.
+
+Settings is a separate Wayland window on tablet and desktop. Drag the header
+to move it, drag the lower-right grip to resize, use the title controls to
+minimize, expand or close, and restore it from Overview. The split button
+arranges Notes and Settings side by side in landscape or stacked on a tall
+portrait display. Small screens need enough room for two minimum window sizes.
+The standalone Qt preview supports the --tablet flag. Use the live session
+for Sway window management and installed apps.
+
+### Touch keyboard
+
+On [mapl keys](keyboard.md#sym-in-the-sway-session), only **Sym** opens
+the symbols and emoji panel. The typing keyboard stays physical. No field
+automatically opens a panel. This profile has no keyboard launcher.
+
+On all-touch phones and tablets, tap a native editable field to show the keyboard. Independent Wayland apps
+open it when they enable text-input-v3. The maplOS single-seat input method
+uses input-method-v2 to commit text and virtual-keyboard-v1 for Backspace,
+Enter and Escape. A virtual keyboard also supplies the seat capability GTK
+needs on touch-only hardware. Sessions with another input method or apps
+without compatible text input retain the manual button and wtype fallback.
+
+A physical keyboard detected by Sway through libinput suppresses automatic
+opening. Connecting one dismisses an automatically opened panel. The keyboard
+button still works on all-touch phones and tablets. Desktop and docked sessions
+leave the panel off.
+
+Backspace follows P. Enter follows L. Tap either Shift for one capital,
+twice for Caps Lock and again to clear it. Use ?123 and #+= for numbers
+and symbols or the smiley for two pages of emoji. Space, period and
+Minimize keep their positions throughout. To hide the keyboard hold
+Minimize for 350 ms and release. A tap shows a hint. Slide off to cancel.
+The top keyboard button offers a single-tap alternative.
+
+The layer panel leaves keyboard focus with the editor. Native tablet windows
+temporarily move or shrink above it and restore on dismissal. Rotation
+dismisses the panel. Full-screen third-party content may be covered.
+The session keyboard does not run on the greeter or lock screen.
+
+The EN / FR switch selects English or French while keeping QWERTY. In FR
+tap é for accents. In compatible prose fields tap a suggestion to complete
+a word and insert a space. The small offline dictionaries use only the
+current prefix typed on the panel. Nothing is learned or saved. Sentence
+capitalization follows field hints. Email fields offer @ and domain
+shortcuts. Phone, number and PIN fields get dedicated keypads.
+
+Password, PIN and sensitive hints suppress suggestions and automatic
+capitalization. Apps are responsible for declaring sensitive fields and
+masking their contents. The input method checks whether supplied surrounding
+text is empty without decoding or forwarding the text. A focus change
+invalidates queued text from the previous field. Verify specific third-party
+applications, physical keyboards and touch devices before shipping.
+
+### Desktop
 
 **Overview** in the top bar switches between windows, including minimized
 apps. Super+Tab also opens Overview in Sway. **Hub** stays beside it and toggles the inbox. The Dock starts with
@@ -137,7 +209,7 @@ apps. Super+Tab also opens Overview in Sway. **Hub** stays beside it and toggles
 also shows shortcuts, pinned apps and running apps.
 
 With Hub closed, right-click or hold **Hub** for a read-only Peek. Press
-Esc to dismiss it or choose **Open Hub** to interact. On tablets you can
+Esc to dismiss it or choose **Open Hub** to interact. On compact desktop layouts you can
 also lift from the bottom handle and hold without marking anything read.
 Release the gesture to cancel or continue right to open Hub. Click Hub or
 press Ctrl+Shift+H for the full interactive view. At 800 logical pixels wide
@@ -201,7 +273,7 @@ text and 3:1 for control boundaries and focus indicators.
    deep links where supported. Show a clear offline state for each provider.
    Connect Android notifications only with permission. Peeking never sends
    a read receipt.
-3. **Desktop and tablet.** Provide a resizable pinned Hub, wheel scrolling,
+3. **Desktop.** Provide a resizable pinned Hub, wheel scrolling,
    keyboard traversal, visible action menus and split views. A mouse alone
    must complete every task without edge drags or hover timing. Support touch
    and mouse in the same session without resetting active selections.

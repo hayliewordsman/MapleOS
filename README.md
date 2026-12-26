@@ -10,7 +10,12 @@ people using their own compatible PCs. See the [hardware roadmap](docs/roadmap.m
 The first continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-This branch starts **0.7-dev**. Open **Office** in the live session for
+**0.7.1** adds the [touch keyboard](docs/shell.md#touch-keyboard),
+edge gestures and a touch-first tablet workspace. On [mapl keys](docs/keyboard.md#sym-in-the-sway-session),
+Sym opens a compact symbols and emoji panel. The first ARM64 desktop
+target is the [Orange Pi 5 Max](docs/compute.md).
+
+Open **Office** in the live session for
 [mapl office](office/README.md). It launches six LibreOffice modules and
 includes Quick draft for simple offline writing across displays. In [Notes](docs/notes.md), create and
 search multiple drafts, import plain text from local documents and export

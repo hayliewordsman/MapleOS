@@ -1,10 +1,50 @@
 # maplOS roadmap to 1.0 beta
 
 The shell, session archive and Fedora installers on this branch use
-**0.7-dev**. The 0.5 compatibility checks below remain open. Each
+**0.7.1**. The 0.5 compatibility checks below remain open. Each
 milestone has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
+
+## Route to beta
+
+0.6 is the tagged source milestone. The 0.6.1 Notes work and the first
+mapl office integration are in 0.7 development. The following milestones
+are proposed completion criteria. A feature belongs on the supported list
+only after testing it on the specified architecture and device.
+
+| Stage | System work | What has to work before moving on |
+| --- | --- | --- |
+| 0.7 | Shell, device controls, accounts, Hub and core apps | Complete a normal work session with touch alone, then repeat with a mouse and keyboard. Receive a real message, reply offline, reconnect and deliver it exactly once. |
+| 0.8 | Android, selected Windows programs, file permissions, app lifecycle and document compatibility | Run and restore independent applications, revoke access, recover interrupted saves and verify document round trips. |
+| 0.9 | Physical hardware, graphics, power, peripherals, cellular and docking | Qualify each board with install, recovery, performance and hotplug results. A modem needs separate carrier validation. |
+| 1.0 alpha | Integrate the feature set per device and freeze it | Complete a day of use, an upgrade, a backup restore and a rollback with no lost work. Test accessibility and resource budgets. |
+| 1.0 beta | Public testing on qualified hardware | Ship signed images, repeatable installation and recovery instructions, a tested compatibility list, known issues and a private reporting route. |
+
+### Work that runs across milestones
+
+- **Install and update.** Keep x86-64 and ARM64 builds running from 0.7
+  onward. Complete fresh installs from the branded ISOs, first-run setup,
+  encrypted storage, account creation and recovery. Trial signed bootc images
+  on GitHub Container Registry with a test channel before opening public
+  updates. Check interrupted downloads, disk exhaustion, failed boots,
+  offline rollback and user data compatibility in every milestone.
+- **Touch and accessibility.** Pick the shell for each display from the
+  device class. Phones and tablets start with touch targets, swipes and
+  visible alternatives. All-touch devices get a software keyboard. On mapl
+  keys the physical keyboard handles typing and Sym opens symbols and emoji.
+  A mouse on a tablet must preserve the touch layout. Give a docked external
+  monitor its own desktop. Verify large text, contrast, screen readers, switch
+  input, reduced motion and keyboard traversal. Test portrait, landscape,
+  split windows and rotation while typing.
+- **Security and privacy.** Start app permissions, secure credential storage,
+  session locking, privacy on shared displays and erase/restore tests with
+  the first real data providers. Review update keys and third-party licences
+  before publishing. Keep crash reporting opt-in and redact personal content.
+- **Hardware and performance.** Begin board bring-up in parallel. Track GPU
+  acceleration, audio, radios, battery, heat, memory, wake and frame timing
+  by board. Keep x86-64 PCs, ARM64 compute, tablets and phones on independent
+  qualification lists. A generic ARM image alone cannot qualify a board.
 
 ## Hardware direction
 
@@ -14,14 +54,15 @@ and app compatibility before adding the battery and display requirements of
 **mapl book**, the laptop, or the modem and handheld constraints of the
 two phones, **mapl keys** with a physical keyboard and **mapl leaf** with
 an all-touch display.
-Rockchip RK3588 is a candidate for mapl compute. The board and launch order
-remain open pending physical tests.
+The [mapl compute target](compute.md) is Shenzhen Xunlong’s Orange Pi 5 Max
+with the Rockchip RK3588, 8 GB of LPDDR5 and 256 GB of storage in a
+custom-branded acrylic case. Storage type and physical validation remain open.
 
 Keep **x86-64** as an installation target for compatible user-owned PCs.
 Run install, update and recovery tests on both architectures. Publish
 compatibility results separately for each architecture and board.
 
-Before selecting a board for mapl compute, boot the ARM64 Fedora base on
+Before shipping mapl compute, boot the ARM64 Fedora base on
 real hardware and verify accelerated Sway graphics, display hotplug, storage,
 networking, audio and recovery. Run two Android apps alongside Notes. Test
 x86 Windows applications with Wine and CPU translation on that board and
@@ -112,6 +153,32 @@ Full document editing belongs to mapl office.
 
 ## 0.7 · A usable shell and Hub
 
+| Development milestone | Scope | Acceptance check |
+| --- | --- | --- |
+| 0.7.1 | Touch keyboard, cross-app gestures and tablet windows | Type, switch apps, rotate and restore a window with touch. Verify real touch hardware and third-party editors. |
+| 0.7.2 | Unified Settings, Files, Music and Terminal | Change device settings, copy and recover a file, resume playback and launch a terminal. |
+| 0.7.3 | Live Hub notifications and app integration | Receive, filter, open and dismiss real notifications. Keep the top swipe exclusive to Control Center. |
+| 0.7.4 | Email, contacts, calendar, SMS and Hub replies | Connect accounts and verify sending, offline drafts, deduplication and privacy. |
+| 0.7.5 | Mobile mapl office editing, installation, updates and stabilization | Edit and reopen a document on a phone. Prove installation, upgrade, rollback and recovery on supported hardware. |
+
+**0.7.1 software milestone.** The mapl keys profile opens the
+[extended panel](keyboard.md#sym-in-the-sway-session) only on Sym.
+The simulated key mapping still needs confirmation on the ODM device.
+
+**Shell review.** The [touch-first tablet](shell.md#tablet) uses a two-pane
+Hub, a window switcher and a searchable app grid. A non-modal Settings window
+can share a display with Notes on desktop and tablet. The initial tests use
+synthetic touch and a virtual pointer on Sway. The keyboard reserves space
+for native editors. Separate Qt and GTK 3 test clients activate it through
+Wayland text-input-v3. Verify physical touch, third-party full-screen editor
+avoidance, arbitrary window pairs and focus after rotation on real hardware.
+
+**Native apps.** Complete unified Settings, Files write operations, a terminal,
+Notes, Music and search. Connect contacts, calendar, calls, messaging and mail
+to the Hub. Test provider permissions and account removal. Validate the
+browser, photo viewer, camera, audio playback and sharing workflows on each
+device that supports them. Expose unavailable features clearly.
+
 Prove the same workflows with touch, a physical keyboard, mouse and assistive
 technology across phone, tablet and desktop. Test the grab bar over third-party
 apps, swipeable pages, persistent shell navigation outside apps and top swipe
@@ -151,7 +218,18 @@ and check text, styles, lists, tables and images after a mobile edit. Make
 unsupported features explicit and offer a copy instead of silently stripping
 content. Test interrupted saves, low storage and recovery of unsaved edits.
 
-## 0.9 · mapl keys and a physical dock
+## 0.9 · Hardware qualification and a physical dock
+
+Qualify mapl compute on the selected ARM64 board first. Repeat the desktop
+tests on compatible x86-64 PCs. For tablets test multitouch, rotation,
+window placement, keyboard attachment, display scaling, sleep and external
+screens. On a laptop profile add lid switches, trackpad, battery and
+external displays. Delay a device independently if drivers are incomplete.
+
+Treat the Helio G99 as an LTE candidate until the ODM demonstrates
+simultaneous independent displays and charging. Repeat touch-only input
+and telephony on mapl leaf when there is a board. Keep a 5G requirement
+out of the first phone generation.
 
 On the selected LTE board, verify boot, cameras, sensors, storage, charging,
 thermals, battery life and overnight suspend. Test cellular data, SMS, call

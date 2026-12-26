@@ -84,6 +84,8 @@ def test():
         )
         wait_for(lambda: editor.window().isActive() and editor.hasActiveFocus(),
                  "docked Notes editor did not receive keyboard focus")
+        assert not phone.property("keyboardOpen")
+        assert not session.touch.enabled()
         tree = views()
         assert tree["Maple Handset"]["rect"]["width"] == 358
         assert tree["Maple Desktop"]["rect"]["width"] == 1440
@@ -154,6 +156,23 @@ def test():
     wait_for(lambda: views().get("Maple Notes", {}).get("focused"), "restore failed")
     assert editor.property("text") == original
     print("PASS standalone desktop, minimize and restore")
+    phone.openSettings("Appearance")
+    wait_for(lambda: views().get("mapl Settings", {}).get("focused"), "Settings missing")
+    assert views()["mapl Settings"]["type"] == "floating_con"
+    capture("desktop-settings", "HEADLESS-1")
+    sway('[title="^Maple Notes$"] focus')
+    wait_for(lambda: views()["Maple Notes"]["focused"], "Settings blocked Notes")
+    assert views()["mapl Settings"]["visible"]
+    phone.setProperty("settingsMinimized", True)
+    wait_for(lambda: "mapl Settings" not in views(), "Settings did not minimize")
+    phone.openSettings("")
+    wait_for(lambda: views().get("mapl Settings", {}).get("focused"), "Settings restore failed")
+    phone.pairSettings()
+    wait_for(lambda: views()["mapl Settings"]["rect"]["x"] > 700, "Settings did not snap")
+    capture("desktop-pair", "HEADLESS-1")
+    phone.closeSettingsWindow()
+    wait_for(lambda: "mapl Settings" not in views(), "Settings did not close")
+    print("PASS non-modal Settings, independent focus, minimize, restore, split and close")
     phone.pairWindows()
     wait_for(lambda: views().get("mapl files", {}).get("visible"), "Files missing")
     def paired():
@@ -280,6 +299,8 @@ app.exec()
         if client.poll() is None:
             client.terminate()
         client.wait(timeout=3)
+        session.touch.stop()
+        session.stop_devices()
         session.tracker.stop()
 
 

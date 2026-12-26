@@ -51,3 +51,12 @@ with patch.object(devices.shutil, "which", side_effect=lambda name: name == "win
     assert "free" not in devices.system_info()["system"]
     run.assert_not_called()
 print("PASS local account, OS, launcher detection and missing storage")
+
+with TemporaryDirectory() as root:
+    compatible = Path(root) / "compatible"
+    assert not devices.compute_board(compatible)
+    compatible.write_bytes(b"xunlong,orangepi-5-plus\0rockchip,rk3588\0")
+    assert not devices.compute_board(compatible)
+    compatible.write_bytes(b"xunlong,orangepi-5-max\0rockchip,rk3588\0")
+    assert devices.compute_board(compatible)
+print("PASS Orange Pi 5 Max device tree and fallback")

@@ -180,25 +180,32 @@ def snap_commands(tree, owner, mode):
     frames = {n["name"]: n["rect"] for n in tree["nodes"]
               if n.get("type") == "output" and n["name"] != "__i3"}
     targets = []
-    if mode == "pair":
+    if mode in ("pair", "settings-pair"):
+        second = "mapl Settings" if mode == "settings-pair" else "mapl files"
         owned = {r["title"]: r for r in records(tree, -1)
                  if r["visible"] and r["pid"] == owner}
-        if not {"Maple Notes", "mapl files"} <= owned.keys():
+        if not {"Maple Notes", second} <= owned.keys():
             return []
-        if owned["Maple Notes"]["output"] != owned["mapl files"]["output"]:
+        if owned["Maple Notes"]["output"] != owned[second]["output"]:
             return []
-        targets = [(owned["Maple Notes"], "left"), (owned["mapl files"], "right")]
+        targets = [(owned["Maple Notes"], "left"), (owned[second], "right")]
     elif mode in ("left", "right", "center"):
         targets = [(r, mode) for r in records(tree, -1) if r["focused"]
                    and not (r["pid"] == owner and r["title"] in ("Maple Desktop", "Maple Handset"))]
     commands = []
     for row, side in targets:
         rect = frames.get(row["output"])
-        if not rect or rect["width"] < 800 or rect["height"] < 480:
+        if not rect:
+            continue
+        stack = len(targets) == 2 and rect["height"] >= 856 and rect["width"] < rect["height"]
+        if not stack and (rect["width"] < 800 or rect["height"] < 500):
             continue
         w, h = (rect["width"] - 36) // 2, rect["height"] - 154
         x, y = 12 if side == "left" else rect["width"] - 12 - w, 52
-        if side == "center":
+        if stack:
+            w, h = rect["width"] - 24, (rect["height"] - 172) // 2
+            x, y = 12, 56 if side == "left" else 68 + h
+        elif side == "center":
             w, h = min(760, rect["width"] - 80), min(h, 540)
             x, y = (rect["width"] - w) // 2, max(52, (rect["height"] - h - 36) // 2)
         commands.append(

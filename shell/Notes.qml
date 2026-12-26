@@ -7,6 +7,7 @@ Surface {
     id: notes
     required property MapleTheme theme
     required property bool mobile
+    property bool touch: false
     property bool nativeWindow: false
     required property bool maximized
     readonly property bool compact: mobile && height < 370
@@ -87,6 +88,7 @@ Surface {
         anchors.fill: parent
         spacing: 0
         MapleBar {
+            touch: notes.touch
             Layout.fillWidth:true
             Layout.preferredHeight: notes.mobile && !notes.compact ? 50 : implicitHeight
             Layout.maximumHeight: implicitHeight

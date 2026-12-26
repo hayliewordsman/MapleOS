@@ -21,6 +21,15 @@ def run(*args):
         return None
 
 
+def compute_board(path=Path("/sys/firmware/devicetree/base/compatible")):
+    """Match the upstream Max board specifically, including on a touch display."""
+    try:
+        ids = path.read_bytes().split(b"\0")
+    except OSError:
+        return False
+    return b"xunlong,orangepi-5-max" in ids and b"rockchip,rk3588" in ids
+
+
 def system_info():
     """Read only local facts. Detecting a launcher must never run it."""
     info = {
@@ -28,6 +37,8 @@ def system_info():
         "waydroid": bool(shutil.which("waydroid")),
         "wine": bool(shutil.which("wine") or shutil.which("wine64")),
     }
+    if compute_board():
+        info["board"] = "Orange Pi 5 Max · RK3588"
     try:
         info["account"] = pwd.getpwuid(os.getuid()).pw_name
         usage = shutil.disk_usage(Path.home())

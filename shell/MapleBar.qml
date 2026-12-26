@@ -9,6 +9,7 @@ Item {
     property string detail: ""
     property bool expanded: false
     property bool mobile: false
+    property bool touch: false
     property bool compact: false
     property color accent: Style.accent
     signal minimize
@@ -43,6 +44,7 @@ Item {
             Layout.fillWidth: true
         }
         Tool {
+            implicitWidth: bar.touch ? 48 : 36; implicitHeight: implicitWidth
             visible: !bar.mobile
             symbol: "minus"
             size: 17
@@ -50,6 +52,7 @@ Item {
             onClicked: bar.minimize()
         }
         Tool {
+            implicitWidth: bar.touch ? 48 : 36; implicitHeight: implicitWidth
             visible: !bar.mobile
             symbol: bar.expanded ? "copy" : "square"
             size: 14
@@ -57,6 +60,7 @@ Item {
             onClicked: bar.resizeWindow()
         }
         Tool {
+            implicitWidth: bar.touch ? 48 : 36; implicitHeight: implicitWidth
             symbol: bar.mobile ? "arrow-left" : "x"
             size: 18
             hint: "Close"
@@ -65,7 +69,7 @@ Item {
     }
     MouseArea {
         anchors.fill: parent
-        anchors.rightMargin: 141
+        anchors.rightMargin: bar.touch ? 174 : 141
         enabled: !bar.mobile
         property point start
         onPressed: mouse => {

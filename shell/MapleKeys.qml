@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic
 // Hardware profile selected by the device session, never by screen dimensions.
 Preview {
     id: device
+    symbolsOnly: true
     width: 358
     height: 360
     shortcuts: KeySetup {

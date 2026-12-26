@@ -36,12 +36,19 @@ print("PASS standalone and shell leaves have transparent veins")
 engine = QQmlApplicationEngine()
 engine.load(str(root / "shell" / "SessionReview.qml"))
 window = engine.rootObjects()[0]
+preferences = window.findChild(QtQuick.QQuickWindow, "settingsWindow")
 window.resize(1440, 900)
 QTest.qWait(100)
 
 
 def item(name, parent=None):
     # Repeater delegates are children in the visual tree.
+    if parent is None:
+        other = preferences
+        if other and other.isVisible():
+            found = item(name, other.contentItem())
+            if found is not None:
+                return found
     parent = parent or window.contentItem()
     if parent.objectName() == name:
         return parent
@@ -56,7 +63,7 @@ def click(name):
     control = item(name)
     assert control.isVisible() and control.isEnabled(), name
     center = control.mapToScene(QPointF(control.width() / 2, control.height() / 2))
-    QTest.mouseClick(window, Qt.LeftButton, pos=center.toPoint())
+    QTest.mouseClick(preferences if preferences.isVisible() else window, Qt.LeftButton, pos=center.toPoint())
     QTest.qWait(250)
 
 
@@ -92,7 +99,7 @@ assert item("lightMode").property("chosen")
 click("darkMode")
 assert item("darkMode").property("chosen")
 click("settingsAbout")
-assert item("aboutVersion").property("text") == "Version 0.7-dev"
+assert item("aboutVersion").property("text") == "Version 0.7.1"
 click("closeSettings")
 QTest.qWait(250)
 QTest.mouseClick(window, Qt.RightButton, pos=QPoint(1070, 252))

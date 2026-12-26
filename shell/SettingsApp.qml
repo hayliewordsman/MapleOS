@@ -50,8 +50,17 @@ Surface {
     readonly property string page: section || (split ? "Appearance" : "")
     signal control(string key, int value)
     signal dismiss()
+    signal minimize()
+    signal pairNotes()
+    readonly property bool windowed: layoutName !== "Mobile"
+    readonly property bool touch: layoutName === "Tablet"
+    readonly property bool expanded: windowed && Window.window?.visibility === Window.FullScreen
+    function zoom() {
+        if (expanded) Window.window.showNormal()
+        else Window.window.showFullScreen()
+    }
     signal editKeys()
-    floating: layoutName !== "Mobile"
+    floating: windowed && !expanded
     function back() {
         if (credits) section = "About maplOS"
         else if (section && !split) section = ""
@@ -66,7 +75,7 @@ Surface {
         property bool side: false
         property bool active: false
         Layout.fillWidth: true
-        implicitHeight: app.compact ? 40 : side ? 43 : 54
+        implicitHeight: app.compact ? 40 : side ? (app.touch ? 52 : 43) : 54
         padding: app.compact ? 6 : 10
         hoverEnabled: true
         opacity: enabled ? 1 : .6
@@ -125,8 +134,44 @@ Surface {
             onMoved: if (!pressed) app.control(level.key, Math.round(value))
         }
     }
+    component FrameButton: Tool {
+        ToolTip.visible: !app.touch && hovered
+        implicitWidth: app.touch ? 48 : 38
+        implicitHeight: implicitWidth
+    }
+    RowLayout {
+        id: titlebar
+        visible: app.windowed
+        anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+        anchors.leftMargin: 18; anchors.rightMargin: 8
+        height: visible ? (app.touch ? 58 : 48) : 0
+        spacing: 4
+        Glyph { symbol: "settings"; size: 21; tint: Style.accent }
+        MapleText { text: "Settings"; Layout.leftMargin: 6; emphasis: 650; font.pixelSize: 18 }
+        Item {
+            Layout.fillWidth: true; Layout.fillHeight: true
+            MouseArea {
+                anchors.fill: parent
+                onPressed: if (!app.expanded) app.Window.window.startSystemMove()
+                onDoubleClicked: app.zoom()
+            }
+        }
+        FrameButton {
+            visible: app.live && app.width >= 400 &&
+                     (app.displaySize.width >= 800 || app.displaySize.height >= 856)
+            objectName: "pairSettings"; symbol: "panels-top-left"
+            hint: "Arrange beside Notes"
+            onClicked: app.pairNotes()
+        }
+        FrameButton { objectName: "minimizeSettings"; symbol: "minus"; hint: "Minimize Settings"; onClicked: app.minimize() }
+        FrameButton { objectName: "zoomSettings"; symbol: app.expanded ? "copy" : "square"; size: 16
+            hint: app.expanded ? "Restore size" : "Maximize Settings"; onClicked: app.zoom() }
+        FrameButton { objectName: "closeSettings"; symbol: "x"; hint: "Close Settings"; onClicked: app.dismiss() }
+    }
+    Rectangle { anchors.top: titlebar.bottom; width: parent.width; height: 1; visible: app.windowed; color: Style.rule }
     RowLayout {
         anchors.fill: parent
+        anchors.topMargin: titlebar.height
         spacing: 0
         ColumnLayout {
             visible: app.split || !app.page
@@ -137,6 +182,7 @@ Surface {
             spacing: app.compact ? 4 : 13
             RowLayout {
                 Layout.fillWidth: true
+                visible: !app.windowed
                 Tool {
                     visible: !app.split
                     symbol: "arrow-left"; hint: "Back to Apps"
@@ -233,12 +279,6 @@ Surface {
                     Layout.fillWidth: true
                     font.pixelSize: app.credits && app.width < 480 ? 17 : app.compact ? 22 : 25
                     emphasis: 650
-                }
-                Tool {
-                    objectName: "closeSettings"
-                    visible: app.floating
-                    symbol: "x"; hint: "Close Settings"
-                    onClicked: app.dismiss()
                 }
             }
             ColumnLayout {
@@ -445,6 +485,12 @@ Surface {
                     font.pixelSize: 14
                 }
             }
+            MapleText {
+                visible: app.about && !!app.status.system?.board
+                text: app.status.system?.board || ""
+                color: Style.muted
+                font.pixelSize: 14
+            }
             Setting {
                 visible: app.about
                 objectName: "openSource"
@@ -452,6 +498,21 @@ Surface {
                 symbol: "book-open"; tone: 3
                 onClicked: app.select(text)
             }
+        }
+    }
+
+    // Provide an explicit edge target on frameless Wayland windows.
+    MouseArea {
+        objectName: "resizeSettings"
+        anchors.right: parent.right; anchors.bottom: parent.bottom
+        width: app.touch ? 36 : 22; height: width
+        visible: app.windowed && !app.expanded
+        cursorShape: Qt.SizeFDiagCursor
+        onPressed: app.Window.window.startSystemResize(Qt.RightEdge | Qt.BottomEdge)
+        Rectangle {
+            anchors.centerIn: parent
+            rotation: -45; width: app.touch ? 15 : 10; height: 3; radius: 1
+            color: Style.muted
         }
     }
 }

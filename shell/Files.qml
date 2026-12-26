@@ -8,6 +8,7 @@ import "MapleUI"
 Surface {
     id: files
     property bool expanded: false
+    property bool touch: false
     property bool nativeWindow: false
     signal closeFiles()
     signal zoom()
@@ -34,6 +35,7 @@ Surface {
         anchors.fill: parent
         spacing: 0
         MapleBar {
+            touch: files.touch
             label: "Files"; glyph: "folder"; detail: files.folderName
             Layout.fillWidth: true
             expanded: files.expanded

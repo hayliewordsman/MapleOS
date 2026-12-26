@@ -1,4 +1,4 @@
-# Maple Keys input and first run
+# mapl keys input and first run
 
 The [Keys session](../shell/MapleKeys.qml) has two assignable buttons. Each
 starts Off and can stay Off. The centre sensor is reserved for fingerprint
@@ -22,6 +22,31 @@ applies the draft. Cancel preserves both previous assignments. On a persistent
 account, settings live in `$XDG_CONFIG_HOME/MapleOS/shortcuts.ini` (normally
 `~/.config/MapleOS/shortcuts.ini`). Only action IDs and setup completion are
 stored. The generic preview and external keyboards do not trigger setup.
+
+## Sym in the Sway session
+
+Set `MAPL_FORM_FACTOR=keys` in the session environment for mapl keys.
+Use the physical keyboard to type. Press **Sym** in an editor to open
+three pages of symbols and two pages of emoji. Pick a character to insert
+it at the cursor. Press **Sym** again or tap the down arrow to close.
+The Keys profile suppresses automatic keyboards, QWERTY, suggestions, numeric
+keypads and the on-screen keyboard launchers. The Keyboard shortcuts control
+still edits the Triangle and Square assignments.
+
+The provisional board contract uses Linux `KEY_F24` (evdev 194) on the
+`Maple Keys keyboard` typing device. The Sway binding only applies to
+that device and ignores key repeat. The code is a test convention pending
+an ODM trace. Set `MAPL_SYM_EVDEV` to the verified decimal Linux keycode
+and `MAPL_SYM_DEVICE` to the exact typing device identifier from
+`swaymsg -t get_inputs` if the board uses different values. The session
+adds the XKB offset of eight. Never bind the navigation or biometric
+device for Sym.
+
+Run `make sym-test` to test the isolated Sway profile. The test sends
+simulated Sym events and inserts characters in Notes and an independent
+Wayland client. The standalone Qt setup preview below covers first-run
+shortcuts. Physical wiring, key repeat, suspend and lock-screen isolation
+still require a board.
 
 ## Exercise the session
 

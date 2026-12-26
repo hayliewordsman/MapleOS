@@ -8,6 +8,7 @@ Surface {
     signal launch(string destination)
 
     property var tasks: []
+    property bool settingsVisible: false
     property bool filesVisible: false
     property bool musicEnabled: false
     property bool officeVisible: false
@@ -88,6 +89,7 @@ Surface {
                     Rectangle {
                         visible: action.group ? action.group.windows.length > 0
                               : action.label === "Notes" && dock.notesVisible
+                                || action.label === "Settings" && dock.settingsVisible
                                 || action.label === "Office" && dock.officeVisible
                                 || action.label === "Music" && dock.musicVisible || action.label === "Files" && dock.filesVisible
                         anchors.horizontalCenter: parent.horizontalCenter; y: parent.height + 6

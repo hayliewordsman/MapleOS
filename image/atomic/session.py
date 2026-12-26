@@ -14,6 +14,8 @@ from tracker import Tracker
 from music import Music
 from documents import Documents
 from office import Office
+from touch import TouchController
+from devices import compute_board
 
 
 def sway(*args):
@@ -49,6 +51,9 @@ class Session:
         self.officeLayout = QTimer(root, singleShot=True, interval=125)
         self.officeLayout.timeout.connect(lambda: self.place_app("mapl office"))
         root.focusOffice.connect(self.officeLayout.start)
+        self.settingsLayout = QTimer(root, singleShot=True, interval=140)
+        self.settingsLayout.timeout.connect(lambda: self.place_app("mapl Settings"))
+        root.focusSettings.connect(self.settingsLayout.start)
         self.documents = Documents(root)
         root.setProperty("noteExporter", self.documents)
         self.music = Music(root)
@@ -57,6 +62,14 @@ class Session:
         app.aboutToQuit.connect(self.tracker.stop)
         self.builtin = os.getenv("MAPLE_HANDSET") or app.primaryScreen().name()
         self.external = None
+        # Read the primary device class once. Attaching a mouse must not
+        # turn a tablet into a desktop. A board profile can override detection.
+        profile = os.environ.get("MAPL_FORM_FACTOR", "auto")
+        try:
+            touch = any(d.get("type") == "touch" for d in sway("-t", "get_inputs"))
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired):
+            touch = False
+        root.setProperty("touchPrimary", profile == "tablet" or (profile == "auto" and touch and not compute_board()))
         self.layout = QTimer(app)
         self.layout.setSingleShot(True)
         self.layout.timeout.connect(self.place)
@@ -66,10 +79,45 @@ class Session:
         root.focusPlayer.connect(self.musicLayout.start)
         root.layoutRequested.connect(self.request)
         root.notesFocusRequested.connect(self.focus)
+        self.typing_window = None
+        self.fit_timer = QTimer(root, singleShot=True, interval=110)
+        self.fit_timer.timeout.connect(self.fit_editor)
+        root.heightChanged.connect(lambda *_: self.fit_timer.start() if self.typing_window else None)
+        self.touch = TouchController(app, root, self)
         app.screenAdded.connect(self.watch)
         app.screenRemoved.connect(lambda _: QTimer.singleShot(0, self.refresh))
         for screen in app.screens():
             self.watch(screen)
+
+    def reserve_editor(self, target):
+        """Save a floating tablet window before the panel changes the work area."""
+        if target is self.root or not self.root.property("tablet"):
+            return
+        try:
+            node = dict(windows(sway("-t", "get_tree"))).get(target.title())
+            if node and node["focused"] and not node.get("fullscreen_mode"):
+                self.typing_window = (node["id"], node["rect"], target.minimumHeight())
+        except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            print("Keyboard placement:", exc, file=sys.stderr)
+
+    def fit_editor(self, restore=False):
+        if not self.typing_window:
+            return
+        ident, rect, minimum = self.typing_window
+        y, h = rect["y"], rect["height"]
+        if restore:
+            self.typing_window = None
+            self.fit_timer.stop()
+        else:
+            top = self.root.screen().geometry().y()
+            bottom = top + self.root.height() - 30
+            h = min(h, max(minimum, bottom - top - 52))
+            y = max(top, min(y, bottom - h))
+        try:
+            sway(f'[con_id={ident} pid={os.getpid()}] resize set {rect["width"]} {h}, '
+                 f'move absolute position {rect["x"]} {y}')
+        except (RuntimeError, OSError, ValueError, subprocess.TimeoutExpired) as exc:
+            print("Keyboard layout:", exc, file=sys.stderr)
 
     def stop_devices(self):
         self.refresh_status.stop()
@@ -103,6 +151,8 @@ class Session:
         QTimer.singleShot(0, self.refresh)
 
     def refresh(self):
+        if self.touch.active:
+            self.touch.show(False)
         screens = {s.name(): s for s in self.app.screens()}
         if not screens:
             return
@@ -113,7 +163,8 @@ class Session:
         if external is None:
             self.external = None
             geometry = screens[self.builtin].geometry()
-            self.root.undock(geometry.width() >= 800 and geometry.height() >= 600)
+            windowed = min(geometry.width(), geometry.height()) >= 600
+            self.root.undock(windowed)
             self.request()
             return
         self.external = external
@@ -127,7 +178,14 @@ class Session:
         try:
             node = dict(windows(sway("-t", "get_tree"))).get(title)
             if node:
-                sway(f'[con_id={node["id"]}] floating enable, move to output {target}, focus')
+                cmd = f'[con_id={node["id"]}] floating enable, move to output {target}'
+                if not self.external and self.root.property("tablet") and not node.get("fullscreen_mode"):
+                    rect = self.app.primaryScreen().geometry()
+                    w = min(node["rect"]["width"], rect.width() - 32)
+                    h = min(node["rect"]["height"], rect.height() - 164)
+                    cmd += (f", resize set {w} {h}, move absolute position "
+                            f"{rect.x() + (rect.width()-w)//2} {rect.y() + (rect.height()-h-50)//2}")
+                sway(cmd + ", focus")
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
             print(title, "placement:", exc, file=sys.stderr)
 
@@ -139,6 +197,7 @@ class Session:
                 self.request()
 
     def request(self):
+        self.touch.next_update.start()
         self.attempts = 0
         self.layout.start(100)
 
@@ -157,6 +216,8 @@ class Session:
                 desk = clients["Maple Desktop"]["id"]
                 sway(f"[con_id={phone}] move to output {self.builtin}, floating disable, border none; "
                      f"[con_id={desk}] move to output {target}, floating disable, border none")
+            if "mapl Settings" in clients:
+                self.settingsLayout.start()
             if self.root.findChild(QtQuick.QQuickWindow, "officeWindow").isVisible():
                 self.officeLayout.start()
             if not self.root.findChild(QtQuick.QQuickWindow, "notesWindow").isVisible():
@@ -165,8 +226,12 @@ class Session:
             rect = next(s["rect"] for s in sway("-t", "get_outputs")
                         if s["name"] == target)
             w, h = min(550, rect["width"] - 400), min(544, rect["height"] - 110)
-            x = rect["x"] + (rect["width"] + min(390, rect["width"] - w - 16) - w) // 2
-            y = rect["y"] + (rect["height"] - h - 35) // 2
+            tablet = not self.external and self.root.property("tablet")
+            if tablet:
+                w, h = min(600, rect["width"] - 38), min(610, rect["height"] - 164)
+            offset = 0 if tablet else min(390, rect["width"] - w - 16)
+            x = rect["x"] + (rect["width"] + offset - w) // 2
+            y = rect["y"] + (rect["height"] - h - (50 if tablet else 35)) // 2
             sway(f"[con_id={note}] floating enable, move to output {target}, "
                  f"resize set {w} {h}, move absolute position {x} {y}, focus")
             self.root.property("note").forceActiveFocus()

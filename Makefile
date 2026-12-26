@@ -5,6 +5,7 @@ test: build/test-presentation
 	python3 tests/tasks.py
 	python3 tests/office_suite.py
 	python3 tests/devices.py
+	python3 tests/keyboard_policy.py
 	python3 tests/session_supervisor.py
 
 build/test-presentation: tests/presentation.cpp shell/presentation.hpp
@@ -73,3 +74,19 @@ frame-test:
 .PHONY: atomic-installer
 atomic-installer:
 	sh image/installer/build.sh
+
+.PHONY: tablet-test
+tablet-test:
+	sh tests/docking.sh tablet
+
+.PHONY: keyboard-test
+keyboard-test:
+	sh tests/docking.sh keyboard
+
+.PHONY: fields-test
+fields-test:
+	sh tests/docking.sh fields
+
+.PHONY: sym-test
+sym-test:
+	sh tests/docking.sh sym

@@ -6,6 +6,7 @@ Row {
     id: bar
     required property MapleTheme theme
     required property int page
+    property string prefix: "tab"
     required property int unread
     signal navigate(int destination)
 
@@ -16,7 +17,7 @@ Row {
             required property int index
             required property string modelData
             readonly property bool current: index === bar.page
-            objectName: "tab" + modelData
+            objectName: bar.prefix + modelData
             width: bar.width / 3
             height: bar.height
             Accessible.role: Accessible.PageTab

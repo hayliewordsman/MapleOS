@@ -8,6 +8,7 @@ ListView {
     property var groups: []
     required property string noteTitle
     property bool includeNotes: true
+    property bool includeSettings: false
     property bool includeFiles: false
     property bool includeOffice: false
     property string officeTitle: ""
@@ -28,6 +29,8 @@ ListView {
                 icon: "notebook-pen",
                 tone: 0
             });
+        if (includeSettings)
+            rows.push({id: -5, label: "Settings", title: "System preferences", icon: "settings", tone: 5});
         if (includeFiles)
             rows.push({
                 id: -3,

@@ -8,7 +8,7 @@ ApplicationWindow {
     width: 1280
     height: 800
     minimumWidth: 320
-    minimumHeight: 320
+    minimumHeight: keyboardOpen ? 150 : 320
     visible: true
     title: "maplOS  •  Hub preview"
     color: theme.canvas
@@ -22,6 +22,7 @@ ApplicationWindow {
     // A docked session can give the existing editor a real Wayland window.
     property Item noteHost: null
     property bool shellOnly: false
+    property bool externalWorkspace: false
     property bool liveSession: false
     property var tasks: []
     property var deviceState: ({})
@@ -60,7 +61,7 @@ ApplicationWindow {
     signal requestNotes()
     signal hideNotes()
     signal resizeNotes()
-    function showOverview() { phone.navigate(1) }
+    function showOverview() { if (tablet) tabletPages.navigate(1); else phone.navigate(1) }
     function editNote() { runShortcut("notes") }
     property bool maximized: false
     property bool minimized: false
@@ -74,18 +75,26 @@ ApplicationWindow {
         source: "MapleUI/NorthShore.jpg"
         fillMode: Image.PreserveAspectCrop
         horizontalAlignment: root.mobile ? Image.AlignRight : Image.AlignHCenter
-        Rectangle { anchors.fill: parent; color: "#5624181a"; visible: root.mobile }
+        Rectangle { anchors.fill: parent; color: root.tablet ? "#60201016" : "#5624181a"; visible: !root.desktopMode }
     }
     MapleTheme { id: theme; objectName: "theme" }
     readonly property MapleTheme paletteTokens: theme
 
-    readonly property bool mobile: Math.min(width, height) < 600
+    // A keyboard or mouse does not change a touch-first device's layout.
+    signal keyboardRequested()
+    property bool keyboardAvailable: false
+    property bool symbolsOnly: false
+    property bool keyboardOpen: false
+    property bool touchPrimary: Qt.application.arguments.includes("--tablet")
+    readonly property bool mobile: Math.min(width, height) < 600 && !shellOnly
+    readonly property bool tablet: touchPrimary && !mobile && (shellOnly || Math.min(width, height) >= 600)
+    readonly property bool desktopMode: !mobile && !tablet
     readonly property bool inApp: mobile && !!phone.activeApp
-    readonly property bool wide: !mobile && width >= 800
-    readonly property int page: phone.currentIndex
+    readonly property bool wide: desktopMode && width >= 800
+    readonly property int page: tablet ? tabletPages.currentIndex : phone.currentIndex
     property bool overlayOpen: true
     property bool pinned: true
-    readonly property bool opened: mobile ? page === 0 : overlayOpen
+    readonly property bool opened: !desktopMode ? page === 0 : overlayOpen
     property bool peeking: false
     readonly property bool alongside: wide && pinned && opened
     readonly property bool showing: opened || peeking
@@ -100,12 +109,16 @@ ApplicationWindow {
         peeking = !peeking
     }
     function runShortcut(name) {
-        if (configuringKeys || settingsPopup.visible) return
+        if (configuringKeys) return
         if (name === "controls") {
             setControls(!controlsOpen)
             return
         }
         setControls(false)
+        if (tablet && (name === "overview" || name === "apps")) {
+            tabletPages.navigate(name === "apps" ? 2 : 1)
+            return
+        }
         if (name === "notes") {
             if (noteHost || shellOnly) { requestNotes(); return }
             if (mobile) phone.launch(phone.samples[0])
@@ -130,14 +143,16 @@ ApplicationWindow {
     function setControls(open) {
         peeking = false
         controlsOpen = open
-        if (open)
+        if (open) {
+            if (tablet && tabletWorking) tabletHome()
             controls.forceActiveFocus()
+        }
     }
 
     onMobileChanged: {
         applications.close()
         previewOverview.close()
-        settingsPopup.close()
+        if (mobile) closeSettingsWindow()
         desktopMenu.close()
         paired = filesOpen = false
         peeking = false
@@ -149,6 +164,7 @@ ApplicationWindow {
     function openHub() {
         setControls(false)
         paired = false
+        if (tablet) { tabletPages.navigate(0); return }
         if (mobile) {
             phone.navigate(0)
             inbox.forceActiveFocus()
@@ -158,6 +174,7 @@ ApplicationWindow {
         }
     }
     function dismiss() {
+        if (keyboardOpen) { keyboardRequested(); return }
         if (controlsOpen) {
             setControls(false)
             return
@@ -176,6 +193,7 @@ ApplicationWindow {
             return
         }
         peeking = false
+        if (tablet) { showOverview(); return }
         if (mobile) {
             if (opened || phone.activeApp)
                 phone.navigate(1)
@@ -186,10 +204,10 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Ctrl+Shift+H"
-        enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible && !previewOverview.visible
+        enabled: !root.configuringKeys && !applications.visible && !previewOverview.visible
         onActivated: root.controlsOpen ? root.openHub() : root.opened ? root.dismiss() : root.openHub()
     }
-    Shortcut { sequence: "Escape"; enabled: !root.configuringKeys && !settingsPopup.visible && !applications.visible && !previewOverview.visible && (root.controlsOpen || root.showing || root.inApp || (notes.visible && notes.browsing && !root.noteHost)); onActivated: root.dismiss() }
+    Shortcut { sequence: "Escape"; enabled: !root.configuringKeys && !applications.visible && !previewOverview.visible && (root.controlsOpen || root.showing || root.inApp || (notes.visible && notes.browsing && !root.noteHost)); onActivated: root.dismiss() }
 
     // The Sway session presents TaskList in its own managed window.
     Popup {
@@ -214,9 +232,11 @@ ApplicationWindow {
                 Layout.preferredHeight: Math.min(contentHeight, root.height - 150)
                 noteTitle: notes.currentTitle
                 includeFiles: root.filesOpen
+                includeSettings: root.settingsOpen
                 onBuiltIn: name => {
                     previewOverview.close()
-                    if (name === "Files") root.openFiles()
+                    if (name === "Settings") root.openSettings()
+                    else if (name === "Files") root.openFiles()
                     else root.runShortcut("notes")
                 }
             }
@@ -245,18 +265,20 @@ ApplicationWindow {
     }
     Shortcut {
         sequence: "Alt+F3"
-        enabled: !root.mobile && !root.configuringKeys && !settingsPopup.visible
+        enabled: root.desktopMode && !root.configuringKeys
         onActivated: applications.visible ? applications.close() : applications.open()
     }
 
     signal snapRequested(string mode)
     property bool filesOpen: false
+    property bool filesMinimized: false
     property bool filesOnTop: true
     property bool paired: false
     property bool filesExpanded: false
     property real filesDx: 0
     property real filesDy: 0
     function openFiles() {
+        filesMinimized = false
         filesOnTop = true
         filesOpen = true
         if (liveSession) filesWindow.requestActivate()
@@ -267,13 +289,21 @@ ApplicationWindow {
         if (liveSession) {
             requestNotes()
             openFiles()
+            snapDelay.mode = "pair"
             snapDelay.restart()
         } else {
             openFiles()
             paired = true
         }
     }
-    Timer { id: snapDelay; interval: 350; onTriggered: root.snapRequested("pair") }
+    function pairSettings() {
+        if (!liveSession) return
+        overlayOpen = false
+        requestNotes()
+        snapDelay.mode = "settings-pair"
+        snapDelay.restart()
+    }
+    Timer { id: snapDelay; property string mode: "pair"; interval: 420; onTriggered: root.snapRequested(mode) }
     Window {
         id: filesWindow
         objectName: "filesWindow"
@@ -282,15 +312,16 @@ ApplicationWindow {
         color: "transparent"
         width: 740; height: 515
         minimumWidth: 330; minimumHeight: 300
-        visible: root.liveSession && root.filesOpen && root.visible && !root.mobile
+        visible: root.liveSession && root.filesOpen && !root.filesMinimized && root.visible && !root.mobile
         onClosing: event => { event.accepted = false; root.filesOpen = false }
     }
     Files {
         id: browser
         objectName: "files"
+        touch: root.tablet
         nativeWindow: root.liveSession
         parent: nativeWindow ? filesWindow.contentItem : root.contentItem
-        visible: root.filesOpen && !root.mobile
+        visible: root.filesOpen && !root.filesMinimized && !root.mobile
         z: root.liveSession || root.filesOnTop ? 1 : 0
         expanded: root.filesExpanded
         width: nativeWindow ? parent.width : expanded ? parent.width - 24 : root.paired ? notes.width : Math.min(750, parent.width - 38)
@@ -314,7 +345,7 @@ ApplicationWindow {
         anchors.fill: parent
         z: -1
         acceptedButtons: Qt.RightButton
-        enabled: !root.mobile && !root.controlsOpen
+        enabled: root.desktopMode && !root.controlsOpen
         onClicked: mouse => {
             const pt = mapToItem(Overlay.overlay, mouse.x, mouse.y)
             desktopMenu.x = Math.max(8, Math.min(pt.x, root.width - desktopMenu.width - 10))
@@ -360,54 +391,73 @@ ApplicationWindow {
         }
     }
 
+    property bool settingsOpen: false
+    property bool settingsMinimized: false
+    property alias settingsWindow: preferencesWindow
+    signal focusSettings()
+    function closeSettingsWindow() {
+        if (settingsOpen) root.requestActivate()
+        settingsOpen = false
+        settingsMinimized = false
+    }
     function openSettings(section = "") {
         setControls(false)
-        if (mobile) phone.launch({name: "Settings"})
-        else settingsPopup.open()
-        settings.resetNavigation(section)
+        if (mobile) {
+            phone.launch({name: "Settings"})
+            settings.resetNavigation(section)
+            return
+        }
+        if (tablet && page !== 1) tabletPages.navigate(1)
+        if (!settingsOpen || section) settings.resetNavigation(section)
+        settingsOpen = true
+        settingsMinimized = false
+        preferencesWindow.requestActivate()
+        focusSettings()
     }
-
-    Popup {
-        id: settingsPopup
-        objectName: "settingsPopup"
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        modal: true
-        focus: true
-        popupType: root.liveSession ? Popup.Window : Popup.Item
-        dim: popupType === Popup.Item
-        Overlay.modal: Rectangle { color: "#aa100c0d" }
-        padding: 0
-        width: Math.min(868, parent.width - 32)
-        height: Math.min(654, parent.height - 32)
-        background: null
-        contentItem: Item { id: desktopSettings }
-        closePolicy: Popup.CloseOnPressOutside
-        Shortcut { sequence: "Escape"; enabled: settingsPopup.visible; onActivated: settings.back() }
+    ApplicationWindow {
+        id: preferencesWindow
+        objectName: "settingsWindow"
+        title: "mapl Settings"
+        transientParent: null
+        modality: Qt.NonModal
+        flags: Qt.FramelessWindowHint | Qt.Window
+        color: "transparent"
+        visible: root.visible && !root.mobile && root.settingsOpen && !root.settingsMinimized
+        minimumWidth: 350; minimumHeight: 340
+        width: Math.min(root.tablet ? 740 : 808, root.width - 44)
+        height: Math.min(665, root.tablet && root.liveSession ? root.screen.height - 164 : root.height - 156)
+        onClosing: event => {
+            event.accepted = false
+            root.closeSettingsWindow()
+        }
+        Shortcut { sequence: "Escape"; onActivated: settings.back() }
+        Shortcut { sequence: "Ctrl+W"; onActivated: root.closeSettingsWindow() }
     }
     SettingsApp {
         id: settings
         objectName: "settingsApp"
-        parent: root.mobile ? phone.settingsPage : desktopSettings
+        parent: root.mobile ? phone.settingsPage : preferencesWindow.contentItem
         anchors.fill: parent
         theme: root.paletteTokens
         installed: root.installedApps
         onRefreshApps: root.scanApps()
-        layoutName: root.mobile ? "Mobile" : root.wide ? "Desktop" : "Tablet"
+        layoutName: root.mobile ? "Mobile" : root.tablet ? "Tablet" : "Desktop"
         displaySize: Qt.size(root.width, root.height)
         status: root.status
         live: root.liveSession
         onControl: (key,value) => root.control(key,value)
         hasShortcutKeys: !!root.shortcuts
         onEditKeys: root.shortcuts.edit()
+        onPairNotes: root.pairSettings()
+        onMinimize: root.settingsMinimized = true
         onDismiss: {
             if (root.mobile) phone.navigate(2)
-            else settingsPopup.close()
+            else root.closeSettingsWindow()
         }
     }
 
     header: Rectangle {
-        height: root.compact ? 28 : root.mobile ? 46 : 40
+        height: root.tablet ? 48 : root.compact ? 28 : root.mobile ? 46 : 40
         color: root.mobile && !root.showing && !root.controlsOpen && !phone.activeApp && !Style.light ? "#30000000" : Style.surface
         RowLayout {
             anchors.fill: parent
@@ -416,7 +466,7 @@ ApplicationWindow {
             AbstractButton {
                 id: brand
                 objectName: "openApplications"
-                visible: !root.mobile
+                visible: root.desktopMode
                 implicitWidth: logo.implicitWidth + 12
                 implicitHeight: 34
                 Layout.leftMargin: -6
@@ -436,11 +486,11 @@ ApplicationWindow {
                     Wordmark { objectName: "headerWordmark"; Accessible.ignored: true }
                 }
             }
-            MapleText { visible: root.mobile; text: Qt.formatTime(root.now, Preferences.clock24 ? "HH:mm" : "h:mm"); emphasis: 700; font.pixelSize: 15 }
-            Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
+            MapleText { visible: !root.desktopMode; text: Qt.formatTime(root.now, Preferences.clock24 ? "HH:mm" : "h:mm"); emphasis: 700; font.pixelSize: 15 }
+            Rectangle { visible: root.desktopMode; color: Style.rule; width: 1; height: 16 }
             Tool {
                 objectName: "desktopOverview"
-                visible: !root.mobile
+                visible: root.desktopMode
                 symbol: "panels-top-left"
                 text: "Overview"
                 selected: previewOverview.visible
@@ -448,7 +498,7 @@ ApplicationWindow {
             }
             Tool {
                 objectName: "hub"
-                visible: !root.mobile
+                visible: root.desktopMode
                 symbol: "inbox"
                 text: Preferences.badges && !Preferences.quiet && root.unread ? "Hub  ·  " + root.unread : "Hub"
                 selected: root.showing
@@ -461,6 +511,15 @@ ApplicationWindow {
                 }
             }
             Item { Layout.fillWidth: true }
+            Tool {
+                objectName: "toggleKeyboard"
+                visible: root.keyboardAvailable && !root.symbolsOnly && !root.desktopMode && !root.externalWorkspace
+                symbol: "keyboard"; hint: root.keyboardOpen ? "Hide keyboard" : "Show keyboard"
+                selected: root.keyboardOpen
+                Layout.preferredWidth: 48; Layout.preferredHeight: parent.height
+                onClicked: root.keyboardRequested()
+                focusPolicy: Qt.NoFocus
+            }
             AbstractButton {
                 objectName: "openControls"
                 implicitWidth: icons.implicitWidth + 8
@@ -479,8 +538,8 @@ ApplicationWindow {
                     Glyph { anchors.verticalCenter: parent.verticalCenter; visible: !root.liveSession; symbol: "battery-full"; size: 22 }
                 }
             }
-            Rectangle { visible: !root.mobile; color: Style.rule; width: 1; height: 16 }
-            MapleText { visible: !root.mobile; text: Qt.formatDateTime(root.now, (root.width >= 760 && Preferences.showDate ? "ddd, MMM d    " : "") + root.timeFormat); font.pixelSize: 14; emphasis: 500 }
+            Rectangle { visible: root.desktopMode; color: Style.rule; width: 1; height: 16 }
+            MapleText { visible: root.desktopMode; text: Qt.formatDateTime(root.now, (root.width >= 760 && Preferences.showDate ? "ddd, MMM d    " : "") + root.timeFormat); font.pixelSize: 14; emphasis: 500 }
         }
         DragHandler {
             target: null
@@ -492,6 +551,52 @@ ApplicationWindow {
         }
     }
 
+    signal minimizeTabletApps()
+    property bool tabletMediaVisible: false
+    readonly property bool tabletWorking: tablet && (!minimized || (filesOpen && !filesMinimized)
+        || (settingsOpen && !settingsMinimized) || tabletMediaVisible
+        || (!externalWorkspace && tasks.some(group => group.windows.some(win => win.visible && !win.hidden))))
+    function tabletHome() {
+        if (!tablet) return
+        minimized = filesMinimized = settingsMinimized = true
+        minimizeTabletApps()
+        if (externalWorkspace) return
+        for (const group of tasks)
+            for (const win of group.windows)
+                if (win.visible && !win.hidden) taskAction(win.id, "hide")
+    }
+    function tabletLaunch(key, external) {
+        if (["texts", "email", "calendar", "calls", "hub"].includes(key)) { runShortcut(key); return }
+        if (tabletPages.currentIndex !== 1) tabletPages.setCurrentIndex(1)
+        if (external) launchInstalled(key)
+        else if (key === "office") requestOffice()
+        else if (key === "music") requestMusic()
+        else if (key === "settings") openSettings()
+        else if (key === "files") openFiles()
+        else runShortcut(key)
+    }
+    onTabletChanged: if (tablet) {
+        minimized = true
+        overlayOpen = false
+        Qt.callLater(scanApps)
+    }
+    TabletHome {
+        id: tabletPages
+        objectName: "tabletPages"
+        anchors.fill: parent
+        visible: root.tablet
+        enabled: !root.controlsOpen
+        shell: root
+        inbox: inbox
+        catalog: applications.entries.concat([
+            {name:"Messages",key:"texts",icon:"message-circle",tone:0},
+            {name:"Mail",key:"email",icon:"mail",tone:1},
+            {name:"Calls",key:"calls",icon:"phone",tone:3},
+            {name:"Calendar",key:"calendar",icon:"calendar-days",tone:2}
+        ]).sort((a,b) => a.name.localeCompare(b.name))
+        working: root.tabletWorking
+        onLaunch: (key, external) => root.tabletLaunch(key, external)
+    }
     MobilePages {
         id: phone
         objectName: "pages"
@@ -537,6 +642,7 @@ ApplicationWindow {
             exporter: root.noteExporter
             theme: root.paletteTokens
             mobile: !root.noteHost && root.mobile
+            touch: root.tablet && !root.externalWorkspace
             nativeWindow: !!root.noteHost
             maximized: root.maximized
             width: nativeWindow || !floating ? parent.width : root.paired ? Math.floor((parent.width - 36)/2) : Math.min(parent.width - 16, root.width >= 1200 ? 540 : 492)
@@ -557,13 +663,14 @@ ApplicationWindow {
         id: dock
         objectName: "dock"
         z: 2
-        visible: !root.mobile
+        visible: root.desktopMode
         notesVisible: !root.minimized
         tasks: root.tasks
         musicEnabled: root.musicEnabled
         officeVisible: root.officeVisible
         musicVisible: root.musicVisible
         filesVisible: root.filesOpen
+        settingsVisible: root.settingsOpen
         onTaskAction: (ident,verb) => root.taskAction(ident,verb)
         onStartPinned: key => root.launchPinned(key)
         onOptions: key => root.showTasks(key)
@@ -585,7 +692,7 @@ ApplicationWindow {
     }
     Rectangle {
         z: 3
-        visible: root.peeking || (!root.mobile && root.opened && !root.alongside)
+        visible: root.peeking || (root.desktopMode && root.opened && !root.alongside)
         anchors.fill: parent
         color: "#88000000"
         MouseArea { anchors.fill: parent; onClicked: root.dismiss() }
@@ -593,34 +700,44 @@ ApplicationWindow {
     Surface {
         id: panel
         z: 4
-        parent: root.mobile && !root.peeking ? phone.hubPage : root.contentItem
+        parent: root.tablet ? tabletPages.hubHost : root.mobile && !root.peeking ? phone.hubPage : root.contentItem
         enabled: !root.controlsOpen
-        visible: root.mobile || root.showing
-        floating: !root.mobile
-        x: root.mobile ? 0 : root.margin
+        visible: !root.desktopMode || root.showing
+        floating: root.desktopMode
+        x: root.desktopMode ? root.margin : 0
         y: x
-        width: root.mobile ? parent.width : root.hubWidth
-        height: root.mobile ? parent.height : parent.height - y - (root.alongside && dock.x < x + width + 6 ? dock.height + 16 : 3)
+        width: root.desktopMode ? root.hubWidth : parent.width
+        height: !root.desktopMode ? parent.height : parent.height - y - (root.alongside && dock.x < x + width + 6 ? dock.height + 16 : 3)
         color: root.mobile ? Style.light ? Style.surface : "#1e1a1b" : Style.light ? Style.surface : "#fb211d1e"
         ColumnLayout {
             anchors.fill: parent
-            anchors.leftMargin: parent.width < 360 ? 15 : 22
+            anchors.leftMargin: root.tablet ? 4 : parent.width < 360 ? 15 : 22
             anchors.rightMargin: anchors.leftMargin
-            anchors.topMargin: root.compact ? 4 : root.mobile ? 12 : 19
+            anchors.topMargin: root.tablet ? 4 : root.compact ? 4 : root.mobile ? 12 : 19
             anchors.bottomMargin: root.compact ? 4 : 12
             spacing: root.compact ? 3 : 12
             RowLayout {
                 visible: !root.compact && !inbox.composing
                 Layout.fillWidth: true
                 spacing: 10
-                MapleText { text: root.peeking ? "Peek" : "Hub"; font.pixelSize: root.mobile ? 36 : 30; emphasis: 600; font.letterSpacing: -1 }
+                MapleText { text: root.tablet ? inbox.category : root.peeking ? "Peek" : "Hub"; font.pixelSize: root.mobile ? 36 : 30; emphasis: 600; font.letterSpacing: -1 }
                 Rectangle {
-                    visible: root.unread > 0
+                    readonly property int total: root.tablet ? inbox.categoryUnread : root.unread
+                    visible: total > 0 && Preferences.badges && !Preferences.quiet
                     width: 23; height: 23; radius: 12; color: theme.maple
-                    MapleText { anchors.centerIn: parent; text: root.unread; color: theme.canvas; font.pixelSize: 13; emphasis: 700 }
+                    MapleText { anchors.centerIn: parent; text: parent.total; color: theme.canvas; font.pixelSize: 13; emphasis: 700 }
                 }
                 Item { Layout.fillWidth: true }
                 Glyph { visible: root.mobile; symbol: "inbox"; size: 23 }
+                Tool {
+                    visible: root.tablet && !root.keyboardOpen
+                    objectName: "tabletSort"
+                    implicitHeight: 48
+                    text: panel.width > 390 ? (inbox.grouped ? "By type" : "Newest") : ""
+                    symbol: inbox.grouped ? "arrow-down-a-z" : "arrow-down-wide-narrow"
+                    hint: inbox.grouped ? "Sort by newest" : "Sort by category"
+                    onClicked: inbox.grouped = !inbox.grouped
+                }
                 Tool {
                     objectName: "pin"; symbol: "pin"
                     visible: root.wide && root.opened
@@ -631,7 +748,7 @@ ApplicationWindow {
                 Tool {
                     id: closeButton
                     objectName: "close"
-                    visible: !root.mobile
+                    visible: root.desktopMode
                     symbol: "x"; hint: "Close Hub"
                     onClicked: root.dismiss()
                 }
@@ -640,6 +757,7 @@ ApplicationWindow {
                 id: inbox
                 objectName: "hubInbox"
                 theme: root.paletteTokens
+                tablet: root.tablet
                 preview: root.peeking
                 compact: root.compact
                 Layout.fillWidth: true
@@ -690,9 +808,44 @@ ApplicationWindow {
     }
 
     footer: Rectangle {
-        height: root.inApp ? (root.compact ? 20 : 26)
+        height: root.tablet ? (root.keyboardOpen ? 26 : 98) : root.inApp ? (root.compact ? 20 : 26)
               : root.mobile ? (root.compact ? 64 : 93) : 20
         color: root.inApp ? notes.color : root.mobile ? theme.panel : "transparent"
+        Surface {
+            visible: root.tablet && !root.keyboardOpen
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(670, parent.width - 32); height: 72
+            radius: 24; color: Style.panel
+            RowLayout {
+                anchors.fill: parent; anchors.margins: 6; spacing: 6
+                MobileBar {
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    theme: root.paletteTokens
+                    page: root.tabletWorking ? -1 : root.page
+                    unread: root.unread
+                    objectName: "tabletNavigation"
+                    prefix: "tabletTab"
+                    onNavigate: destination => { root.setControls(false); tabletPages.navigate(destination) }
+                }
+                Rectangle { width: 1; height: 38; color: Style.rule }
+                Repeater {
+                    model: applications.entries.filter(e => !e.external && e.key !== "hub")
+                    AbstractButton {
+                        required property var modelData
+                        objectName: "tabletPin-" + modelData.key
+                        Accessible.name: modelData.name
+                        Layout.preferredWidth: 52; Layout.fillHeight: true
+                        onClicked: { root.setControls(false); root.tabletLaunch(modelData.key, false) }
+                        background: Tile {
+                            size: 46; symbol: modelData.icon; tone: modelData.tone
+                            anchors.centerIn: parent
+                            width: size; height: size
+                            border.color: parent.visualFocus ? Style.focus : Style.rule
+                        }
+                    }
+                }
+            }
+        }
         MobileBar {
             width: parent.width
             height: root.compact ? 48 : 62
@@ -712,7 +865,7 @@ ApplicationWindow {
             objectName: "homeHandle"
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: parent.bottom
-            visible: root.mobile || root.width < 1200
+            visible: root.tablet || root.mobile || root.width < 1200
             anchors.bottomMargin: root.inApp ? (parent.height - height) / 2
                                 : root.compact ? 5 : root.mobile ? 9 : 7
             width: 95; height: 5; radius: 3; color: root.inApp ? theme.ink : theme.muted
@@ -721,9 +874,9 @@ ApplicationWindow {
             id: gesture
             objectName: "gesture"
             anchors.bottom: parent.bottom
-            height: root.inApp ? parent.height : root.compact ? 16 : root.mobile ? 23 : parent.height
+            height: root.tablet ? 26 : root.inApp ? parent.height : root.compact ? 16 : root.mobile ? 23 : parent.height
             width: parent.width
-            enabled: !root.opened && !root.controlsOpen
+            enabled: (root.tablet || !root.opened) && !root.controlsOpen
             Accessible.ignored: !root.inApp || !enabled
             Accessible.role: Accessible.Button
             Accessible.name: "Return to Overview"
@@ -749,7 +902,7 @@ ApplicationWindow {
                     lifted = true
                     holdY = mouse.y
                     if (root.inApp) holdForPeek.start()
-                    else root.peeking = true
+                    else if (!root.tablet) root.peeking = true
                 } else if (lifted && startY - mouse.y < 20) {
                     holdForPeek.stop()
                     root.peeking = false
@@ -765,7 +918,8 @@ ApplicationWindow {
                 const up = startY - mouse.y
                 const tap = !lifted && Math.abs(startX - width / 2) <= handle.width / 2 + 12
                             && Math.abs(dx) < 10 && Math.abs(up) < 10
-                if (lifted && dx > 64 && up > 32)
+                if (root.tablet && (tap || (up > 40 && Math.abs(dx) < 48))) root.showOverview()
+                else if (lifted && dx > 64 && up > 32)
                     root.openHub()
                 else if (root.inApp && !root.peeking && (tap || (up > 40 && Math.abs(dx) < 48)))
                     phone.navigate(1)

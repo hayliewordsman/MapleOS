@@ -16,11 +16,18 @@ app = QGuiApplication([])
 engine = QQmlApplicationEngine()
 engine.load(str(Path(__file__).resolve().parents[1] / "shell" / "Preview.qml"))
 window = engine.rootObjects()[0]
+preferences = window.findChild(QtQuick.QQuickWindow, "settingsWindow")
 QTest.qWait(100)
 
 
 def item(name, parent=None):
     # Repeater delegates are children in the visual tree.
+    if parent is None:
+        other = preferences
+        if other and other.isVisible():
+            found = item(name, other.contentItem())
+            if found is not None:
+                return found
     parent = parent or window.contentItem()
     if parent.objectName() == name:
         return parent
@@ -40,7 +47,7 @@ def click(name, button=Qt.LeftButton, hold=False, parent=None):
         QTest.qWait(app.styleHints().mousePressAndHoldInterval() + 150)
         QTest.mouseRelease(window, button, pos=center.toPoint())
     else:
-        QTest.mouseClick(window, button, pos=center.toPoint())
+        QTest.mouseClick(preferences if preferences.isVisible() else window, button, pos=center.toPoint())
     QTest.qWait(30)
 
 
@@ -85,7 +92,7 @@ click("settingsBack")
 check_mark("aboutWordmark")
 check_mark("companyWordmark", "mapl technologies")
 click("closeSettings")
-assert not window.findChild(QObject, "settingsPopup").property("visible")
+assert not window.findChild(QObject, "settingsWindow").property("visible")
 click("openControls")
 click("Wi-Fi", Qt.RightButton)
 assert item("settingsApp").property("page") == "Connections"
@@ -139,7 +146,7 @@ assert window.property("opened")
 click("close")
 print("PASS mouse, pin, keyboard and focus restoration")
 
-# Tablet Peek remains a read-only overlay.
+# Compact desktop Peek remains a read-only overlay.
 window.resize(768, 1024)
 QTest.qWait(80)
 click("hub", hold=True)
@@ -149,7 +156,7 @@ QTest.mouseClick(window, Qt.LeftButton, pos=target.toPoint())
 assert window.property("unread") == 3
 click("close")
 assert note.hasActiveFocus()
-print("PASS tablet Peek preserves unread count and focus")
+print("PASS compact desktop Peek preserves unread count and focus")
 
 window.resize(390, 780)
 QTest.qWait(100)

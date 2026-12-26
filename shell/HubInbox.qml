@@ -8,12 +8,14 @@ ColumnLayout {
     required property MapleTheme theme
     required property bool preview
     required property bool compact
+    property bool tablet: false
     readonly property bool composing: composer.composing && !preview
     function leaveReply() { composer.back() }
     property int status: 0
     property bool grouped: false
     readonly property string category: categoryPicker.currentText
     readonly property int unread: events.filter(e => !e.read).length
+    readonly property int categoryUnread: events.filter(e => !e.read && (!categoryPicker.currentIndex || e.type === category)).length
     readonly property int count: inbox.count
     spacing: compact ? 4 : 10
 
@@ -63,7 +65,7 @@ ColumnLayout {
         Layout.fillHeight: true
     }
     RowLayout {
-        visible: !hub.preview && !hub.composing
+        visible: !hub.tablet && !hub.preview && !hub.composing
         Layout.fillWidth: true
         MapleText {
             visible: hub.compact
@@ -124,7 +126,7 @@ ColumnLayout {
                 required property string modelData
                 objectName: "filter" + modelData
                 Layout.preferredWidth: implicitContentWidth + 32
-                Layout.preferredHeight: 36
+                Layout.preferredHeight: hub.tablet ? 48 : 36
                 Accessible.selected: hub.status === index
                 onClicked: hub.status = index
                 contentItem: MapleText {
@@ -250,7 +252,7 @@ ColumnLayout {
                 visible: !hub.preview && (row.modelData.type === "Texts" || row.modelData.type === "Email")
                 anchors.right: flag.left
                 anchors.verticalCenter: entry.verticalCenter
-                width: 36; height: 48
+                width: hub.tablet ? 48 : 36; height: 48
                 symbol: "reply"; size: 18; tint: hub.theme.maple
                 hint: "Reply to " + row.modelData.title
                 onClicked: {
@@ -264,7 +266,7 @@ ColumnLayout {
                 objectName: "flag" + row.modelData.id
                 anchors.right: parent.right
                 anchors.verticalCenter: entry.verticalCenter
-                width: 38; height: 48
+                width: hub.tablet ? 48 : 38; height: 48
                 enabled: !hub.preview
                 hint: (row.modelData.flagged ? "Unflag " : "Flag ") + row.modelData.title
                 onClicked: hub.toggle(row.modelData.id, "flagged")

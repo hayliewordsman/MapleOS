@@ -1,4 +1,4 @@
-# maplOS 0.7 development session
+# maplOS 0.7.1 development session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -12,12 +12,14 @@ Sway is the selected compositor and supports virtual output hotplug. See the
 [architecture notes](../../docs/architecture.md) for the criteria for modifying
 Sway. The session supports
 one primary output and one external display. Set MAPLE_HANDSET to the phone
-connector name if the primary display is ambiguous. The current desktop
-minimum is 800 × 600 logical pixels, or 800 × 480 for the external display.
-These thresholds let a QEMU display simulate a phone without a touchscreen.
-The policy for real devices still needs integration. The two shell surfaces
-use separate copies of the Hub sample data. This session does not configure
-the physical keyboard or a fingerprint sensor.
+connector name if the primary display is ambiguous. The built-in display uses phone navigation below a 600 logical pixel
+short edge. Larger built-in displays select tablet controls with a touchscreen
+and desktop controls otherwise. See the [tablet profile](../../docs/shell.md#tablet)
+for overrides. A secondary output of at least 800 × 480 gets a desktop.
+Physical touchscreen mapping still needs hardware tests. The two shell surfaces
+use separate copies of the Hub sample data. Set `MAPL_FORM_FACTOR=keys` for
+the [Sym-only profile](../../docs/keyboard.md#sym-in-the-sway-session).
+The typing device mapping is provisional. Fingerprint enrollment is pending.
 
 [Notes](../../docs/notes.md) keeps a local library and imports document text
 as new notes. [mapl office](../../office/README.md) includes a Qt Quick draft
@@ -25,11 +27,23 @@ editor and launches the full LibreOffice modules. The bootc recipe installs
 the suite. On an existing Linux host install all six modules, GTK 3 integration
 and the database drivers separately. Quick draft also works without LibreOffice.
 
+Run `make keyboard-test` to exercise the [touch keyboard](../../docs/shell.md#touch-keyboard)
+and edge gestures over an independent Qt Wayland client. Run `make fields-test`
+for an independent GTK 3 client, private fields, language switching and
+simulated hardware detection. Both need Sway with input-method-v2,
+text-input-v3 and virtual-keyboard-v1. The helper runs under
+/usr/bin/python3 and needs PyGObject, GTK 3, GTK Layer Shell with introspection,
+wtype and a colour emoji font. Fedora image dependencies are in Containerfile.
+Run `make sym-test` for the mapl keys panel. Run `make tablet-test` for synthetic touch, page swipes, category selection,
+window restoration and landscape and portrait splits. Run `make docking-test`
+for the desktop focus, window, app and hotplug checks. These tests run isolated Sway
+sessions with virtual displays.
+
 ## Build and test
 
 Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
 and a C++17 compiler. This checks policy, deployment fixtures and task groups,
-then produces `out/maplOS-session-0.7-dev.tar.gz` and its SHA-256 checksum. The archive
+then produces `out/maplOS-session-0.7.1.tar.gz` and its SHA-256 checksum. The archive
 contains a staged /usr tree. It requires an existing Linux environment and
 has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
 

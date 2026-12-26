@@ -6,7 +6,7 @@ import shutil
 import subprocess
 import sys
 
-from PySide6.QtCore import QObject, QProcess, QSettings, QStandardPaths, QTimer
+from PySide6.QtCore import QObject, QProcess, QSettings, QStandardPaths, QTimer, Signal
 from PySide6.QtGui import QIcon
 from suite import MODULES
 from tasks import action, applications, groups, launcher, records, snap_commands
@@ -16,6 +16,9 @@ SUITE = {"libreoffice-" + name: name for name in MODULES}
 
 
 class Tracker(QObject):
+    inputsChanged = Signal()
+    symPressed = Signal()
+
     def __init__(self, root, sway):
         super().__init__(root)
         self.root, self.sway = root, sway
@@ -58,7 +61,7 @@ class Tracker(QObject):
                 "-r",
                 "-t",
                 "subscribe",
-                '["window","workspace","output","binding"]',
+                '["window","workspace","output","binding","input"]',
             ],
         )
         self.refresh.start()
@@ -89,7 +92,13 @@ class Tracker(QObject):
                 event = json.loads(line)
             except ValueError:
                 continue
+            if isinstance(event, dict) and "input" in event:
+                self.inputsChanged.emit()
+                continue
             command = event.get("binding", {}).get("command", "") if isinstance(event, dict) else ""
+            if command == "nop mapl-sym":
+                self.symPressed.emit()
+                continue
             if command.startswith("nop mapl-snap-"):
                 self.snap(command.removeprefix("nop mapl-snap-"))
             if (
