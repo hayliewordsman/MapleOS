@@ -42,6 +42,24 @@ class Release(unittest.TestCase):
                 expected = hashlib.sha256(original[:size]).hexdigest()
                 self.assertTrue((dest / (path.name + ".sha256")).read_text().startswith(expected))
 
+    def test_corrupt_part_blocks_publication(self):
+        with TemporaryDirectory() as d, patch.object(release, "LIMIT", 2):
+            dest = Path(d, "assets")
+            dest.mkdir()
+            source = Path(d, "test.iso")
+            source.write_bytes(b"abcd")
+            checksum = release.checksum
+
+            def corrupt(part):
+                if part != source:
+                    part.write_bytes(b"abce")
+                return checksum(part)
+
+            with patch.object(release, "checksum", side_effect=corrupt):
+                with self.assertRaisesRegex(ValueError, "reconstruct"):
+                    release.assets(source, dest)
+            self.assertFalse((dest / "test.iso.sha256").exists())
+
     @patch.object(stage.platform, "machine", return_value="x86_64")
     @patch.object(stage.subprocess, "run")
     @patch.object(stage, "inspect")
