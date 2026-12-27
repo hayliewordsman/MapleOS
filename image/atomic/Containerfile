@@ -12,7 +12,7 @@ RUN python3 /usr/libexec/mapl-thunderbird/package.py / && test -x /usr/bin/thund
 COPY image/atomic/android_bundle.py /usr/libexec/maplos-android-bundle.py
 COPY image/atomic/admin.py /usr/libexec/maplos-admin
 COPY image/atomic/maplos-recovery.service /usr/lib/systemd/system/maplos-recovery.service
-RUN chmod 755 /usr/libexec/maplos-admin && test -x /usr/bin/pkexec && test -x /usr/bin/lxqt-policykit-agent && \
+RUN chmod 755 /usr/libexec/maplos-admin && test -x /usr/bin/pkexec && test -x /usr/libexec/lxqt-policykit-agent && \
     test -x /usr/bin/waydroid && systemctl disable waydroid-container.service && \
     python3 /usr/libexec/maplos-android-bundle.py
 COPY shell/ /usr/share/mapleos/

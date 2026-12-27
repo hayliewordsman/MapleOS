@@ -1,6 +1,7 @@
 """Build-time Android payloads. Fail the build on missing or mismatched files."""
 
 import hashlib
+from http.client import IncompleteRead
 import platform
 import shutil
 import tempfile
@@ -39,8 +40,9 @@ def download(urls, expected, path, limit):
                     out.write(chunk)
             if digest.hexdigest() == expected:
                 return
-        except OSError:
-            continue
+            print(f"Checksum mismatch for {path.name}, trying next source", flush=True)
+        except (OSError, IncompleteRead) as exc:
+            print(f"Download failed for {path.name} ({type(exc).__name__}), trying next source", flush=True)
     raise ValueError(f"Could not obtain verified {path.name}")
 
 
@@ -55,7 +57,8 @@ def bundle(root, machine):
             name = f"{package}_{version}.apk"
             path = Path(directory, name)
             download(
-                ["https://f-droid.org/" + repo + "/" + name for repo in ("repo", "archive")],
+                ["https://f-droid.org/" + repo + "/" + name for repo in ("repo", "archive")]
+                + ["https://ftp.fau.de/fdroid/repo/" + name, "https://mirror.cyberbits.eu/fdroid/repo/" + name],
                 digest,
                 path,
                 50 * 1024**2,
@@ -74,6 +77,9 @@ def bundle(root, machine):
                 [
                     "https://downloads.sourceforge.net/project/waydroid/" + location,
                     "https://sourceforge.net/projects/waydroid/files/" + location + "/download",
+                    "https://netix.dl.sourceforge.net/project/waydroid/" + location,
+                    "https://pilotfiber.dl.sourceforge.net/project/waydroid/" + location,
+                    "https://phoenixnap.dl.sourceforge.net/project/waydroid/" + location,
                 ],
                 digest,
                 archive,
