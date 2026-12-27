@@ -1,9 +1,12 @@
-# maplOS roadmap to 1.0 beta
+# maplOS roadmap
 
-The [0.8.0 alpha](0.8.md) installer is the baseline for **1.0 alpha development**. The first ISO targets manual installation in a VM or VPS. The 0.5 compatibility checks below remain open. Each
-milestone has a test the team can repeat. Versions describe proposed scope, with no
-promised dates. Publish results separately for desktop, tablet and each
-phone board, including the CPU, GPU, display path and tested runtime versions.
+**1.0 focuses on desktop systems, VMs and VPSs on x86-64 and ARM64.**
+The [Beta 1 checklist](#beta-1-checklist) covers this release. Desktop
+accessibility, multiple monitors, laptop docks and windowed Android apps
+remain in scope. Existing mobile prototypes stay available for development.
+New phone and tablet work, touch-specific qualification and mobile app
+adaptation move to [v2](#v2--touch-tablets-and-phones). The expected hardware
+horizon is at least a year away. No launch date is set.
 
 ## Route to beta
 
@@ -19,8 +22,9 @@ only after testing it on the specified architecture and device.
 | 1.0 alpha | Qualify installation and recovery on [Contabo](#contabo-vps-testing), VMs and user hardware. Integrate and freeze the supported features. | Complete a day of use, an upgrade, a backup restore and a rollback with no lost work. Test accessibility and resource budgets. |
 | 1.0 beta | Public testing on qualified hardware | Ship signed images, repeatable installation and recovery instructions, a tested compatibility list, known issues and a private reporting route. |
 | 1.0 RC → stable | Ship for validated enthusiast configurations | Repeat recovery drills, sign final images, publish compatibility limits and a security maintenance plan. |
+| v2 | Touch-first tablets, mapl keys and mapl leaf | Validate touch, mobile editing, undocked and docked operation, and each device separately. |
 
-### Work that runs across milestones
+### Work across 1.0 milestones
 
 - **Install and update.** Keep x86-64 and ARM64 builds running from 0.7
   onward. Complete fresh installs from the branded ISOs, first-run setup,
@@ -28,21 +32,16 @@ only after testing it on the specified architecture and device.
   on GitHub Container Registry with a test channel before opening public
   updates. Check interrupted downloads, disk exhaustion, failed boots,
   offline rollback and user data compatibility in every milestone.
-- **Touch and accessibility.** Pick the shell for each display from the
-  device class. Phones and tablets start with touch targets, swipes and
-  visible alternatives. All-touch devices get a software keyboard. On mapl
-  keys the physical keyboard handles typing and Sym opens symbols and emoji.
-  A mouse on a tablet must preserve the touch layout. Give a docked external
-  monitor its own desktop. Verify large text, contrast, screen readers, switch
-  input, reduced motion and keyboard traversal. Test portrait, landscape,
-  split windows and rotation while typing.
+- **Desktop and accessibility.** Test large text, contrast, screen readers,
+  switch input, reduced motion, keyboard traversal, pointer operation and
+  multi-monitor scaling on supported hardware.
 - **Security and privacy.** Start app permissions, secure credential storage,
   session locking, privacy on shared displays and erase/restore tests with
   the first real data providers. Review update keys and third-party licences
   before publishing. Keep crash reporting opt-in and redact personal content.
 - **Hardware and performance.** Begin board bring-up in parallel. Track GPU
   acceleration, audio, radios, battery, heat, memory, wake and frame timing
-  by board. Keep x86-64 PCs, ARM64 compute, tablets and phones on independent
+  by board. Keep x86-64 PCs and ARM64 desktops on independent
   qualification lists. A generic ARM image alone cannot qualify a board.
 
 ## Hardware direction
@@ -71,6 +70,11 @@ networking, audio and recovery. Run two Android apps alongside Notes. Test
 x86 Windows applications with Wine and CPU translation on that board and
 record responsiveness and memory use. The x86-64 Wine results alone cannot
 establish ARM64 compatibility.
+
+## Earlier prototypes
+
+The 0.x plans below record the original scope. Touch and mobile work from
+these milestones carries forward to v2. It does not gate a 1.0 release.
 
 ## 0.5 · Windows, Music and continuity
 
@@ -142,7 +146,7 @@ Full document editing belongs to mapl office.
   integration. Keep Notes lightweight and separate from document editing.
 - Check offline editing, printing, PDF export and round trips for ODT, ODS,
   ODP, DOCX, XLSX and PPTX. Test touch separately. Start with viewing on
-  phones during prototyping. **Undocked editing is a 1.0 beta requirement.**
+  phones during prototyping. **Undocked editing moves to the v2 phone beta.**
   Compare LibreOfficeKit with a maintained downstream LibreOffice build
   before choosing the mobile integration. Preserve the [upstream notices](https://www.libreoffice.org/about-us/licenses/),
   publish corresponding source for covered changes and review trademarks
@@ -296,22 +300,24 @@ browser recovery, file permissions, accessibility, backups and driver failures.
 
 ### Contabo VPS testing
 
-Use [Contabo Custom Images](contabo.md) to install 0.8.0 alpha on the test VPS.
+Use [Contabo Custom Images](contabo.md) to install 1.0.0 alpha on the test VPS.
 Use 1.0 alpha for upgrade and recovery qualification. Confirm the instance architecture, accepted
 image format, firmware, console and rescue access before preparing the image.
 Verify boot from the installed disk, networking, login and the Sway desktop
 through the remote console.
 
-Keep that installation for subsequent builds through alpha and beta. Test
-signed OTA upgrades from Settings, reboot, rollback and recovery. Check
+Keep that installation through beta. Stage the first beta manually via
+the tested-build path over SSH. Alpha only checks GitHub for newer versions.
+From beta onward test [signed installation in Settings](updates.md), restart,
+rollback and recovery. Check
 that user files and settings survive each transition. Record VPS results
 separately from physical device tests.
 
 ### User-owned devices
 
 Test input, graphics, Wi-Fi, sound, external displays, sleep and resume,
-multi-monitor focus, laptop lid and power management. On available touch
-hardware repeat rotation, typing, window placement and docking tests.
+multi-monitor focus, laptop lid and power management. Test keyboard and mouse
+input when connecting and disconnecting external displays.
 Record real hardware evidence separately from virtual machines.
 
 ### Integrate and freeze
@@ -319,9 +325,34 @@ Record real hardware evidence separately from virtual machines.
 Freeze the supported configurations. Run clean installs and upgrades from
 0.8.0 alpha, check data migration, boot and memory budgets, account privacy, backups,
 accessibility, browser security and a full day of offline and online use.
-Keep the mobile editing target on both simulated phone sizes through beta.
+Verify offline desktop document editing and recovery after interrupted saves.
 
 ## 1.0 beta · Public testing on qualified systems
+
+### Beta 1 checklist
+
+Each item is a target until supported by results for a specific platform.
+
+- [ ] Install on blank and encrypted disks. Qualify an x86-64 Contabo VPS,
+  VMs on both architectures and each proposed hardware configuration.
+- [ ] Exercise the signed update path below, interrupted downloads,
+  offline rollback and backup restore with real user data fixtures.
+- [ ] Test Thunderbird sign-in and Hub replies, browser security, privacy,
+  accessibility and a full working day with and without a network.
+- [ ] Publish an app matrix for Waydroid, Wine and native applications.
+  Include windowing, Dock integration, input and known exclusions.
+- [ ] Verify keyboard and mouse use, laptop docks, multiple monitors,
+  sleep and resume, and desktop Office document recovery.
+- [ ] Publish signed downloads, support limits, recovery instructions and
+  issue reporting guidance, including private security reporting.
+
+### Update qualification
+
+Require Settings → System Update to discover a signed image, validate the
+architecture and channel, stage it with administrator approval and offer
+a separate restart. Reject changed, unsigned or stale offers and exercise
+interrupted downloads on both architectures. Verify a beta-to-beta upgrade
+and a beta-to-stable upgrade before public rollout.
 
 Publish signed images, checksums, install and recovery instructions, the
 configuration and app matrix, an issue reporting guide and known limitations.
@@ -338,7 +369,29 @@ Defer individual targets independently.
 ## First-party hardware after stable
 
 Qualify mapl compute separately on the selected board. Repeat laptop,
-touchscreen, thermal, suspend, charging and display tests for mapl book.
+thermal, suspend, charging and display tests for mapl book.
+
+## v2 · Touch, tablets and phones
+
+### Touch-first interface
+
+- **Touch and accessibility.** Pick the shell for each display from the
+  device class. Phones and tablets start with touch targets, swipes and
+  visible alternatives. All-touch devices get a software keyboard. On mapl
+  keys the physical keyboard handles typing and Sym opens symbols and emoji.
+  A mouse on a tablet must preserve the touch layout. Give a docked external
+  monitor its own desktop. Verify large text, contrast, screen readers, switch
+  input, reduced motion and keyboard traversal. Test portrait, landscape,
+  split windows and rotation while typing.
+- **Tablets.** Keep touch navigation with windowed applications, accessible
+  window controls, split views, a touch-friendly Hub and Control Centre.
+  Test keyboard and mouse as secondary input and verify display handoff.
+- **Applications.** Adapt the browser, Settings, Hub, Android and Wine
+  windows to narrow screens. Check both simulated phone sizes and then
+  physical hardware. Test mobile document recovery offline.
+
+### mapl keys and mapl leaf
+
 Complete carrier and emergency validation before listing any phone.
 
 Treat the Helio G99 as an LTE candidate until the ODM demonstrates
@@ -356,7 +409,9 @@ Notes and Music tests while physically docking, sleeping and unplugging.
 In mapl office, start a document on the phone, dock mid-edit, then unplug
 and keep the same document, selection, cursor and undo history.
 
-**Mobile document editing is a phone beta gate.** On both mapl keys and
+### Mobile office
+
+**Mobile document editing is a v2 phone beta gate.** On both mapl keys and
 mapl leaf, disconnected from a monitor and the network, create a document,
 edit existing ODT and DOCX files, format text, undo, save and reopen after
 a restart. Confirm the files also open in desktop LibreOffice without losing

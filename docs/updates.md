@@ -1,5 +1,63 @@
 # Updating maplOS
 
+## Installing from Settings in the 1.0 beta development branch
+
+**1.0 alpha can discover a beta but cannot install it from Settings.**
+Test the first transition using the [manual staging guide](contabo.md).
+Keep a backup and a rescue console. Boot the new deployment and check the
+version in About. Installing the ISO over the existing disk can erase data.
+
+For a configured beta installation, open **Settings → System Update**.
+Check GitHub, review the version, architecture and maximum image download,
+then choose **Download and install**. Confirm and authorize the change.
+Save work before selecting **Restart to finish**. Restart is a separate
+decision. An absent verifier, missing signature or unsuitable version
+leaves no install option. A failed check never permits an unsigned fallback.
+
+This branch uses a signed release manifest for each architecture. The public
+service is still disabled. The tests use disposable keys and simulated bootc.
+The user session verifies the offer. The fixed administrator helper repeats
+the checks against the installed version, fetches the signed file again and
+compares the offer identifier. It asks bootc to pull an exact SHA-256 digest
+from the fixed project registry and retain the previous deployment. It checks
+the staged digest before reporting success. The channel preference filters
+offers. System-wide installation always requires administrator approval.
+
+### Preparing beta updates
+
+The tester image includes [Cosign v3.1.7](https://github.com/sigstore/cosign/releases/tag/v3.1.7)
+under the [Apache 2.0 licence](https://github.com/sigstore/cosign/blob/v3.1.7/LICENSE).
+For public updates the receiving system accepts only a Sigstore bundle
+signed by the exact project workflow `.github/workflows/sign-update.yml` on
+the matching release tag, with the GitHub Actions OIDC issuer. Publish the
+signed JSON and its `.sigstore.json` bundle together. The signing workflow
+and registry rollout are pending end-to-end validation. No public update
+is available yet.
+
+### Alternative for deployments with offline keys
+
+A provisioned public key replaces the workflow policy. An invalid signature
+never falls through to a different trust mechanism.
+
+1. Provision an offline Ed25519 release key outside the source tree. Review its
+   public fingerprint independently and include only its PEM public key as
+   `image/atomic/trust/release.pem` in the **receiving** image. Bootstrap the
+   first trusted beta manually. Test rotation before retiring the current key.
+2. Build and test separate bootc images on both architectures. Publish reviewed
+   candidates to `ghcr.io/hayliewordsman/maplos` with anonymous read access.
+   Verify each single-platform manifest digest, CPU, OS version, revision and
+   boot results. Keep immutable digests available through the support window.
+3. On the signing station use the exact raw registry manifest bytes, including
+   their original whitespace. For example, after checking the x86-64 digest,
+   run `python3 tools/sign_update.py v1.0.0-beta.2 x86_64 manifest.json /offline/release.key output`.
+   Use an existing empty output directory. Repeat with the ARM manifest and
+   `aarch64`. The tool signs the tag, CPU, fixed repository, digest and byte
+   size. Attach both JSON files and both detached signatures to the matching
+   GitHub release. ISO parts and checksums are separate from these offers.
+4. Verify anonymous download, insufficient storage, rejected signatures,
+   power loss, reboot and rollback on both architectures before publication.
+   Keep private keys off GitHub and out of the build context.
+
 ## Test a build on one machine
 
 Use the [Contabo guide](contabo.md) to build a candidate, verify its checksum

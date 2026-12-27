@@ -142,6 +142,13 @@ if __name__ == "__main__":
         args = sys.argv[1:]
         if args == ["android"]:
             android()
+        elif len(args) == 4 and args[0] == "stage" and args[1] in ("0", "1", "2"):
+            sys.path.insert(0, "/usr/share/mapleos")
+            from updates import stage
+
+            running = re.search(r'property string version: "([^"]+)"', STYLE.read_text())[1]
+            stage(*args[1:], running, current, QUEUED)
+            write(REPORT, {})
         elif args == ["record"]:
             status = current()
             version = re.search(r'property string version: "([^"]+)"', STYLE.read_text())[1]

@@ -48,6 +48,8 @@ class Services(QObject):
         self.worker = None
         self.softwareJob = None
         self.softwareNote = ""
+        self.offer = {}
+        self.restartPending = False
         self.checking = False
         self.file_job = None
         self.file_note = ""
@@ -319,6 +321,8 @@ class Services(QObject):
 
     softwareChanged = Signal()
     softwareBusy = Property(bool, lambda self: self.softwareJob is not None, notify=softwareChanged)
+    updateOffer = Property("QVariantMap", lambda self: self.offer, notify=softwareChanged)
+    restartReady = Property(bool, lambda self: self.restartPending, notify=softwareChanged)
     updateMessage = Property(
         str, lambda self: self.softwareNote if self.checking else "", notify=softwareChanged
     )
@@ -346,9 +350,13 @@ class Services(QObject):
         if self.softwareJob:
             return
         job = self.softwareJob = QProcess(self)
-        self.checking = action in ("check", "rollback")
+        self.checking = action in ("check", "rollback", "stage", "restart")
+        if self.checking:
+            self.offer = {}
         self.softwareNote = {
             "check": "Checking GitHub…",
+            "stage": "Approve the update to download, verify and prepare it for restart…",
+            "restart": "Requesting restart…",
             "rollback": "Waiting for administrator approval…",
             "android": "Starting Android…",
         }.get(action, "Working…")
@@ -364,11 +372,21 @@ class Services(QObject):
                 else (
                     {
                         "check": "Could not check GitHub.",
+                        "stage": "Could not stage the update. Check your deployment status.",
+                        "restart": "Restart unavailable. Use the system power menu.",
                         "rollback": "Check the deployment status before retrying.",
                         "android": "Check Android support and permissions.",
                     }.get(action, "Check Flatpak, the user Flathub remote and your connection.")
                 )
             )
+            if action == "check" and self.softwareNote.startswith("{"):
+                try:
+                    self.offer = json.loads(self.softwareNote)
+                    self.softwareNote = ""
+                except ValueError:
+                    self.softwareNote = "Could not read the update offer."
+            if action in ("stage", "rollback") and self.softwareNote.startswith(("Update staged.", "Rollback queued.")):
+                self.restartPending = True
             job.deleteLater()
             self.softwareChanged.emit()
 

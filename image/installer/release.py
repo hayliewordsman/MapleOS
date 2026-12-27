@@ -12,14 +12,14 @@ PART_SIZE = 1900 * 1024**2
 
 
 def filename(version, arch):
-    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-(alpha|beta))?", version)
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-(alpha|beta)(?:\.([1-9][0-9]*))?)?", version)
     if not match or arch not in ("x86_64", "aarch64"):
         raise ValueError("Expected a release version and a supported architecture")
-    number, channel = match.groups()
+    number, channel, sequence = match.groups()
     if number.startswith("0.") and channel != "alpha":
         raise ValueError("Pre-1.0 media is alpha")
     architecture = "arm64" if arch == "aarch64" else "x86_64"
-    return f"maplOS_v{number}_{channel or 'stable'}_{architecture}.iso"
+    return f"maplOS_v{number}_{channel or 'stable'}{sequence or ''}_{architecture}.iso"
 
 
 def checksum(path):

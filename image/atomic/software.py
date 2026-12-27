@@ -1,5 +1,6 @@
 """User actions only. No privileged package management or remote commands."""
 
+import json
 import os
 import re
 import subprocess
@@ -64,6 +65,23 @@ def flatpak_ids():
 
 
 def work(action, key):
+    if action == "restart" and not key:
+        subprocess.run(["/usr/bin/systemctl", "reboot"], check=True, timeout=30)
+        return "Restart requested."
+    if action == "stage":
+        from updates import TAG
+
+        channel, tag, token = key.split("/")
+        if channel not in ("0", "1", "2") or not re.fullmatch(TAG, tag) or not re.fullmatch(r"[0-9a-f]{64}", token):
+            raise ValueError
+        try:
+            subprocess.run(
+                ["/usr/bin/pkexec", "/usr/libexec/maplos-admin", "stage", channel, tag, token],
+                check=True, timeout=7300,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return "Update cancelled or failed. Check free space, connection and deployment status before trying again."
+        return "Update staged. Save your work and restart when ready."
     if action == "rollback":
         kind, expected = key.split("/", 1)
         if kind not in ("previous", "stable") or not re.fullmatch("sha256:[0-9a-f]{64}", expected):
@@ -82,18 +100,21 @@ def work(action, key):
 
         return launch(key)
     if action == "check":
-        import json
         from urllib.request import urlopen
+        from updates import COSIGN, PUBLIC_KEY, offer
 
         channel, current = key.split("/", 1)
         with urlopen(FEED, timeout=15) as response:
             releases = json.loads(response.read(4 * 1024 * 1024))
         result = latest(releases, int(channel), current)
-        return (
-            "GitHub lists " + result + ". Awaiting a verified system image."
-            if result
-            else "No newer matching release found on GitHub."
-        )
+        if not result:
+            return "No newer matching release found on GitHub."
+        if not (PUBLIC_KEY.is_file() or COSIGN.is_file()) or not Path("/run/ostree-booted").exists():
+            return f"GitHub lists {result}. This system has no configured update trust or active deployment."
+        try:
+            return json.dumps(offer(result, int(channel), current))
+        except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+            return f"GitHub lists {result}. A signed update could not be verified for this device."
     if key in FLATPAKS and action in ("install", "uninstall", "reset-permissions"):
         if action == "reset-permissions":
             subprocess.run(["flatpak", "permission-reset", key], check=True)

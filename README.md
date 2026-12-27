@@ -7,8 +7,11 @@ maplOS is a Linux operating system project for phones, tablets and desktops.
 The initial 1.0 release targets enthusiasts on their own PCs, compatible ARM64 systems,
 VMs and VPSs. Future first-party hardware targets ARM64. See the [hardware roadmap](docs/roadmap.md#hardware-direction).
 
-The first continuity goal is to edit a note on a phone, keep editing on
+The v2 continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
+
+**[1.0 Beta 1](docs/beta1.md)** focuses on desktop testing, recovery and
+[installing signed updates](docs/updates.md). Public OTA delivery remains disabled.
 
 **[1.0.0 alpha](docs/roadmap.md#10-alpha--installer-recovery-and-integration)** combines the planned 0.9 qualification work with [local recovery](docs/updates.md)
 and [Android stores](docs/android.md). These changes are separate from the 0.8 installer.
@@ -35,7 +38,8 @@ The default theme is **dark mapl**. Choose **light mapl** in Settings → Appear
 The desktop includes a context menu, Sway window snapping and a read-only Files preview.
 The [native app roadmap](docs/roadmap.md#061--native-apps) starts with **0.6.1**
 and continues with the first **mapl office** integration in 0.7.
-The phone beta requires editing and saving documents while undocked.
+The [v2 roadmap](docs/roadmap.md#v2--touch-tablets-and-phones) covers
+touch devices, mapl keys, mapl leaf and mobile document editing.
 
 The 0.5 series includes a live Dock and Overview, native local Music and an
 [experimental rounded Wine frame](experiments/wine/README.md). The
@@ -44,7 +48,7 @@ Android tests and hardware requirements.
 
 ## Try maplOS
 
-Get the [1.0.0 alpha installers](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-alpha).
+Get the [1.0 Beta 1 installers](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.1).
 Read the [media instructions](docs/release.md) before installing in a
 disposable VM. Back up important data. Public OTA delivery is disabled. See the [Contabo testing guide](docs/contabo.md) for local upgrades.
 
@@ -53,7 +57,7 @@ disposable VM. Back up important data. Public OTA delivery is disabled. See the 
   Settings → About maplOS → Open source acknowledgements identifies the
   Fedora base. Open Thunderbird to add a mail account.
   The desktop logo opens system actions. Dock → Apps opens the launcher.
-- [Build the 1.0 alpha session](image/atomic/README.md).
+- [Build the 1.0 beta development session](image/atomic/README.md).
   Run `make session-build` for the session archive. Use `make docking-test`
   to move Notes between a virtual phone and monitor
   and verify the selection and undo stack after two disconnections.

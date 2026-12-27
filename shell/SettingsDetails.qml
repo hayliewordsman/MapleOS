@@ -61,7 +61,7 @@ ListView {
                 ...(images.booted ? [["Running image", images.booted, "circle-check", 2]] : []),
                 ...(images.staged ? [["Ready on restart", images.staged, "download", 1]] : []),
                 ...(images.rollback ? [["Previous image", images.rollback, "undo-2", 2]] : []),
-                ["System image verification", "Automatic installation is unavailable until signed images and a trust policy are configured.", "lock", 1],
+                ["System image verification", "Installation requires a signed update for this architecture and a trusted release signature.", "lock", 1],
                 ["Recovery", "If available, choose the previous deployment in the boot menu.", "undo-2", 2]
             ]
         default: return []

@@ -1,6 +1,6 @@
 FROM registry.fedoraproject.org/fedora-bootc:44
 RUN dnf -y --setopt=install_weak_deps=False install \
-    firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird openssh-server podman waydroid polkit lxqt-policykit ostree \
+    firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird openssh-server podman openssl /usr/bin/curl waydroid polkit lxqt-policykit ostree \
     vte291 libsecret gnome-keyring ModemManager python3-libs gtk-layer-shell python3-gobject gtk3 wtype google-noto-color-emoji-fonts \
     sway seatd swaylock greetd python3-pyside6 qt6-qtwayland qt6-qtsvg \
     qt6-qtmultimedia glib2 NetworkManager-wifi bluez wireplumber \
@@ -15,9 +15,18 @@ COPY image/atomic/maplos-recovery.service /usr/lib/systemd/system/maplos-recover
 RUN chmod 755 /usr/libexec/maplos-admin && test -x /usr/bin/pkexec && test -x /usr/libexec/lxqt-policykit-agent && \
     test -x /usr/bin/waydroid && systemctl disable waydroid-container.service && \
     python3 /usr/libexec/maplos-android-bundle.py
+# Pin the upstream Sigstore verifier for both supported Linux architectures.
+RUN set -eu; case "$(uname -m)" in \
+    x86_64) abi=amd64; sha=51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe ;; \
+    aarch64) abi=arm64; sha=c84ae4e7cf6e53144927a255cc74f160d737d916332d2e78eec681ec33b90977 ;; \
+    *) exit 1 ;; esac; \
+    curl -fLsS --retry 3 -o /usr/libexec/maplos-cosign "https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-$abi"; \
+    echo "$sha  /usr/libexec/maplos-cosign" | sha256sum -c -; \
+    chmod 755 /usr/libexec/maplos-cosign; /usr/libexec/maplos-cosign version
+COPY image/atomic/trust/ /usr/share/mapleos/trust/
 COPY shell/ /usr/share/mapleos/
 COPY image/atomic/themes/ /usr/share/mapleos/themes/
-COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/input_method.py image/atomic/typing_policy.py image/atomic/touch.py image/atomic/touch_panel.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py image/atomic/documents.py image/atomic/office.py image/atomic/suite.py image/atomic/devices.py image/atomic/services.py image/atomic/fileops.py image/atomic/notifications.py image/atomic/communications.py image/atomic/bridge.py image/atomic/android.py image/atomic/software.py image/atomic/terminal.py /usr/share/mapleos/
+COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/input_method.py image/atomic/typing_policy.py image/atomic/touch.py image/atomic/touch_panel.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py image/atomic/documents.py image/atomic/office.py image/atomic/suite.py image/atomic/devices.py image/atomic/services.py image/atomic/fileops.py image/atomic/notifications.py image/atomic/communications.py image/atomic/bridge.py image/atomic/android.py image/atomic/updates.py image/atomic/software.py image/atomic/terminal.py /usr/share/mapleos/
 COPY image/atomic/sway.conf image/atomic/start-session image/atomic/run-shell /usr/share/mapleos/
 COPY image/atomic/maple.desktop /usr/share/wayland-sessions/maple.desktop
 COPY image/atomic/greetd.toml /etc/greetd/config.toml

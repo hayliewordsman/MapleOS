@@ -1,4 +1,7 @@
-# mapl office in maplOS 0.8.0-dev
+# mapl office
+
+Desktop document editing and recovery are the 1.0 priorities. Phone and
+tablet adaptations below are prototypes for the [v2 roadmap](../docs/roadmap.md#v2--touch-tablets-and-phones).
 
 In the live session, open Apps → Office on a phone or the desktop menu →
 Office → mapl office. Choose Writer, Calc, Impress, Draw, Math or Base.
@@ -8,7 +11,7 @@ shell and stays open when you return to the module picker.
 
 ## What to try
 
-| Module | Phone behavior | Remaining work |
+| Module | Phone behaviour | Remaining work |
 | --- | --- | --- |
 | Writer | Tap the screen-and-globe button at the right of the first toolbar for Web View. Text wraps to the viewport. View → Normal restores the print layout. | Page view can scroll horizontally. Verify tables, images, selections and the file picker. |
 | Calc | Common number formats and text emphasis are in the compact toolbar. | The formula bar and grid need touch-sized editing controls. |

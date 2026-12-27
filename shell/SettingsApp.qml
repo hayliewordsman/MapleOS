@@ -451,7 +451,16 @@ Surface {
                 header: app.page === "System Update" ? channels : null
                 Component {
                     id: channels
-                    UpdateChannels { width: details.width - 8; backend: app.backend; recovery: app.status.recovery || ({}) }
+                    UpdateChannels {
+                        width: details.width - 8
+                        backend: app.backend
+                        recovery: app.status.recovery || ({})
+                        staged: !!app.status.deployments?.staged
+                        onHeightChanged: if (offer && height <= details.height) Qt.callLater(function() {
+                            details.forceLayout()
+                            details.positionViewAtBeginning()
+                        })
+                    }
                 }
                 Layout.fillWidth: true
                 Layout.fillHeight: true
