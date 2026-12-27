@@ -1,0 +1,31 @@
+name: Test update (no release)
+on:
+  workflow_dispatch:
+  push:
+    branches: ['testing/**']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the source and release tools
+        run: |
+          make test
+          node tests/thunderbird.js
+      - name: Build x86-64 test update
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends podman
+          sudo env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE" image/testing/build.sh
+          cat out/*.oci.tar.sha256 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: out/*.oci.tar
+          archive: false
+          retention-days: 3
+          if-no-files-found: error

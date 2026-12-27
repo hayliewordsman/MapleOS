@@ -43,7 +43,7 @@ Android tests and hardware requirements.
 
 Get the [0.8.0 alpha installer](https://github.com/hayliewordsman/MapleOS/releases/tag/v0.8.0-alpha).
 Read the [media instructions](docs/release.md) before installing in a
-disposable VM. Back up important data. Public OTA delivery is disabled.
+disposable VM. Back up important data. Public OTA delivery is disabled. See the [Contabo testing guide](docs/contabo.md) for local upgrades.
 
 - Open Settings from Apps or the gear in Control Centre. Search for a
   setting, right-click a quick control or hold it on a touch screen.

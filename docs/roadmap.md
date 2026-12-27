@@ -282,8 +282,8 @@ browser recovery, file permissions, accessibility, backups and driver failures.
 
 ### Contabo VPS testing
 
-Starting with 0.9, use **Contabo Custom Images** for the initial maplOS
-installation on the test VPS. Confirm the instance architecture, accepted
+Use [Contabo Custom Images](contabo.md) to install 0.8.0 alpha on the test VPS.
+Use 0.9 for upgrade and recovery qualification. Confirm the instance architecture, accepted
 image format, firmware, console and rescue access before preparing the image.
 Verify boot from the installed disk, networking, login and the Sway desktop
 through the remote console.

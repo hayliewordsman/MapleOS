@@ -2,6 +2,7 @@
 test: build/test-presentation
 	./build/test-presentation
 	python3 tests/deployments.py
+	python3 tests/release_tools.py
 	python3 tests/tasks.py
 	python3 tests/office_suite.py
 	python3 tests/devices.py

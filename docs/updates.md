@@ -1,6 +1,12 @@
 # Updating maplOS
 
-## Development session
+## Test a build on one machine
+
+Use the [Contabo guide](contabo.md) to build a candidate, verify its checksum
+and stage it over SSH. This does not publish an OTA. A local build keeps the
+code and archive private. The public GitHub testing workflow is visible.
+
+## System Update in the alpha
 
 In 0.8.0-alpha, Settings → System Update saves a per-user choice. **Stable only**
 includes published stable releases. **Stable and beta** adds beta versions.
