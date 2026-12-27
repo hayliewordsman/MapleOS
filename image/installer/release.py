@@ -18,8 +18,8 @@ def filename(version, arch):
     number, channel = match.groups()
     if number.startswith("0.") and channel != "alpha":
         raise ValueError("Pre-1.0 media is alpha")
-    suffix = "_arm64" if arch == "aarch64" else ""
-    return f"maplOS_v{number}_{channel or 'stable'}{suffix}.iso"
+    architecture = "arm64" if arch == "aarch64" else "x86_64"
+    return f"maplOS_v{number}_{channel or 'stable'}_{architecture}.iso"
 
 
 def checksum(path):

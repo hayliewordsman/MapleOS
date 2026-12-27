@@ -2,6 +2,7 @@
 !image/
 !image/atomic/
 !image/atomic/*.py
+!image/atomic/maplos-recovery.service
 !image/atomic/thunderbird/
 !image/atomic/thunderbird/**
 !image/atomic/themes/

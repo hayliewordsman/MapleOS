@@ -6,7 +6,35 @@ Use the [Contabo guide](contabo.md) to build a candidate, verify its checksum
 and stage it over SSH. This does not publish an OTA. A local build keeps the
 code and archive private. The public GitHub testing workflow is visible.
 
-## System Update in the alpha
+## System Update → Advanced in 1.0 alpha
+
+The recovery service records eligible local deployments at boot. **Roll back
+to previous system** uses bootc to queue the previous deployment, including
+a previous test build. **Roll back to stable** requires an actual stable
+maplOS deployment booted on this computer and retained with OSTree. No stable
+release exists yet. A 0.x release, alpha, beta, release candidate or Fedora
+base version cannot be the saved stable version.
+
+The helper pins a stable OSTree deployment on boot and records its digest,
+state root, checksum and deployment serial. A retained stable version can
+survive multiple test upgrades. The latest recorded stable target replaces
+the previous record. Old pins are not automatically deleted. Monitor disk
+space and review retained deployments before testing on constrained hosts.
+This is local recovery, independent of where new images are published. It
+does not authenticate arbitrary downloaded images.
+
+Check the target before confirming. Administrator authorization is required.
+The helper rechecks the target and refuses another queued rollback or a
+pending update. It changes the next boot without restarting. Save your work
+and restart separately. User data under `/var`, including normal home
+directories, stays on disk. System configuration under `/etc` can revert.
+An older application may not read a newer database or profile. Keep an
+independent backup. Rollback neither restores deleted files nor reverses
+application migrations. Test recovery on a disposable VM first. Keep remote
+console access for network or SSH failures. Automatic health-based recovery
+and a public stable image service are future work.
+
+## System Update in 0.8
 
 In 0.8.0-alpha, Settings → System Update saves a per-user choice. **Stable only**
 includes published stable releases. **Stable and beta** adds beta versions.

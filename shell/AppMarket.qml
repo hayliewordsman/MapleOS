@@ -26,7 +26,10 @@ Surface {
         })
         for (const a of available) {
             if (catalog.some(b => b.key === a.key || b.key === "waydroid." + a.key)) continue
-            result.push({name:a.name,key:a.key,caption:a.group === "Waydroid" ? "Requires Waydroid and store" : a.group,flat:a.group === "Flathub"})
+            const android = a.group === "Waydroid"
+            result.push({name:a.name,key:a.key,android:android,bundled:android && a.issue === "",
+                         caption:android ? (a.issue || "Android · Included with maplOS") : a.group,
+                         flat:a.group === "Flathub"})
         }
         result.sort((a,b) => Number(!!a.installed) - Number(!!b.installed) || a.name.localeCompare(b.name))
         return result.filter(a => (a.name+" "+a.caption).toLowerCase().includes(query))
@@ -84,7 +87,7 @@ Surface {
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 3
                             MapleText { text: row.entry.name; Layout.fillWidth: true; emphasis: 600; elide: Text.ElideRight }
-                            MapleText { text: row.entry.caption; Layout.fillWidth: true; font.pixelSize: 14; color: Style.muted; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
+                            MapleText { objectName: row.entry.android ? "storeStatus-" + row.entry.key : ""; text: row.entry.caption; Layout.fillWidth: true; font.pixelSize: 14; color: Style.muted; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight }
                         }
                         Tool {
                             visible: !!row.entry.installed
@@ -92,8 +95,9 @@ Surface {
                             onClicked: app.launch(row.entry.key,row.entry.external)
                         }
                         Tool {
-                            visible: !!row.entry.flat
-                            text: row.confirming ? "Cancel" : row.entry.installed ? "Manage" : "Get"
+                            objectName: row.entry.android ? "store-" + row.entry.key : ""
+                            visible: !!row.entry.flat || !!row.entry.bundled
+                            text: row.confirming ? "Cancel" : row.entry.android ? "Open" : row.entry.installed ? "Manage" : "Get"
                             enabled: !app.backend?.softwareBusy; implicitHeight: 44; solid: true
                             onClicked: app.pending = row.confirming ? "" : row.entry.key
                         }
@@ -101,13 +105,14 @@ Surface {
                     MapleText {
                         visible: row.confirming
                         Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 14
-                        text: row.entry.installed ? "Removing the app leaves its data on this device." : "Install " + row.entry.key + " and its dependencies? This adds Flathub to your account if needed and grants the app its packaged permissions."
+                        text: row.entry.android ? "Start Waydroid and open " + row.entry.name + "? The first launch sets up Android and installs this store from the included files. The store can connect to third-party services." : row.entry.installed ? "Removing the app leaves its data on this device." : "Install " + row.entry.key + " and its dependencies? This adds Flathub to your account if needed and grants the app its packaged permissions."
                     }
                     RowLayout {
                         visible: row.confirming
                         Tool {
-                            text: row.entry.installed ? "Remove" : "Install"; selected: true
-                            onClicked: { app.backend.software(row.entry.installed ? "uninstall" : "install",row.entry.key); app.pending = "" }
+                            objectName: row.entry.android ? "startAndroid" : ""
+                            text: row.entry.android ? "Start Android" : row.entry.installed ? "Remove" : "Install"; selected: true
+                            onClicked: { app.backend.software(row.entry.android ? "android" : row.entry.installed ? "uninstall" : "install",row.entry.key); app.pending = "" }
                         }
                         Tool {
                             visible: !!row.entry.installed; text: "Reset permissions"

@@ -451,7 +451,7 @@ Surface {
                 header: app.page === "System Update" ? channels : null
                 Component {
                     id: channels
-                    UpdateChannels { width: details.width - 8; backend: app.backend }
+                    UpdateChannels { width: details.width - 8; backend: app.backend; recovery: app.status.recovery || ({}) }
                 }
                 Layout.fillWidth: true
                 Layout.fillHeight: true

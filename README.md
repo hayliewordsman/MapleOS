@@ -10,6 +10,9 @@ VMs and VPSs. Future first-party hardware targets ARM64. See the [hardware roadm
 The first continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
+**[1.0.0 alpha](docs/roadmap.md#10-alpha--installer-recovery-and-integration)** combines the planned 0.9 qualification work with [local recovery](docs/updates.md)
+and [Android stores](docs/android.md). These changes are separate from the 0.8 installer.
+
 **[0.8.0 alpha](docs/0.8.md)** adds [Thunderbird and Hub](docs/mail.md),
 a Firefox profile, App Market and [System Update](docs/updates.md).
 
@@ -41,7 +44,7 @@ Android tests and hardware requirements.
 
 ## Try maplOS
 
-Get the [0.8.0 alpha installer](https://github.com/hayliewordsman/MapleOS/releases/tag/v0.8.0-alpha).
+Get the [1.0.0 alpha installers](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-alpha).
 Read the [media instructions](docs/release.md) before installing in a
 disposable VM. Back up important data. Public OTA delivery is disabled. See the [Contabo testing guide](docs/contabo.md) for local upgrades.
 
@@ -50,7 +53,7 @@ disposable VM. Back up important data. Public OTA delivery is disabled. See the 
   Settings → About maplOS → Open source acknowledgements identifies the
   Fedora base. Open Thunderbird to add a mail account.
   The desktop logo opens system actions. Dock → Apps opens the launcher.
-- [Build the 0.8 development session](image/atomic/README.md).
+- [Build the 1.0 alpha session](image/atomic/README.md).
   Run `make session-build` for the session archive. Use `make docking-test`
   to move Notes between a virtual phone and monitor
   and verify the selection and undo stack after two disconnections.

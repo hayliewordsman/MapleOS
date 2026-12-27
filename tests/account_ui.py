@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QGuiApplication
@@ -23,6 +24,8 @@ engine.load(str(root / "shell/Preview.qml"))
 window = engine.rootObjects()[0]
 settings = window.findChild(QQuickWindow, "settingsWindow")
 personal = window.findChild(QQuickWindow, "personalWindow")
+bundles = patch("android.bundle_issue", return_value="")
+bundles.start()
 backend = Services()
 window.setProperty("services", backend)
 
@@ -99,6 +102,29 @@ click("confirmChannel")
 QTest.qWait(180)
 assert find("channel2").property("selected")
 shot("channels", settings)
+click("advancedUpdates")
+assert not find("restoreStable").isEnabled() and not find("restorePrevious")
+previous = dict(digest="sha256:" + "a" * 64)
+stable = dict(digest="sha256:" + "b" * 64, version="1.0.0")
+window.setProperty("simulated", dict(recovery=dict(previous=previous, stable=stable)))
+QTest.qWait(240)
+assert find("restoreStable").isEnabled() and find("restorePrevious").isEnabled()
+shot("advanced", settings)
+click("restoreStable")
+QTest.qWait(200)
+assert find("cancelRollback") and find("confirmRollback")
+shot("rollback", settings)
+click("cancelRollback")
+QTest.qWait(200)
+assert not backend.softwareBusy and not find("confirmRollback")
+click("restorePrevious")
+window.setProperty("simulated", dict(recovery={}))
+QTest.qWait(200)
+assert not find("confirmRollback").isEnabled()
+click("cancelRollback")
+QTest.qWait(150)
+print("PASS unavailable rollback, stable and previous targets, cancellation and changed target")
+
 click("closeSettings")
 click("dockApps")
 shot("launcher")
@@ -107,6 +133,34 @@ QTest.qWait(150)
 window.openPersonal("App Market")
 shot("market", personal)
 assert personal.isVisible()
+# Native windows leave a transparent margin for the software-rendered shadow.
+image = personal.grabWindow()
+assert not image.isNull()
+y = image.height() // 2
+alpha = [image.pixelColor(x, y).alpha() for x in range(14)]
+assert alpha[0] == 0 and 0 < alpha[9] < alpha[12] and alpha[13] == 255, alpha
+assert all(x <= y for x, y in zip(alpha, alpha[1:])), alpha
+assert find("storeStatus-com.aurora.store").property("text") == "Android · Included with maplOS"
+click("store-com.aurora.store")
+shot("android-confirm", personal)
+assert find("startAndroid") and not backend.softwareBusy
+click("store-com.aurora.store")
+assert not find("startAndroid")
+find("searchMarket").setProperty("text", "F-Droid")
+QTest.qWait(200)
+click("store-org.fdroid.fdroid")
+assert find("startAndroid") and not backend.softwareBusy
+click("store-org.fdroid.fdroid")
+bundles.stop()
+with patch("android.bundle_issue", return_value="Waydroid isn’t installed"):
+    missing = Services()
+    window.setProperty("services", missing)
+    QTest.qWait(250)
+    assert find("storeStatus-org.fdroid.fdroid").property("text") == "Waydroid isn’t installed"
+    assert not find("store-org.fdroid.fdroid")
+    window.setProperty("services", backend)
+    missing.stop()
+print("PASS transparent native shadow edge and opt-in bundled store controls")
 window.closePersonal()
 assert find("dockThunderbird") and not find("dockMail")
 print("PASS Thunderbird launcher, Hub settings, App Market and update channel warnings")

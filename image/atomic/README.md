@@ -1,4 +1,4 @@
-# maplOS 0.8.0-alpha development session
+# maplOS 1.0.0-alpha development session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -49,7 +49,7 @@ for Hub. The image recipe supplies Thunderbird and ModemManager. See the [review
 
 Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
 and a C++17 compiler. This checks policy, deployment fixtures and task groups,
-then produces `out/maplOS-session-0.8.0-alpha.tar.gz` and its SHA-256 checksum. The archive
+then produces `out/maplOS-session-1.0.0-alpha.tar.gz` and its SHA-256 checksum. The archive
 contains a staged /usr tree. It requires an existing Linux environment and
 has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
 

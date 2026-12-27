@@ -62,7 +62,7 @@ Preview {
         id: office
         objectName: "officePane"
         parent: mobile ? handset.officePage : officeWindow.contentItem
-        anchors.fill: parent
+        anchors.fill: parent; anchors.margins: gutter
         mobile: !handset.docked && !handset.standalone
         backend: handset.officeBackend
         onMinimize: handset.officeMinimized = true
@@ -106,7 +106,7 @@ Preview {
     property Music musicPane: Music {
         id: music
         parent: mobile ? handset.musicPage : musicWindow.contentItem
-        anchors.fill: parent
+        anchors.fill: parent; anchors.margins: gutter
         player: handset.player
         mobile: !handset.docked && !handset.standalone
         onMinimize: handset.musicMinimized = true

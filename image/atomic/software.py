@@ -12,7 +12,6 @@ FLATPAKS = {
     "org.inkscape.Inkscape": "Inkscape",
     "org.gnome.Calculator": "Calculator",
 }
-ANDROID = {"org.fdroid.fdroid": "F-Droid", "com.aurora.store": "Aurora Store"}
 FEED = "https://api.github.com/repos/hayliewordsman/MapleOS/releases?per_page=100"
 
 
@@ -65,6 +64,23 @@ def flatpak_ids():
 
 
 def work(action, key):
+    if action == "rollback":
+        kind, expected = key.split("/", 1)
+        if kind not in ("previous", "stable") or not re.fullmatch("sha256:[0-9a-f]{64}", expected):
+            raise ValueError
+        try:
+            subprocess.run(
+                ["/usr/bin/pkexec", "/usr/libexec/maplos-admin", "rollback", kind, expected],
+                check=True,
+                timeout=180,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return "Recovery cancelled or unavailable. Check the next boot before retrying."
+        return "Rollback queued. Save your work and restart when ready."
+    if action == "android":
+        from android import launch
+
+        return launch(key)
     if action == "check":
         import json
         from urllib.request import urlopen

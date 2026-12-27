@@ -26,7 +26,7 @@ podman build --format oci -f image/atomic/Containerfile -t "$image" .
         Files.qml Music.qml HubInbox.qml HubReply.qml AppMarket.qml UpdateChannels.qml Dock.qml SettingsApp.qml SettingsDetails.qml ControlCenter.qml MapleUI/Preferences.qml TaskList.qml
     sha256sum ../image/atomic/input_method.py ../image/atomic/typing_policy.py ../image/atomic/touch.py ../image/atomic/touch_panel.py ../image/session/SessionState.qml ../image/atomic/documents.py ../image/atomic/office.py ../image/atomic/suite.py \
         ../image/atomic/Continuity.qml ../image/atomic/devices.py | sed 's|  .*/|  |'
-    (cd ../image/atomic && sha256sum session.py music.py services.py fileops.py notifications.py communications.py bridge.py software.py terminal.py start-session)
+    (cd ../image/atomic && sha256sum session.py music.py services.py fileops.py notifications.py communications.py bridge.py android.py software.py terminal.py start-session)
     (cd ../image/atomic && sha256sum themes/*/gtk-3.0/gtk.css)
 ) >"$out/shell.sha256"
 podman run --rm -i --network none --workdir /usr/share/mapleos \
@@ -34,6 +34,11 @@ podman run --rm -i --network none --workdir /usr/share/mapleos \
 podman run --rm --network none --entrypoint /usr/bin/cat "$image" /etc/issue >"$out/issue"
 cmp image/atomic/issue "$out/issue"
 podman run --rm --network none --entrypoint /bin/sh "$image" -ec '
+    test -s /usr/share/waydroid-extra/images/system.img
+    test -s /usr/share/waydroid-extra/images/vendor.img
+    test -s /usr/share/mapleos/android/org.fdroid.fdroid.apk
+    test -s /usr/share/mapleos/android/com.aurora.store.apk
+    test -x /usr/libexec/maplos-admin
     test -x /usr/bin/thunderbird
     test -x /usr/share/mapleos/thunderbird/host.py
     test -s /usr/share/mapleos/thunderbird/hub.xpi

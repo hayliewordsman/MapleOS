@@ -328,10 +328,11 @@ class Services(QObject):
 
     @Property("QVariantList", constant=True)
     def catalogue(self):
-        from software import FLATPAKS, ANDROID
+        from software import FLATPAKS
+        from android import STORES, bundle_issue
 
         return [dict(name=v, key=k, group="Flathub") for k, v in FLATPAKS.items()] + [
-            dict(name=v, key=k, group="Waydroid") for k, v in ANDROID.items()
+            dict(name=v, key=k, group="Waydroid", issue=bundle_issue(k)) for k, v in STORES.items()
         ]
 
     @Slot()
@@ -345,8 +346,12 @@ class Services(QObject):
         if self.softwareJob:
             return
         job = self.softwareJob = QProcess(self)
-        self.checking = action == "check"
-        self.softwareNote = "Checking GitHub…" if action == "check" else "Working…"
+        self.checking = action in ("check", "rollback")
+        self.softwareNote = {
+            "check": "Checking GitHub…",
+            "rollback": "Waiting for administrator approval…",
+            "android": "Starting Android…",
+        }.get(action, "Working…")
         self.softwareChanged.emit()
 
         def finished(code, *_):
@@ -357,9 +362,11 @@ class Services(QObject):
                 bytes(job.readAllStandardOutput()).decode(errors="replace").strip().split("\n")[-1]
                 if code == 0
                 else (
-                    "Could not check GitHub."
-                    if action == "check"
-                    else "Check Flatpak, the user Flathub remote and your connection."
+                    {
+                        "check": "Could not check GitHub.",
+                        "rollback": "Check the deployment status before retrying.",
+                        "android": "Check Android support and permissions.",
+                    }.get(action, "Check Flatpak, the user Flathub remote and your connection.")
                 )
             )
             job.deleteLater()

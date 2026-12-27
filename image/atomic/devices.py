@@ -129,7 +129,14 @@ if __name__ == "__main__":
     failed = len(sys.argv) == 3 and apply(sys.argv[1], int(sys.argv[2])) is None
     data = {**system_info(), **snapshot()}
     if data["system"]["atomic"]:
-        data["deployments"] = deployments(run("bootc","status","--json"))
+        raw = run("bootc","status","--json")
+        data["deployments"] = deployments(raw)
+        try:
+            state = json.loads(raw)["status"] if raw else {}
+            if not state.get("staged") and not state.get("rollbackQueued"):
+                data["recovery"] = json.loads(Path("/run/maplos-recovery.json").read_text())
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            pass
     if failed:
         data["error"] = "Change failed. Check device permissions."
     print(json.dumps(data))

@@ -1,6 +1,6 @@
 # maplOS roadmap to 1.0 beta
 
-The shell and session archive are **[0.8.0-alpha](0.8.md)**. The first ISO targets manual installation in a VM or VPS. The 0.5 compatibility checks below remain open. Each
+The [0.8.0 alpha](0.8.md) installer is the baseline for **1.0 alpha development**. The first ISO targets manual installation in a VM or VPS. The 0.5 compatibility checks below remain open. Each
 milestone has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
@@ -16,8 +16,7 @@ only after testing it on the specified architecture and device.
 | --- | --- | --- |
 | 0.7 | Shell, device controls, accounts, Hub and core apps | Complete a normal work session with touch alone, then repeat with a mouse and keyboard. Receive a real message, reply offline, reconnect and deliver it exactly once. |
 | 0.8 | [One 0.8.0 milestone](0.8.md) for accounts, apps, permissions, Canadian English, browser, office, compatibility and updates | Restore apps and documents, revoke permissions, browse across displays and verify signed upgrades and offline rollback on both architectures. |
-| 0.9 | [Contabo VPS testing](#contabo-vps-testing), VMs and user-owned hardware | Verify installation, upgrade, rollback and recovery per target. |
-| 1.0 alpha | Integrate the feature set per device and freeze it | Complete a day of use, an upgrade, a backup restore and a rollback with no lost work. Test accessibility and resource budgets. |
+| 1.0 alpha | Qualify installation and recovery on [Contabo](#contabo-vps-testing), VMs and user hardware. Integrate and freeze the supported features. | Complete a day of use, an upgrade, a backup restore and a rollback with no lost work. Test accessibility and resource budgets. |
 | 1.0 beta | Public testing on qualified hardware | Ship signed images, repeatable installation and recovery instructions, a tested compatibility list, known issues and a private reporting route. |
 | 1.0 RC → stable | Ship for validated enthusiast configurations | Repeat recovery drills, sign final images, publish compatibility limits and a security maintenance plan. |
 
@@ -271,7 +270,22 @@ and check text, styles, lists, tables and images after a mobile edit. Make
 unsupported features explicit and offer a copy instead of silently stripping
 content. Test interrupted saves, low storage and recovery of unsaved edits.
 
-## 0.9 · Installer and upgrade qualification on user-owned systems
+## 1.0 alpha · Installer, recovery and integration
+
+All planned 0.9 work is part of this milestone. Keep the first public
+0.8.0 alpha installer unchanged. Validate on both architectures before beta.
+
+- In System Update → Advanced, show the available rollback target and
+  request administrator confirmation before changing the next boot.
+  Distinguish a previous test deployment from a known stable recovery point.
+  Verify data and recovery after each rollback, including application migrations.
+- Test transparent window edges on Sway, particularly overlapping windows,
+  the Dock and popups, with software rendering and accelerated graphics.
+- Bundle Waydroid and its Android images with F-Droid and Aurora Store.
+  Keep Android stopped until requested. Test first launch offline, updates,
+  Binder and GPU requirements, separate windows, and the unsupported-host UI.
+
+### Installer and upgrade qualification on user-owned systems
 
 Use disposable VMs to validate installations on blank disks and safe refusal on
 occupied disks, encrypted storage, UEFI boot, virtio storage and networking,
@@ -283,7 +297,7 @@ browser recovery, file permissions, accessibility, backups and driver failures.
 ### Contabo VPS testing
 
 Use [Contabo Custom Images](contabo.md) to install 0.8.0 alpha on the test VPS.
-Use 0.9 for upgrade and recovery qualification. Confirm the instance architecture, accepted
+Use 1.0 alpha for upgrade and recovery qualification. Confirm the instance architecture, accepted
 image format, firmware, console and rescue access before preparing the image.
 Verify boot from the installed disk, networking, login and the Sway desktop
 through the remote console.
@@ -300,10 +314,10 @@ multi-monitor focus, laptop lid and power management. On available touch
 hardware repeat rotation, typing, window placement and docking tests.
 Record real hardware evidence separately from virtual machines.
 
-## 1.0 alpha · Integrate and freeze
+### Integrate and freeze
 
 Freeze the supported configurations. Run clean installs and upgrades from
-0.9, check data migration, boot and memory budgets, account privacy, backups,
+0.8.0 alpha, check data migration, boot and memory budgets, account privacy, backups,
 accessibility, browser security and a full day of offline and online use.
 Keep the mobile editing target on both simulated phone sizes through beta.
 

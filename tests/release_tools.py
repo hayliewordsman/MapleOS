@@ -15,9 +15,9 @@ from testing import stage
 
 class Release(unittest.TestCase):
     def test_names(self):
-        for version, kind in (("0.8.0-alpha", "alpha"), ("1.0.0-beta", "beta"), ("1.0.0", "stable")):
+        for version, kind in (("1.0.0-alpha", "alpha"), ("1.0.0-beta", "beta"), ("1.0.0", "stable")):
             base = "maplOS_v" + version.split("-")[0] + "_" + kind
-            self.assertEqual(release.filename(version, "x86_64"), base + ".iso")
+            self.assertEqual(release.filename(version, "x86_64"), base + "_x86_64.iso")
             self.assertEqual(release.filename(version, "aarch64"), base + "_arm64.iso")
         for invalid in ("0.8.0", "0.9.2-beta", "1.0.0-dev", "main"):
             with self.assertRaises(ValueError):

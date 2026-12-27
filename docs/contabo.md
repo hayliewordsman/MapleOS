@@ -15,7 +15,7 @@ firmware, a disk install or the graphical session.
    GitHub page or login-protected Actions link cannot serve as an ISO URL.
 3. If using Internet Archive, upload the verified ISO unchanged. Use the
    original file's download URL, for example
-   `https://archive.org/download/ITEM_ID/maplOS_v0.8.0_alpha.iso`.
+   `https://archive.org/download/ITEM_ID/maplOS_v1.0.0_alpha_x86_64.iso`.
    Check it in a signed-out session and verify that the downloaded bytes
    have the same checksum. Check whether Contabo follows the host's redirects.
 4. Choose Linux in Custom Images. After the import finishes, use the provider

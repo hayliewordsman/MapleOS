@@ -1,11 +1,64 @@
-# Android apps on MapleOS
+# Android apps on maplOS
+
+## 1.0 alpha
+
+The Fedora build includes Waydroid, offline Vanilla Android system and vendor
+images for the host architecture, F-Droid 2.0.3 and Aurora Store 4.8.4.
+The [bundle builder](../image/atomic/android_bundle.py) verifies each download
+against its pinned SHA-256 value. Missing or mismatched files fail the build.
+The existing 0.8 release and standalone shell archive do not contain these payloads.
+
+Open App Market, choose a store and confirm **Start Android**. A system
+administrator authorizes the first container start. The helper initializes
+Waydroid from `/usr/share/waydroid-extra/images` on a fresh installation.
+It leaves existing configurations intact. The session starts as the current
+user. The selected APK installs only if the package is missing. App Market
+checks for the package before requesting launch. The other store remains
+available independently. Store catalogues and app downloads require network
+access. The image includes no Google account, Play Store, microG or ARM translation.
+
+App Market checks the runtime, setup helper, Android system and vendor images,
+and each store installer separately. A missing file affects the indicated
+installation. It tells us nothing about whether the hardware can run Android.
+The complete bundle shows **Android · Included with maplOS**.
+
+Waydroid requires Android Binder support and compatible graphics. A desktop
+session on a VPS cannot demonstrate physical GPU compatibility. No SELinux
+relaxation or automatic store login is part of setup. Verify operation on
+installed Fedora systems, including offline first launch, startup time,
+profile isolation, storage use and access after a system upgrade.
+
+The pinned [Waydroid system](https://ota.waydro.id/system) and
+[vendor](https://ota.waydro.id/vendor) archives and the two APKs are build
+inputs. Review every refresh against upstream metadata for both architectures.
+Preinstalled images rely on OS updates for Android security fixes.
+
+## Upstream sources and licences
+
+The image includes unmodified Android components. The
+[build recipe](../image/atomic/android_bundle.py) pins the binary versions
+and hashes used on each architecture.
+
+- [F-Droid 2.0.3 source and licence](https://f-droid.org/repo/org.fdroid.fdroid_2000053_src.tar.gz)
+  and [Aurora Store 4.8.4 source and licences](https://f-droid.org/repo/com.aurora.store_76_src.tar.gz)
+  come from F-Droid. Older files may move to the [archive](https://f-droid.org/archive/).
+- [Waydroid](https://github.com/waydroid/waydroid) is distributed under the
+  [GNU GPL v3](https://github.com/waydroid/waydroid/blob/main/LICENSE).
+  See the [Fedora package sources](https://src.fedoraproject.org/rpms/waydroid).
+- The Android system (20260927 Vanilla) and vendor (20261022 Mainline) builds
+  use [LineageOS 20](https://github.com/LineageOS/android/tree/lineage-20.0)
+  and [Waydroid manifests and patches](https://github.com/waydroid/android_vendor_waydroid/tree/lineage-20).
+  See the [image build instructions](https://docs.waydro.id/development/compile-waydroid-lineage-os-based-images)
+  and [Android component licensing](https://source.android.com/docs/setup/about/licenses).
+  Individual components retain their upstream licences.
+
+## Compatibility goals
 
 Our first [app compatibility goal](compatibility.md) is to launch Android apps
 from the MapleOS grid in individual desktop windows alongside native apps.
-Use the phone layout when undocked and uninstall from Settings. No Android
-image, store clients or Google services are bundled in this checkout.
+Use the phone layout when undocked and uninstall from Settings.
 
-## First implementation
+## Runtime policy
 
 1. Offer an optional [Waydroid](https://waydro.id/) runtime on supported
    hardware. Prioritize ARM64 for Keys. Verify Binder, GPU acceleration and audio.

@@ -4,6 +4,7 @@ import "MapleUI"
 
 Surface {
     id: dock
+    shadowExtent: 6
     required property bool notesVisible
     signal launch(string destination)
 

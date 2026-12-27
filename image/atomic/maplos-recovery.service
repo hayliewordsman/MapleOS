@@ -1,0 +1,11 @@
+[Unit]
+Description=Record maplOS recovery options for this boot
+After=local-fs.target
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/maplos-admin record
+
+[Install]
+WantedBy=multi-user.target

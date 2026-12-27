@@ -363,10 +363,10 @@ ApplicationWindow {
         visible: mobile ? phone.activeApp === "Files" : root.filesOpen && !root.filesMinimized
         z: root.liveSession || root.filesOnTop ? 1 : 0
         expanded: root.filesExpanded
-        width: nativeWindow ? parent.width : expanded ? parent.width - 24 : root.paired ? notes.width : Math.min(750, parent.width - 38)
-        height: nativeWindow ? parent.height : expanded || root.paired ? parent.height - 94 : Math.min(526, parent.height - 104)
-        x: nativeWindow ? 0 : expanded || root.paired ? parent.width - width - 12 : Math.max(0,Math.min(parent.width - width,(parent.width-width)*.66 + root.filesDx))
-        y: nativeWindow ? 0 : expanded || root.paired ? 12 : Math.max(0, Math.min(parent.height-height, (parent.height-height)*.34 + root.filesDy))
+        width: nativeWindow ? parent.width - 2 * gutter : expanded ? parent.width - 24 : root.paired ? notes.width : Math.min(750, parent.width - 38)
+        height: nativeWindow ? parent.height - 2 * gutter : expanded || root.paired ? parent.height - 94 : Math.min(526, parent.height - 104)
+        x: nativeWindow ? gutter : expanded || root.paired ? parent.width - width - 12 : Math.max(0,Math.min(parent.width - width,(parent.width-width)*.66 + root.filesDx))
+        y: nativeWindow ? gutter : expanded || root.paired ? 12 : Math.max(0, Math.min(parent.height-height, (parent.height-height)*.34 + root.filesDy))
         onZoom: {
             root.filesExpanded = !root.filesExpanded
             if (nativeWindow) root.filesExpanded ? filesWindow.showFullScreen() : filesWindow.showNormal()
@@ -464,7 +464,7 @@ ApplicationWindow {
     }
     AppMarket {
         parent: root.mobile ? phone.personalHost : personalWindow.contentItem
-        anchors.fill: parent
+        anchors.fill: parent; anchors.margins: gutter
         theme: root.paletteTokens; title: root.personalTitle
         mobile: root.mobile; catalog: applications.entries
         backend: root.services
@@ -522,7 +522,7 @@ ApplicationWindow {
         onShowFiles: root.openFiles()
         objectName: "settingsApp"
         parent: root.mobile ? phone.settingsPage : preferencesWindow.contentItem
-        anchors.fill: parent
+        anchors.fill: parent; anchors.margins: gutter
         theme: root.paletteTokens
         installed: root.installedApps
         onRefreshApps: root.scanApps()
@@ -775,11 +775,11 @@ ApplicationWindow {
             touch: root.tablet && !root.externalWorkspace
             nativeWindow: !!root.noteHost
             maximized: root.maximized
-            width: nativeWindow || !floating ? parent.width : root.paired ? Math.floor((parent.width - 36)/2) : Math.min(parent.width - 16, root.width >= 1200 ? 540 : 492)
-            height: nativeWindow || !floating ? parent.height : root.paired ? parent.height - 2 : Math.min(parent.height - 24, 514)
+            width: nativeWindow || !floating ? parent.width - 2 * gutter : root.paired ? Math.floor((parent.width - 36)/2) : Math.min(parent.width - 16, root.width >= 1200 ? 540 : 492)
+            height: nativeWindow || !floating ? parent.height - 2 * gutter : root.paired ? parent.height - 2 : Math.min(parent.height - 24, 514)
             x: floating && !nativeWindow && root.paired ? 12 : floating && !nativeWindow ? Math.max(0, Math.min(parent.width - width,
-                (parent.width - width) * (root.alongside ? .12 : .5) + root.deltaX)) : 0
-            y: floating && !nativeWindow && root.paired ? 12 : floating && !nativeWindow ? Math.max(0, Math.min(parent.height - height, (parent.height - height) * .52 + root.deltaY)) : 0
+                (parent.width - width) * (root.alongside ? .12 : .5) + root.deltaX)) : gutter
+            y: floating && !nativeWindow && root.paired ? 12 : floating && !nativeWindow ? Math.max(0, Math.min(parent.height - height, (parent.height - height) * .52 + root.deltaY)) : gutter
             onMoved: (dx,dy) => {
                 root.deltaX = x + dx - (parent.width - width) * (root.alongside ? .12 : .5)
                 root.deltaY = y + dy - (parent.height - height) * .52
