@@ -13,7 +13,8 @@ The [x86-64 graphical image](../image/graphical/README.md) and the desktop previ
 load the same Qt Quick files. The desktop session opens with Hub pinned.
 Close Hub, then right-click or hold its top-bar button to peek.
 
-Select the leaf and wordmark on desktop to open Applications.
+Select the desktop leaf and wordmark for About, Settings, System Update, App Market and screen locking.
+Select Apps in the Dock to open Applications.
 Alt+F3 also opens it when the shell has focus. Choose a category or search
 across all applications. Use the arrow keys and Enter to select a result.
 The live Sway session adds installed desktop entries from XDG application
@@ -71,7 +72,7 @@ button on mobile.
 
 Open Notes from Overview or Apps. While an app is in front, only the off-white
 handle remains in the system footer. Swipe right from the left edge
-to go back from Notes, an inline reply, Control Center or a shortcut picker.
+to go back from Notes, an inline reply, Control Centre or a shortcut picker.
 Horizontal drags away from that edge belong to the app.
 Swipe up from the handle and release to return to Overview. Tapping the
 handle or pressing Esc also works. Lift and hold for a read-only Peek, then
@@ -79,7 +80,7 @@ release to stay in the app or slide right to open Hub. Inline replies are part
 of Hub and keep the tabs visible.
 
 Tap any toolbar destination to jump directly to it. Swipe down from the top
-edge or click the status icons to open Control Center. It contains quick settings
+edge or click the status icons to open Control Centre. It contains quick settings
 only. Done or Esc returns to the same page. Dragging vertically inside the
 Hub scrolls the list. The preview's switches and brightness slider are local
 to the demo and cannot change the host. The Sway session queries NetworkManager,
@@ -118,11 +119,10 @@ Hub is the single notification destination. Choose All categories, Texts,
 Email, Calls, Calendar or Apps. Apps includes other application notifications.
 Switch between Newest and By type to group the same records by source.
 All, Unread and Flagged apply within the selected category. Select a row to
-toggle its read state or its flag icon to change only the flag. Messages,
-Mail and Calendar in the sample launcher open their matching Hub views.
+toggle its read state or its flag icon to change only the flag. Thunderbird handles mail, calendars and contacts.
 
-In the live session the reply arrow opens a saved draft. Send and
-Ctrl+Enter can submit a reply through the connected transport.
+In the live session the reply arrow opens a saved draft. Review opens a draft in
+Thunderbird. Send submits a text to the modem.
 See [Mail and Hub replies](mail.md) for account setup. Wi-Fi appears only
 while connected. The battery indicator requires a system battery reading.
 In the standalone design preview, drafts stay in memory and Send simulates
@@ -144,11 +144,11 @@ does not change the presentation. An external monitor uses the desktop.
 Swipe horizontally or tap Hub, Overview and Apps in the bottom bar. Hub
 keeps the source categories beside the inbox. Overview shows a draft and
 restorable windows. Search Apps or use the five shortcuts beside the tabs.
-Swipe down from the top for Control Center. Swipe up from the handle to
+Swipe down from the top for Control Centre. Swipe up from the handle to
 return to Overview. The shell can minimize windows when changing pages.
 In the single-display touch session, a separate Wayland app gets a bottom
 handle. Tap it or swipe up for Overview, swipe up and right for Hub or
-pull down from the top edge for Control Center. Back sends Escape, which
+pull down from the top edge for Control Centre. Back sends Escape, which
 some apps handle differently. Touchscreen devices offer a keyboard button.
 External apps can be restored from Overview.
 
@@ -208,7 +208,7 @@ applications, physical keyboards and touch devices before shipping.
 
 **Overview** in the top bar switches between windows, including minimized
 apps. Super+Tab also opens Overview in Sway. **Hub** stays beside it and toggles the inbox. The Dock starts with
-**Apps**, which opens the same application menu as the wordmark. The Dock
+**Apps**, which opens the categorized application menu. The Dock
 also shows shortcuts, pinned apps and running apps.
 
 With Hub closed, right-click or hold **Hub** for a read-only Peek. Press
@@ -265,7 +265,7 @@ text and 3:1 for control boundaries and focus indicators.
 1. **System navigation.** Test system-wide edge recognition in a nested Sway session.
    Swipe up and release to see running app cards, hold to peek, then slide
    right to enter Hub. Reverse to cancel. Test that the top-bar Overview button
-   and Super+Tab expose the same windows. Add a system-wide Control Center
+   and Super+Tab expose the same windows. Add a system-wide Control Centre
    gesture and clickable cards. Keep notification history exclusively in Hub. Preserve app scrolling and selection away from reserved edges.
 2. **Unified inbox.** Integrate SMS through the modem service, email
    through an account provider, calendar invitations, calls and application

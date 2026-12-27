@@ -6,6 +6,7 @@ base=$(mktemp -d)
 trap 'rm -rf "$base"' EXIT
 dest="$base/usr/share/mapleos"
 sh image/atomic/install.sh "$dest"
+python3 image/atomic/thunderbird/package.py "$base"
 install -m644 image/atomic/sway.conf "$dest/sway.conf"
 install -Dm644 image/atomic/maple.desktop "$base/usr/share/wayland-sessions/maple.desktop"
 chmod 755 "$base/usr" "$base/usr/share" "$base/usr/share/wayland-sessions"

@@ -5,13 +5,14 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from unittest.mock import patch
 
 from PySide6.QtCore import QCoreApplication, QUrl
 from PySide6.QtTest import QTest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "image/atomic"))
-import communications as mail
+import json
+import struct
+import select
 from services import Services
 
 
@@ -104,48 +105,55 @@ def test(root):
         perform("move", original, target)
         assert not original.exists() and copied.read_text() == "two"
         print("PASS asynchronous Files copy, collision refusal, trash, recovery and move")
-        message = mail.parse(
-            b"From: Remy <remy@example.invalid>\r\nSubject: Lunch\r\nMessage-ID: <a@example.invalid>\r\n\r\nAt noon?",
-            "uid1",
+        host = subprocess.Popen(
+            [
+                sys.executable,
+                str(Path(__file__).resolve().parents[1] / "image/atomic/thunderbird/host.py"),
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
         )
-        account = {
-            "address": "me@example.invalid",
-            "key": "sample",
-            "protocol": "IMAP",
-            "oauth": False,
-            "incoming": "in.example.invalid",
-            "outgoing": "out.example.invalid",
-        }
-        services.complete("connect", account, None, [message])
-        services.complete("sync", account, None, [message])
-        services.contact("Remy", message["recipient"])
-        (item,) = services.events
-        assert item["title"] == "Remy"
-        ident = item["id"]
-        services.saveDraft(ident, "Meet at noon")
-        services.eventAction(ident, "flagged")
+
+        def transmit(**payload):
+            data = json.dumps(payload).encode()
+            host.stdin.write(struct.pack("=I", len(data)) + data)
+            host.stdin.flush()
+
+        def receive():
+            wait(lambda: bool(select.select([host.stdout], [], [], 0)[0]))
+            (size,) = struct.unpack("=I", host.stdout.read(4))
+            return json.loads(host.stdout.read(size))
+
+        try:
+            assert receive() == {"type": "ready"}
+            uid = "4" * 64
+            for _ in range(2):
+                transmit(type="mail", uid=uid, author="Lee", subject="Trip", recipient="untrusted")
+            wait(lambda: len(services.events) == 1)
+            (item,) = services.events
+            assert item["recipient"] == "Lee" and item["actionable"]
+            ident = item["id"]
+            services.eventAction(ident, "open")
+            assert receive()["type"] == "open"
+            transmit(type="result", uid=uid, action="open", ok=True)
+            wait(lambda: services.events[0]["read"])
+            services.saveDraft(ident, "Can we meet at noon?")
+            services.send(ident)
+            assert receive() == dict(type="reply", uid=uid, text="Can we meet at noon?")
+            transmit(type="result", uid=uid, action="reply", ok=True)
+            wait(lambda: services.events[0]["delivery"] == "Review in Thunderbird")
+            assert services.draft(ident)
+            transmit(type="reset")
+            wait(lambda: not services.events[0]["recipient"])
+        finally:
+            host.stdin.close()
+            host.wait(timeout=3)
+        wait(lambda: not services.thunderbirdConnected)
+        assert services.draft(ident)
+        services.saveDraft(ident, "")
         services.eventAction(ident, "dismiss")
-        services.complete("send", account, ident, None)
-        restored = Services()
-        assert restored.events[0]["flagged"] and restored.draft(ident) == "Meet at noon"
-        assert "Check delivery" in restored.events[0]["delivery"]
-        with patch.object(mail.smtplib, "SMTP_SSL") as smtp:
-            mail.send_mail(account, "dummy", message, restored.draft(ident))
-            sent = smtp.return_value.__enter__.return_value.send_message.call_args.args[0]
-            assert sent["To"] == "remy@example.invalid" and sent["In-Reply-To"] == "<a@example.invalid>"
-            assert sent.get_content().strip() == "Meet at noon"
-        restored.complete("send", account, ident, [])
-        assert not restored.draft(ident)
-        restored.eventAction(ident, "dismiss")
-        restored.complete("sync", account, None, [message])
-        assert not restored.events
-        restored.complete("remove", account, None, [])
-        assert not restored.accounts
-        restored.appointment("Trip", "2027-05-16 13:45")
-        assert restored.events[0]["type"] == "Calendar"
-        print(
-            "PASS contact resolution, mail deduplication, offline drafts, mock SMTP envelope, retry, removal and calendar"
-        )
+        assert not services.events
+        print("PASS Thunderbird host framing, deduplication, open, draft review and disconnect")
     finally:
         services.stop()
 
@@ -154,6 +162,8 @@ if __name__ == "__main__":
     if len(sys.argv) == 1:
         sys.exit(subprocess.call(["dbus-run-session", "--", sys.executable, __file__, "private"]))
     with tempfile.TemporaryDirectory() as directory:
-        os.environ.update(HOME=directory, XDG_DATA_HOME=directory, XDG_CONFIG_HOME=directory)
+        os.environ.update(
+            XDG_RUNTIME_DIR=directory, HOME=directory, XDG_DATA_HOME=directory, XDG_CONFIG_HOME=directory
+        )
         app = QCoreApplication([])
         test(Path(directory))

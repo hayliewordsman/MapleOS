@@ -2,14 +2,29 @@
 
 ## Development session
 
-In 0.7.2-dev, Settings → System updates reads bootc status on an active
+In 0.8.0-alpha, Settings → System Update saves a per-user choice. **Stable only**
+includes published stable releases. **Stable and beta** adds beta versions.
+**Stable, beta, and alpha** adds all alpha versions, including numeric 0.x
+releases. A clean alpha profile starts on all three. A fresh 1.0 beta profile
+starts on stable and beta. A fresh stable profile starts on stable only.
+Changing to either experimental choice requires confirmation. Cancel keeps
+the current choice. A preference change never downgrades the system.
+
+**Check GitHub for updates** requests the first 100 public releases from the
+project's GitHub API. It ignores drafts, development versions, malformed tags
+and ambiguous pre-releases. Release names are informational. There is no
+privileged installer, automatic download or public signing policy in this
+build. GitHub receives normal connection metadata when you choose Check.
+Multi-user policy and authorization for system-wide staging are still open.
+
+System Update reads bootc status on an active
 deployment. It displays the available running, staged and previous image
 identifiers. These labels do not establish trust or enable remote updates.
 The [0.7.2 checklist](0.7.2.md) tracks installation and recovery separately.
 
 ## What works in 0.6
 
-Settings → System updates shows the shell version and whether the machine
+Settings → System Update shows the shell version and whether the machine
 booted an OSTree deployment. There is no public update channel in 0.6.
 The installers contain a local image. They cannot fetch a later maplOS
 version or security fixes from the project. A source tag identifies the

@@ -1,15 +1,17 @@
 FROM registry.fedoraproject.org/fedora-bootc:44
 RUN dnf -y --setopt=install_weak_deps=False install \
-    firefox loupe snapshot xdg-utils python3-msal \
+    firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird openssh-server podman \
     vte291 libsecret gnome-keyring ModemManager python3-libs gtk-layer-shell python3-gobject gtk3 wtype google-noto-color-emoji-fonts \
     sway seatd swaylock greetd python3-pyside6 qt6-qtwayland qt6-qtsvg \
     qt6-qtmultimedia glib2 NetworkManager-wifi bluez wireplumber \
     libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw \
     libreoffice-math libreoffice-base libreoffice-gtk3 java-headless \
     pipewire pipewire-pulseaudio brightnessctl && dnf clean all
+COPY image/atomic/thunderbird/ /usr/libexec/mapl-thunderbird/
+RUN python3 /usr/libexec/mapl-thunderbird/package.py / && test -x /usr/bin/thunderbird
 COPY shell/ /usr/share/mapleos/
 COPY image/atomic/themes/ /usr/share/mapleos/themes/
-COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/input_method.py image/atomic/typing_policy.py image/atomic/touch.py image/atomic/touch_panel.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py image/atomic/documents.py image/atomic/office.py image/atomic/suite.py image/atomic/devices.py image/atomic/services.py image/atomic/fileops.py image/atomic/notifications.py image/atomic/communications.py image/atomic/terminal.py /usr/share/mapleos/
+COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/input_method.py image/atomic/typing_policy.py image/atomic/touch.py image/atomic/touch_panel.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py image/atomic/documents.py image/atomic/office.py image/atomic/suite.py image/atomic/devices.py image/atomic/services.py image/atomic/fileops.py image/atomic/notifications.py image/atomic/communications.py image/atomic/bridge.py image/atomic/software.py image/atomic/terminal.py /usr/share/mapleos/
 COPY image/atomic/sway.conf image/atomic/start-session image/atomic/run-shell /usr/share/mapleos/
 COPY image/atomic/maple.desktop /usr/share/wayland-sessions/maple.desktop
 COPY image/atomic/greetd.toml /etc/greetd/config.toml

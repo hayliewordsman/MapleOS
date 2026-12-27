@@ -12,12 +12,12 @@ or enrollment service.
 | ![Setup](keys/setup.png) | ![Hub and Notes](keys/example.png) |
 
 Select Triangle or Square, choose an action and select Continue. Choices include
-Hub, Overview, Apps, Notes, Control Center, Messages, Mail, Calendar, Calls
+Hub, Overview, Apps, Notes, Control Centre, Messages, Mail, Calendar, Calls
 and Off. Messages, Mail, Calendar and Calls open filtered Hub views. The keys
 can share an action. A hold never repeats an action. Back is a gesture and
 Overview replaces Recents. Neither physical button is reserved for navigation.
 
-Open Settings and choose Keyboard shortcuts to change assignments. The keyboard icon in Control Center also opens this editor. Save
+Open Settings and choose Keyboard shortcuts to change assignments. The keyboard icon in Control Centre also opens this editor. Save
 applies the draft. Cancel preserves both previous assignments. On a persistent
 account, settings live in `$XDG_CONFIG_HOME/MapleOS/shortcuts.ini` (normally
 `~/.config/MapleOS/shortcuts.ini`). Only action IDs and setup completion are

@@ -1,38 +1,53 @@
-# Mail and Hub replies
+# Thunderbird and Hub
 
-## Live session in 0.7.2-dev
+Open **Thunderbird** from the Dock, Apps or Settings → Hub. Use its own
+account wizard and address book and calendar tabs. Thunderbird handles
+provider authentication and stores its own credentials. The shell has no
+account wizard, OAuth clients, IMAP or SMTP implementation. There is
+no mapl relay or mapl-hosted copy of the mailbox. Compatibility depends
+on the provider, account type, permissions and Thunderbird version.
+Check [Gmail](https://support.mozilla.org/en-US/kb/thunderbird-and-gmail)
+and [Microsoft support](https://support.mozilla.org/en-US/kb/thunderbird-and-exchange)
+before assuming that mail access includes calendars and contacts.
 
-Open **Settings → Mail & messages**, or choose the controls icon in Hub.
-Use a disposable test account. Connecting and refreshing read the server.
-Pressing **Send** or Ctrl+Enter with a connected account can submit a real
-message. SMS charges may apply. No credentials or messages ship in the build.
+## Hub integration
 
-- Manual setup uses the email address as the login, IMAP over TLS on 993
-  or POP3 over TLS on 995, and SMTP over TLS on 465. Enter hostnames without
-  ports. POP3 needs UIDL. Refresh looks at up to 30 small messages, with
-  a 1 MiB limit per message. IMAP opens Inbox read-only. Flags are local.
-  A manually supplied OAuth access token needs replacement when it expires.
-- Microsoft browser sign-in appears for a configured public client. Register
-  a desktop application with the localhost redirect and delegated Outlook
-  IMAP.AccessAsUser.All and SMTP.Send scopes. Set MAPL_MICROSOFT_CLIENT_ID
-  to its public application ID in the session environment. MSAL handles
-  browser sign-in and refresh. The Microsoft route requires STARTTLS on
-  port 587. Provider policy may disable SMTP submission.
-- The system Secret Service holds credentials and token caches. Keep the
-  keyring unlocked to refresh, reply or remove an account. Confirming
-  removal deletes its credential, local messages and drafts. Local contacts
-  are independent. Revoke provider consent separately.
-- **Check for texts** reads recent received texts from one messaging modem.
-  Replies check the device and SIM identity before submission. Local
-  contacts resolve exact addresses. Local calendar events use device time.
-- Hub saves messages and drafts in a user-private SQLite database under
-  XDG_DATA_HOME/maplos/hub. The database is not separately encrypted.
-  Use encrypted storage. Dismissed mail retains a remote identifier to
-  prevent duplicate imports. App notifications clear at session restart.
-  Replies with an uncertain outcome remain drafts. Check delivery before
-  retrying. SMTP acceptance does not prove inbox delivery.
-- Internal tests use fixtures for provider and modem operations. No
-  production registration, carrier or provider is qualified yet.
+The Fedora image installs the maplOS Hub extension using Thunderbird policy.
+It can be disabled in Add-ons. Open Thunderbird and leave it running. Check
+**Settings → Hub** for connection status. The first profile to connect owns
+the bridge. Quit other profiles before switching.
+
+- New unread Inbox messages, excluding junk, send a subject, author and
+  opaque identifier to Hub. Select the entry to open the original.
+  Local flags and dismissals do not change the mailbox.
+- Write a reply in Hub, then choose **Review** or Ctrl+Enter. Thunderbird
+  opens the threaded reply and resolves Reply-To and the sending account.
+  Check the recipient and press **Send** there. The extension cannot send
+  automatically. The local draft remains until cleared. Review does not
+  confirm delivery. Check drafts and Sent before retrying.
+- The extension can target the last 100 notifications in this Thunderbird
+  session. Earlier items, dismissed messages and previous sessions have no
+  active reply handle. Native notifications can also appear separately.
+  Calendar reminders depend on Thunderbird's own notification support.
+  No address book or calendar database is mirrored into Hub.
+- **Settings → Hub → Check for texts** uses ModemManager. SMS replies go
+  directly to the modem after checking its SIM identity. Charges may apply.
+
+The local Hub database at `$XDG_DATA_HOME/maplos/hub/inbox.sqlite` stores
+summaries and drafts without separate encryption. Protect the local account
+and disk. Removing a Thunderbird account invalidates live handles. Previously
+stored summaries are local history. Earlier development databases and keyring
+entries are left intact. There is no automatic migration or token reuse.
+Revoke old grants with the provider and remove obsolete maplos-mail entries
+in the system keyring after saving anything needed.
+
+## Verification
+
+Run `node tests/thunderbird.js` and `python3 tests/live_services.py` for
+isolated extension and native messaging tests. For release qualification,
+test a disposable account in a clean Fedora profile, new mail, switching
+identities, Reply-To, offline recovery, revocation, calendar reminders and
+the compact display. A desktop Thunderbird UI can require a larger screen.
 
 ## Standalone design preview
 
@@ -41,33 +56,6 @@ message and editor inside Hub. The back arrow or Escape saves the draft for
 that event in memory. Use Send or Ctrl+Enter to simulate a reply. Enter alone
 inserts a line break. The preview shows the most recent simulated reply per
 event. Quitting clears all drafts and replies. No mail or modem service is connected.
-
-## Proposed account support
-
-| Account feature | Behaviour |
-| --- | --- |
-| IMAP | Default for synced folders, server flags and changes made from other devices. |
-| POP3 | Optional download mode. Leave originals on the server by default, deduplicate by UIDL when available and show that local read and folder state do not sync. |
-| SMTP submission | Outgoing mail for IMAP and POP3 accounts. Allow separate outgoing server settings. |
-| Provider sign-in | Launch the system browser with OAuth 2.0 authorization code and PKCE. Reuse SSO and MFA where offered. Request provider-approved mailbox access. |
-
-SSO authenticates the account. Mailbox access depends on the provider, registered
-client, granted scopes and organization policy. Offer Google and Microsoft as
-initial integration targets. Support OAuth on IMAP and SMTP where enabled and
-evaluate Gmail API and Microsoft Graph for accounts that require provider APIs.
-Do not promise compatibility with every enterprise tenant or POP3 OAuth server.
-
-Use certificate-validated TLS and the system secret service. Never fall back to
-cleartext on authentication failure. Label the sending account and recipient
-before submission. Mail and Hub share one outbox, thread identifiers and draft
-store keyed by account and conversation. Respect Reply-To and preserve
-In-Reply-To and References. Keep Reply All an explicit choice. Show pending,
-failed and confirmed delivery states accurately. Retain drafts on failure.
-
-Route text replies through the selected modem and SIM. For other applications
-expose inline replies only through an authorized reply action. Open the app
-when it provides no reply action. Keep notification history in Hub and reserve
-the top-edge gesture for Control Center.
 
 ## mapl keys layout study
 

@@ -48,7 +48,9 @@ WORDS = {
         bring be been best because day do did down dinner done evening everyone email every
         for from find first file free friend family fine finish later let look love like last
         location lunch leave in if it is into just know keep really ready right read remember
-        running reply up under very visit via out okay take talk taking tell to two us use""".split(),
+        running reply up under very visit via out okay take talk taking tell to two us use
+        centre centres colour colours favourite favourites behaviour neighbour neighbourhood
+        honour humour labour traveller travelled cancelled grey metre litre theatre""".split(),
     "FR": """le la les leur leurs lui là lundi lire livre lien longtemps un une université
         des demain depuis dans donc deux déjeuner déjà de dernier du demander dire dossier disponible
         bonjour bonne bonsoir bon beaucoup bien bientôt bienvenue bureau besoin merci maintenant

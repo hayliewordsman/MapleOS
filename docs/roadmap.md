@@ -1,7 +1,6 @@
 # maplOS roadmap to 1.0 beta
 
-The shell, session archive and Fedora installers on this branch use
-**0.7.2-dev**. The 0.5 compatibility checks below remain open. Each
+The shell and session archive are **[0.8.0-alpha](0.8.md)**. The first ISO targets manual installation in a VM or VPS. The 0.5 compatibility checks below remain open. Each
 milestone has a test the team can repeat. Versions describe proposed scope, with no
 promised dates. Publish results separately for desktop, tablet and each
 phone board, including the CPU, GPU, display path and tested runtime versions.
@@ -9,17 +8,18 @@ phone board, including the CPU, GPU, display path and tested runtime versions.
 ## Route to beta
 
 0.6 is the tagged source milestone. The 0.6.1 Notes work and the first
-mapl office integration are in 0.7 development. The following milestones
+mapl office integration landed during 0.7. The following milestones
 are proposed completion criteria. A feature belongs on the supported list
 only after testing it on the specified architecture and device.
 
 | Stage | System work | What has to work before moving on |
 | --- | --- | --- |
 | 0.7 | Shell, device controls, accounts, Hub and core apps | Complete a normal work session with touch alone, then repeat with a mouse and keyboard. Receive a real message, reply offline, reconnect and deliver it exactly once. |
-| 0.8 | App compatibility, permissions, [adaptive browser](#adaptive-browser) and [GitHub-powered OTA updates](#github-powered-ota-updates) | Restore apps and documents, revoke permissions, browse across displays and verify signed upgrades and offline rollback on both architectures. |
-| 0.9 | Physical hardware, graphics, power, peripherals, cellular and docking | Qualify each board with install, recovery, performance and hotplug results. A modem needs separate carrier validation. |
+| 0.8 | [One 0.8.0 milestone](0.8.md) for accounts, apps, permissions, Canadian English, browser, office, compatibility and updates | Restore apps and documents, revoke permissions, browse across displays and verify signed upgrades and offline rollback on both architectures. |
+| 0.9 | [Contabo VPS testing](#contabo-vps-testing), VMs and user-owned hardware | Verify installation, upgrade, rollback and recovery per target. |
 | 1.0 alpha | Integrate the feature set per device and freeze it | Complete a day of use, an upgrade, a backup restore and a rollback with no lost work. Test accessibility and resource budgets. |
 | 1.0 beta | Public testing on qualified hardware | Ship signed images, repeatable installation and recovery instructions, a tested compatibility list, known issues and a private reporting route. |
+| 1.0 RC → stable | Ship for validated enthusiast configurations | Repeat recovery drills, sign final images, publish compatibility limits and a security maintenance plan. |
 
 ### Work that runs across milestones
 
@@ -48,7 +48,11 @@ only after testing it on the specified architecture and device.
 
 ## Hardware direction
 
-All first-party devices target **ARM64**. The proposed first product is
+**1.0 stable targets enthusiasts using their own hardware, VMs and VPSs.**
+Keep x86-64 and ARM64 builds in parallel. List tested board, firmware and VM
+combinations individually. No first-party device is expected before stable.
+
+All future first-party devices target **ARM64**. The proposed first product is
 **mapl compute**, a compact desktop. It lets us test the production architecture
 and app compatibility before adding the battery and display requirements of
 **mapl book**, the laptop, or the modem and handheld constraints of the
@@ -133,7 +137,7 @@ work. The first increment adds [searchable Notes and document copies](notes.md).
 Full document editing belongs to mapl office.
 
 - Bring all system settings into one mapl Settings app across desktop,
-  tablet and phone. Link Control Center shortcuts to the corresponding
+  tablet and phone. Link Control Centre shortcuts to the corresponding
   Settings pages and keep their values in sync.
 - Carry [mapl office](../office/README.md) into 0.7 as a full-suite
   integration. Keep Notes lightweight and separate from document editing.
@@ -182,13 +186,12 @@ device that supports them. Expose unavailable features clearly.
 Prove the same workflows with touch, a physical keyboard, mouse and assistive
 technology across phone, tablet and desktop. Test the grab bar over third-party
 apps, swipeable pages, persistent shell navigation outside apps and top swipe
-for Control Center only. Finish lock screen, Settings, network, Bluetooth,
+for Control Centre only. Finish lock screen, Settings, network, Bluetooth,
 files, search, playback controls and accessible focus.
 
 Replace Hub samples with notifications, SMS and mail. Check category filtering,
 read state, offline drafts, direct replies, retries without duplicates and
-lock-screen privacy. Test IMAP and POP3 retrieval, SMTP sending and OAuth 2.0
-or SSO with named providers. Keep credentials in the system secret store.
+lock-screen privacy. Test mailbox and calendar access in Thunderbird.
 
 The first mapl office integration launches all six LibreOffice modules.
 Test compact menus and Writer Web View on the phone. Quick draft covers simple
@@ -200,25 +203,18 @@ Then address Calc cell entry and Impress slides. Test Draw tools, Math input
 and the Base wizard separately. Verify full documents across hotplug and
 real touch input before claiming phone support for any module.
 
-## 0.8 · App compatibility, adaptive browsing and system updates
+## 0.8.0 · One integrated development milestone
 
-### App compatibility and permissions
-
-Ship the optional Android path first. Test Waydroid per app on each supported
-architecture, including files, clipboard, Hub actions, audio, updates and
-uninstall. Check F-Droid and Aurora Store separately and make microG opt-in.
-Document apps that require unsupported Google services or device integrity.
-
-Use portals for native apps. Test isolated Wine prefixes with a separate
-sandbox, trusted file access and reset. Qualify Windows programs individually
-for desktop and small screens, covering dialogs, focus, scaling and safe close.
-Measure ARM64 translation such as FEX on hardware before promising support.
-List DRM, anti-cheat and driver limitations.
-
-Exercise mapl office offline. Reopen ODT and DOCX fixtures in LibreOffice
-and check text, styles, lists, tables and images after a mobile edit. Make
-unsupported features explicit and offer a copy instead of silently stripping
-content. Test interrupted saves, low storage and recovery of unsaved edits.
+The [implementation and test checklist](0.8.md) covers all previous 0.8
+work in this single version. Use Canadian English throughout mapl UI.
+Route the desktop logo to system actions and Apps to the launcher.
+Use stock Thunderbird for mail, contacts and calendar. Test its local
+Hub extension with real providers and retain drafts on failed handoffs.
+Deliver a unified App Market, app permissions, compatibility and offline
+document recovery alongside browsing and update checks. Use a test update
+to confirm the browser layout and tabs survive. Treat every pre-1.0 ISO
+as alpha. Keep installation media and release signing separate from a
+local development session build.
 
 ### Adaptive browser
 
@@ -248,7 +244,7 @@ GitHub account or a dedicated mapl update server.
 - Build and sign Fedora bootc images for x86-64 and ARM64. Publish a
   multi-architecture index and verify the signed release and selected
   architecture against the trust policy installed on each device.
-- In Settings → System updates, show version, size and release notes. Let
+- In Settings → System Update, show version, size and release notes. Let
   users defer downloads on metered networks, stage the verified update and
   choose when to restart. Confirm the booted image after restart.
 - Before promoting a stable channel, test anonymous retrieval, key rotation,
@@ -257,13 +253,79 @@ GitHub account or a dedicated mapl update server.
   from the network and roll back with user data intact. Verify a migration path for
   existing local-image installations.
 
-## 0.9 · Hardware qualification and a physical dock
+### App compatibility and permissions
 
-Qualify mapl compute on the selected ARM64 board first. Repeat the desktop
-tests on compatible x86-64 PCs. For tablets test multitouch, rotation,
-window placement, keyboard attachment, display scaling, sleep and external
-screens. On a laptop profile add lid switches, trackpad, battery and
-external displays. Delay a device independently if drivers are incomplete.
+Qualify optional Android support before Windows programs. Test Waydroid
+per app on each supported architecture, including files, clipboard, Hub actions, audio, updates and
+uninstall. Check F-Droid and Aurora Store separately and make microG opt-in.
+Document apps that require unsupported Google services or device integrity.
+
+Use portals for native apps. Test isolated Wine prefixes with a separate
+sandbox, trusted file access and reset. Qualify Windows programs individually
+for desktop and small screens, covering dialogs, focus, scaling and safe close.
+Measure ARM64 translation such as FEX on hardware before promising support.
+List DRM, anti-cheat and driver limitations.
+
+Exercise mapl office offline. Reopen ODT and DOCX fixtures in LibreOffice
+and check text, styles, lists, tables and images after a mobile edit. Make
+unsupported features explicit and offer a copy instead of silently stripping
+content. Test interrupted saves, low storage and recovery of unsaved edits.
+
+## 0.9 · Installer and upgrade qualification on user-owned systems
+
+Use disposable VMs to validate installations on blank disks and safe refusal on
+occupied disks, encrypted storage, UEFI boot, virtio storage and networking,
+software graphics, first login and offline recovery. Repeat on x86-64 PCs
+and compatible ARM64 environments. Publish separate support and known-issue
+lists. Test account sign-in, update channel migration, app installation,
+browser recovery, file permissions, accessibility, backups and driver failures.
+
+### Contabo VPS testing
+
+Starting with 0.9, use **Contabo Custom Images** for the initial maplOS
+installation on the test VPS. Confirm the instance architecture, accepted
+image format, firmware, console and rescue access before preparing the image.
+Verify boot from the installed disk, networking, login and the Sway desktop
+through the remote console.
+
+Keep that installation for subsequent builds through alpha and beta. Test
+signed OTA upgrades from Settings, reboot, rollback and recovery. Check
+that user files and settings survive each transition. Record VPS results
+separately from physical device tests.
+
+### User-owned devices
+
+Test input, graphics, Wi-Fi, sound, external displays, sleep and resume,
+multi-monitor focus, laptop lid and power management. On available touch
+hardware repeat rotation, typing, window placement and docking tests.
+Record real hardware evidence separately from virtual machines.
+
+## 1.0 alpha · Integrate and freeze
+
+Freeze the supported configurations. Run clean installs and upgrades from
+0.9, check data migration, boot and memory budgets, account privacy, backups,
+accessibility, browser security and a full day of offline and online use.
+Keep the mobile editing target on both simulated phone sizes through beta.
+
+## 1.0 beta · Public testing on qualified systems
+
+Publish signed images, checksums, install and recovery instructions, the
+configuration and app matrix, an issue reporting guide and known limitations.
+Require tested rollback and no unresolved blockers for data loss, security,
+essential input or device safety. Track regressions from public testers.
+
+## 1.0 release candidate and stable
+
+Freeze release inputs. Rehearse signing, key rotation, emergency security
+updates, offline recovery and upgrades from beta. Release only the tested
+targets with support windows, incident contacts and a maintenance cadence.
+Defer individual targets independently.
+
+## First-party hardware after stable
+
+Qualify mapl compute separately on the selected board. Repeat laptop,
+touchscreen, thermal, suspend, charging and display tests for mapl book.
+Complete carrier and emergency validation before listing any phone.
 
 Treat the Helio G99 as an LTE candidate until the ODM demonstrates
 simultaneous independent displays and charging. Repeat touch-only input
@@ -279,25 +341,6 @@ during setup and the capacitive keyboard can control a pointer. Repeat the
 Notes and Music tests while physically docking, sleeping and unplugging.
 In mapl office, start a document on the phone, dock mid-edit, then unplug
 and keep the same document, selection, cursor and undo history.
-
-## 1.0 alpha · Integrate the release
-
-Feature-complete mobile document editing before the freeze. Test mapl office
-on both phone layouts, using touch and the physical keyboard independently.
-Freeze the feature set per device. Run clean installs and upgrades from prior
-builds. Exercise a full day of calls, mail, offline work, media, docking and
-recovery. Compare boot time, idle drain, wake latency, frame pacing and crash
-rates against published per-device budgets. Audit permissions, accessibility,
-updates, data deletion and backup restore. Triage every failure by device.
-
-## 1.0 beta · Open testing on qualified devices
-
-Publish signed images, checksums, install and recovery instructions, a tested
-app and device matrix, known issues and a privacy-preserving bug reporting
-path. Require repeatable install, upgrade and rollback, working recovery,
-and no open release blockers for data loss, security, essential input or
-device safety. Require validated cellular and emergency functions before
-listing any phone as supported. A desktop can enter beta independently.
 
 **Mobile document editing is a phone beta gate.** On both mapl keys and
 mapl leaf, disconnected from a monitor and the network, create a document,

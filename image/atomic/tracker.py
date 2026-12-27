@@ -9,6 +9,7 @@ import sys
 from PySide6.QtCore import QObject, QProcess, QSettings, QStandardPaths, QTimer, Signal
 from PySide6.QtGui import QIcon
 from suite import MODULES
+from software import FLATPAKS, flatpak_ids
 from tasks import action, applications, groups, launcher, records, snap_commands
 
 
@@ -165,17 +166,25 @@ class Tracker(QObject):
         self.refresh.start()
 
     def scan(self):
-        entries = list(applications(self.dirs)) if shutil.which("gio") else []
+        entries = [entry for entry in applications(self.dirs)
+                   if entry["key"].lower() not in {"thunderbird", "org.mozilla.thunderbird"}] if shutil.which("gio") else []
         for entry in entries:
             if entry["key"] in SUITE:
                 entry["name"] = "mapl office " + SUITE[entry["key"]].capitalize()
             if not QIcon.hasThemeIcon(entry["themeIcon"]):
                 entry["themeIcon"] = ""
+        if shutil.which("flatpak"):
+            local=flatpak_ids()
+            entries=[entry for entry in entries if entry["key"] not in local]
+            for key in sorted(local):
+                entries.append(dict(key=key,name=FLATPAKS[key],group="Flathub",icon="layout-grid",tone=3,flatpak=True))
         self.catalog = {entry["key"] for entry in entries}
         self.root.setProperty("installedApps", entries)
 
     def launch_installed(self, key):
-        if key in self.catalog and key in SUITE:
+        if key in self.catalog and key in flatpak_ids():
+            QProcess.startDetached("flatpak",["--user","run",key])
+        elif key in self.catalog and key in SUITE:
             self.launch_module(key)
         elif key in self.catalog:
             path = launcher(key, self.dirs)

@@ -2,13 +2,11 @@
 
 import json
 import os
-import re
 import sqlite3
-import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from communications import address
+from bridge import Bridge
 from PySide6.QtCore import (
     Property,
     QObject,
@@ -37,8 +35,6 @@ class Services(QObject):
         self.db.row_factory = sqlite3.Row
         self.db.executescript("""
           PRAGMA secure_delete=ON;
-          CREATE TABLE IF NOT EXISTS accounts(key TEXT PRIMARY KEY, data TEXT);
-          CREATE TABLE IF NOT EXISTS contacts(address TEXT PRIMARY KEY, name TEXT);
           CREATE TABLE IF NOT EXISTS events(
             id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, uid TEXT, payload TEXT,
             stamp TEXT, read INTEGER DEFAULT 0, flagged INTEGER DEFAULT 0,
@@ -47,16 +43,24 @@ class Services(QObject):
           DELETE FROM events WHERE source='bus';
           UPDATE events SET delivery='Check delivery before retrying' WHERE delivery='Sending…';
         """)
-        self.status = "Connect Mail or check for texts."
+        self.status = ""
         self.bus = None
         self.worker = None
+        self.softwareJob = None
+        self.softwareNote = ""
+        self.checking = False
         self.file_job = None
         self.file_note = ""
         self.handlers = []
+        self.bridge = Bridge(self)
+        self.bridge.arrived.connect(self.arrival)
+        self.bridge.completed.connect(self.handoff)
+        self.bridge.changed.connect(self.reload)
         self.ready = False
         self.reload()
 
     def start(self, version):
+        self.bridge.start()
         if os.getenv("DBUS_SESSION_BUS_ADDRESS"):
             self.bus = QProcess(self)
             self.bus.readyReadStandardOutput.connect(self.notifications)
@@ -64,7 +68,8 @@ class Services(QObject):
             self.bus.start("/usr/bin/python3", [str(HERE / "notifications.py"), version])
 
     def stop(self):
-        for job in (self.bus, self.worker, self.file_job):
+        self.bridge.stop()
+        for job in (self.bus, self.worker, self.file_job, self.softwareJob):
             if job and job.state() != QProcess.NotRunning:
                 job.closeWriteChannel()
                 if not job.waitForFinished(800):
@@ -100,33 +105,31 @@ class Services(QObject):
         self.db.execute(sql, (source, item["uid"], json.dumps(item), stamp))
 
     def reload(self):
-        people = dict(self.db.execute("SELECT address,name FROM contacts ORDER BY name"))
-        self.people = [{"address": a, "name": n} for a, n in people.items()]
-        self.mail = [json.loads(row[0]) for row in self.db.execute("SELECT data FROM accounts")]
-        addresses = {a["key"]: a["address"] for a in self.mail}
         self.items = []
         today = datetime.now().date()
         for row in self.db.execute("SELECT * FROM events WHERE dismissed=0 ORDER BY stamp DESC,id DESC"):
             item = json.loads(row["payload"])
-            stamp = datetime.fromisoformat(row["stamp"])
+            stamp = datetime.fromisoformat(row["stamp"]).astimezone()
             label = {today: "Today", today - timedelta(days=1): "Yesterday"}.get(
                 stamp.date(), stamp.strftime("%b %d, %Y")
             )
-            recipient = item.get("recipient", "")
+            linked = row["source"] == "thunderbird" and row["uid"] in self.bridge.keys
+            recipient = item.get("recipient", "") if linked or row["source"] == "sms" else ""
             self.items.append(
                 {
                     "id": row["id"],
                     "type": item["category"],
-                    "title": people.get(item["title"], item["title"]),
-                    "sender": addresses.get(row["source"], ""),
+                    "title": item["title"],
+                    "sender": "",
                     "recipient": recipient,
                     "body": item["body"],
                     "detail": item.get("detail", ""),
+                    "date": stamp.isoformat(),
                     "day": label,
                     "time": stamp.strftime("%H:%M"),
                     "read": bool(row["read"]),
                     "flagged": bool(row["flagged"]),
-                    "actionable": item.get("actionable", False),
+                    "actionable": linked or item.get("actionable", False),
                     "delivery": row["delivery"],
                     "source": row["source"],
                 }
@@ -134,8 +137,7 @@ class Services(QObject):
         self.changed.emit()
 
     events = Property("QVariantList", lambda self: self.items, notify=changed)
-    contacts = Property("QVariantList", lambda self: self.people, notify=changed)
-    accounts = Property("QVariantList", lambda self: self.mail, notify=changed)
+    thunderbirdConnected = Property(bool, lambda self: self.bridge.peer is not None, notify=changed)
     connected = Property(bool, lambda self: self.ready, notify=changed)
     busy = Property(bool, lambda self: self.worker is not None, notify=feedback)
     message = Property(str, lambda self: self.status, notify=feedback)
@@ -152,6 +154,10 @@ class Services(QObject):
         row = self.db.execute("SELECT * FROM events WHERE id=?", (ident,)).fetchone()
         if not row:
             return
+        if verb == "open" and row["source"] == "thunderbird":
+            if not self.bridge.request(row["uid"], "open"):
+                self.thunderbird()
+            return
         if verb in ("read", "flagged"):
             self.db.execute(f"UPDATE events SET {verb}=1-{verb} WHERE id=?", (ident,))
         elif verb in ("dismiss", "open") and row["source"] == "bus":
@@ -163,39 +169,38 @@ class Services(QObject):
             self.db.execute("UPDATE events SET dismissed=1,payload='{}' WHERE id=?", (ident,))
         self.reload()
 
-    @Slot(str, str)
-    def contact(self, name, target):
-        if address(target) or re.fullmatch(r"\+?\d{3,15}", target):
-            if name.strip():
-                self.db.execute("INSERT OR REPLACE INTO contacts VALUES (?,?)", (target, name.strip()))
-            else:
-                self.db.execute("DELETE FROM contacts WHERE address=?", (target,))
-            self.reload()
-            self.note("Contacts updated")
-        else:
-            self.note("Enter an email address or phone number.")
+    @Slot()
+    def thunderbird(self):
+        started, _ = QProcess.startDetached("thunderbird", [])
+        if not started:
+            self.note("Thunderbird is unavailable on this system.")
 
-    @Slot(str, str)
-    def appointment(self, title, date):
-        try:
-            when = datetime.strptime(date, "%Y-%m-%d %H:%M")
-            if not title.strip():
-                raise ValueError
-        except ValueError:
-            self.note("Enter a title and local date as YYYY-MM-DD HH:MM.")
-            return
+    def arrival(self, uid, author, subject):
         self.add(
-            "calendar",
-            {
-                "uid": uuid.uuid4().hex,
-                "category": "Calendar",
-                "title": title.strip(),
-                "body": when.strftime("%A, %d %B · %H:%M"),
-                "date": when.isoformat(),
-            },
+            "thunderbird",
+            dict(
+                uid=uid,
+                category="Email",
+                title=author,
+                body=subject,
+                recipient=author,
+                detail="Review the original and send in Thunderbird.",
+            ),
         )
         self.reload()
-        self.note("Added to Hub → Calendar")
+
+    def handoff(self, uid, action, ok):
+        if action == "open":
+            if ok:
+                self.db.execute("UPDATE events SET read=1 WHERE source='thunderbird' AND uid=?", (uid,))
+            else:
+                self.thunderbird()
+        else:
+            self.db.execute(
+                "UPDATE events SET delivery=? WHERE source='thunderbird' AND uid=?",
+                ("Review in Thunderbird" if ok else "Check Thunderbird before retrying", uid),
+            )
+        self.reload()
 
     @Slot(int, result=str)
     def draft(self, ident):
@@ -210,93 +215,33 @@ class Services(QObject):
         )
         self.draftChanged.emit(ident)
 
-    microsoftAvailable = Property(
-        bool, lambda self: bool(os.getenv("MAPL_MICROSOFT_CLIENT_ID")), constant=True
-    )
-
-    @Slot(str)
-    def signIn(self, user):
-        if not address(user) or not self.microsoftAvailable:
-            self.note("Check the email address and Microsoft registration.")
-            return
-        key = next(
-            (a["key"] for a in self.mail if a["address"] == user and a.get("microsoft")),
-            uuid.uuid4().hex,
-        )
-        self.request(
-            "connect",
-            {
-                "address": user,
-                "key": key,
-                "incoming": "outlook.office365.com",
-                "outgoing": "smtp.office365.com",
-                "protocol": "IMAP",
-                "oauth": True,
-                "microsoft": True,
-            },
-        )
-
-    @Slot(str, str, str, str, str, bool)
-    def connectMail(self, user, incoming, outgoing, password, protocol, oauth):
-        if (
-            not address(user)
-            or not password
-            or protocol not in ("IMAP", "POP3")
-            or (oauth and protocol != "IMAP")
-            or not all(re.fullmatch(r"[A-Za-z0-9.-]+", host) for host in (incoming, outgoing))
-        ):
-            self.note("Check email, server names and credentials.")
-            return
-        key = next(
-            (
-                a["key"]
-                for a in self.mail
-                if a["address"] == user
-                and a["incoming"] == incoming
-                and a["protocol"] == protocol
-                and not a.get("microsoft")
-            ),
-            uuid.uuid4().hex,
-        )
-        self.request(
-            "connect",
-            {
-                "address": user,
-                "key": key,
-                "incoming": incoming,
-                "outgoing": outgoing,
-                "protocol": protocol,
-                "oauth": oauth,
-            },
-            password=password,
-        )
-
-    def account(self, key):
-        return {"key": "sms"} if key == "sms" else next((a for a in self.mail if a["key"] == key), None)
-
-    @Slot(str, str)
-    def manage(self, key, action):
-        account = self.account(key)
-        if account and action in ("sync", "remove") and (key != "sms" or action == "sync"):
-            self.request(action, account)
+    @Slot()
+    def checkTexts(self):
+        self.requestSms()
 
     @Slot(int)
     def send(self, ident):
         row = self.db.execute("SELECT * FROM events WHERE id=? AND dismissed=0", (ident,)).fetchone()
         if not row or not row["draft"].strip() or self.busy:
             return
-        account = self.account(row["source"])
-        event = json.loads(row["payload"])
-        if account and event.get("recipient"):
-            self.db.execute("UPDATE events SET delivery='Sending…' WHERE id=?", (ident,))
+        if row["source"] == "thunderbird":
+            if self.bridge.request(row["uid"], "reply", row["draft"]):
+                status = "Opening Thunderbird…"
+            else:
+                status = "Check Thunderbird and retry with a shorter reply."
+            self.db.execute("UPDATE events SET delivery=? WHERE id=?", (status, ident))
             self.reload()
-            self.request("send", account, ident, event=event, text=row["draft"])
+        elif row["source"] == "sms":
+            self.requestSms(ident, json.loads(row["payload"]), row["draft"])
 
-    def request(self, action, account, ident=None, **params):
+    def requestSms(self, ident=None, event=None, text=None):
         if self.busy:
             return
+        if ident:
+            self.db.execute("UPDATE events SET delivery='Sending…' WHERE id=?", (ident,))
+            self.reload()
         job = self.worker = QProcess(self)
-        self.note("Sending…" if ident else "Working…")
+        self.note("Sending…" if ident else "Checking for texts…")
 
         def finished(code, *_):
             if self.worker != job:
@@ -307,49 +252,30 @@ class Services(QObject):
             except ValueError:
                 items = None
             job.deleteLater()
-            self.complete(action, account, ident, items)
+            if ident:
+                status = "Sent" if items is not None else "Check delivery before retrying"
+                self.db.execute(
+                    "UPDATE events SET delivery=?,draft=CASE WHEN ? THEN '' ELSE draft END WHERE id=?",
+                    (status, items is not None, ident),
+                )
+            elif items is None:
+                status = "Check modem, SIM and messaging permissions."
+            else:
+                for item in items:
+                    self.add("sms", item)
+                status = "Checked for texts."
+            self.note(status)
+            self.reload()
 
         job.finished.connect(finished)
         job.errorOccurred.connect(lambda err: finished(1) if err == QProcess.FailedToStart else None)
+        job.setStandardErrorFile(QProcess.nullDevice())
         job.start("/usr/bin/python3", [str(HERE / "communications.py")])
-        job.write(json.dumps(dict(action=action, account=account, **params)).encode())
+        job.write(json.dumps(dict(event=event, text=text)).encode())
         job.closeWriteChannel()
-        timer = QTimer(
-            job,
-            singleShot=True,
-            interval=240000 if account.get("microsoft") and action == "connect" else 90000,
-        )
+        timer = QTimer(job, singleShot=True, interval=90000)
         timer.timeout.connect(job.kill)
         timer.start()
-
-    def complete(self, action, account, ident, items):
-        key = account["key"]
-        if ident:
-            status = "Sent" if items is not None else "Check delivery before retrying"
-            self.db.execute(
-                "UPDATE events SET delivery=?,draft=CASE WHEN ? THEN '' ELSE draft END WHERE id=?",
-                (status, items is not None, ident),
-            )
-        elif items is None:
-            status = (
-                "Check modem, SIM and messaging permissions."
-                if key == "sms"
-                else "Could not finish. Check the network, servers and unlocked keyring."
-            )
-        elif action == "remove":
-            self.db.execute("DELETE FROM events WHERE source=?", (key,))
-            self.db.execute("DELETE FROM accounts WHERE key=?", (key,))
-            status = "Account and local mail removed."
-        else:
-            if action == "connect":
-                self.db.execute(
-                    "INSERT OR REPLACE INTO accounts VALUES (?,?)", (key, json.dumps(account))
-                )
-            for item in items:
-                self.add(key, item)
-            status = "Sync complete · " + str(len(items)) + " checked"
-        self.note(status)
-        self.reload()
 
     @Slot()
     def lock(self):
@@ -390,3 +316,55 @@ class Services(QObject):
             "/usr/bin/python3",
             [str(HERE / "fileops.py"), action, source.toLocalFile(), folder.toLocalFile(), choice],
         )
+
+    softwareChanged = Signal()
+    softwareBusy = Property(bool, lambda self: self.softwareJob is not None, notify=softwareChanged)
+    updateMessage = Property(
+        str, lambda self: self.softwareNote if self.checking else "", notify=softwareChanged
+    )
+    marketMessage = Property(
+        str, lambda self: self.softwareNote if not self.checking else "", notify=softwareChanged
+    )
+
+    @Property("QVariantList", constant=True)
+    def catalogue(self):
+        from software import FLATPAKS, ANDROID
+
+        return [dict(name=v, key=k, group="Flathub") for k, v in FLATPAKS.items()] + [
+            dict(name=v, key=k, group="Waydroid") for k, v in ANDROID.items()
+        ]
+
+    @Slot()
+    def browser(self):
+        QProcess.startDetached(
+            "/usr/bin/python3", ["-c", "import software; software.browser()"], str(HERE)
+        )
+
+    @Slot(str, str)
+    def software(self, action, key):
+        if self.softwareJob:
+            return
+        job = self.softwareJob = QProcess(self)
+        self.checking = action == "check"
+        self.softwareNote = "Checking GitHub…" if action == "check" else "Working…"
+        self.softwareChanged.emit()
+
+        def finished(code, *_):
+            if self.softwareJob != job:
+                return
+            self.softwareJob = None
+            self.softwareNote = (
+                bytes(job.readAllStandardOutput()).decode(errors="replace").strip().split("\n")[-1]
+                if code == 0
+                else (
+                    "Could not check GitHub."
+                    if action == "check"
+                    else "Check Flatpak, the user Flathub remote and your connection."
+                )
+            )
+            job.deleteLater()
+            self.softwareChanged.emit()
+
+        job.finished.connect(finished)
+        job.errorOccurred.connect(lambda err: finished(1) if err == QProcess.FailedToStart else None)
+        job.start("/usr/bin/python3", [str(HERE / "software.py"), action, key])

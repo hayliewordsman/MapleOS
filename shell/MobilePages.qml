@@ -8,6 +8,8 @@ SwipeView {
     required property MapleTheme theme
     required property string draft
     required property string noteTitle
+    signal personalRequested(string name)
+    property alias personalHost: personalHost
     property alias hubPage: hubPage
     property alias officePage: officePage
     property bool officeEnabled: false
@@ -34,18 +36,20 @@ SwipeView {
     readonly property var samples: [
         {name: "Notes", icon: "notebook-pen", tone: 0},
         {name: "Messages", icon: "message-circle", tone: 2, type: "Texts"},
-        {name: "Calendar", icon: "calendar-days", tone: 1, type: "Calendar"},
-        {name: "Mail", icon: "mail", tone: 3, type: "Email"},
+        {name: "Thunderbird", icon: "mail", tone: 3},
+        {name:"App Market",icon:"layout-grid",tone:0},
         {name: "Calls", icon: "phone", tone: 4, type: "Calls"},
         {name: "Weather", icon: "cloud-sun", tone: 3, type: "Apps"},
         {name: "Hub", icon: "inbox", tone: 0, type: "All categories"},
         {name: "Settings", icon: "settings", tone: 5},
         {name:"Music",icon:"headphones",tone:2},
         {name:"Office",icon:"file",tone:1},
-        {name:"Files",icon:"folder",tone:1}
+        {name:"Files",icon:"folder",tone:1},
+        {name:"Browser",icon:"globe",tone:3}
     ]
     function launch(app) {
-        if (app.name === "Office") officeRequested()
+        if (["Thunderbird","App Market","Browser"].includes(app.name)) personalRequested(app.name)
+        else if (app.name === "Office") officeRequested()
         else if (app.name === "Music") musicRequested()
         else if (app.name === "Notes" || app.name === "Settings" || app.name === "Files") {
             setCurrentIndex(1)
@@ -74,6 +78,7 @@ SwipeView {
             anchors.fill: parent
             visible: pages.activeApp === "Notes"
         }
+        Item { id: personalHost; anchors.fill: parent; visible: pages.activeApp === "App Market" }
         Item { id: settingsPage; anchors.fill: parent; visible: pages.activeApp === "Settings" }
         Item { id: officePage; anchors.fill:parent; visible: pages.activeApp === "Office" }
         Item { id: fileHost; anchors.fill:parent; visible: pages.activeApp === "Files" }
@@ -118,7 +123,7 @@ SwipeView {
                 cellWidth: width / Math.max(3, Math.floor(width / 92))
                 cellHeight: height < 350 ? 77 : 105
                 ScrollBar.vertical: ScrollBar {}
-                readonly property var builtins: [0,9,8,1,3,10,2,6,7,4].filter(i =>
+                readonly property var builtins: [0,9,8,1,2,10,3,11,6,7,4].filter(i =>
                     (i !== 9 || pages.officeEnabled) && (i !== 8 || pages.musicEnabled)).map(i => pages.samples[i])
                 model: !pages.liveSession ? [] : builtins.concat(pages.installed.slice().sort((a,b) => a.name.localeCompare(b.name))).filter(app =>
                     app.name.toLowerCase().includes(appSearch.text.trim().toLowerCase()))
@@ -280,13 +285,10 @@ SwipeView {
                                 MapleText { text: "North Shore"; font.pixelSize: 14; color: pages.theme.muted }
                             }
                             ColumnLayout {
-                                visible: !card.small && card.app.name === "Calendar"
-                                spacing: 4
-                                MapleText { text: "SATURDAY"; font.pixelSize: 11; font.letterSpacing: 1.4; color: Style.tints[0]; emphasis: 700 }
-                                MapleText { text: "10"; emphasis: 600; font.pixelSize: 38 }
-                                MapleText { text: "Photo walk\n9:00 AM"; leftPadding: 9; font.pixelSize: 14; color: Style.tints[2]; emphasis: 600
-                                    Rectangle { height: parent.height; width: 3; color: Style.tints[2] }
-                                }
+                                visible: !card.small && card.app.name === "Thunderbird"
+                                Layout.alignment: Qt.AlignHCenter
+                                Glyph { Layout.alignment: Qt.AlignHCenter; symbol: "mail"; size: 38; tint: Style.tints[3] }
+                                MapleText { text: "Thunderbird"; font.pixelSize: 16; emphasis: 600 }
                             }
                             ColumnLayout {
                                 visible: !card.small && card.app.name === "Messages"

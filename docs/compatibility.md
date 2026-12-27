@@ -51,7 +51,7 @@ app uses in Settings. The app keeps its own name, icon and visual identity.
   running for the next monitor and provide a way to close it safely.
 - **Notifications and files.** Route notifications to Hub by app and category.
   Preserve supported actions and avoid duplicate alerts. Swipe down stays
-  reserved for Control Center. Test opening one granted document, denying
+  reserved for Control Centre. Test opening one granted document, denying
   access to a sibling file and revoking the grant.
 
 Record results per app version, runtime, architecture and display mode. Only

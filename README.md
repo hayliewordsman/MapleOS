@@ -4,17 +4,18 @@
 </picture>
 
 maplOS is a Linux operating system project for phones, tablets and desktops.
-All first-party hardware targets ARM64. We also build an x86-64 installer for
-people using their own compatible PCs. See the [hardware roadmap](docs/roadmap.md#hardware-direction).
+The initial 1.0 release targets enthusiasts on their own PCs, compatible ARM64 systems,
+VMs and VPSs. Future first-party hardware targets ARM64. See the [hardware roadmap](docs/roadmap.md#hardware-direction).
 
 The first continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-**[0.7.2-dev](docs/0.7.2.md)** combines the remaining 0.7 milestones for review.
+**[0.8.0 alpha](docs/0.8.md)** adds [Thunderbird and Hub](docs/mail.md),
+a Firefox profile, App Market and [System Update](docs/updates.md).
 
 **0.7.1** adds the [touch keyboard](docs/shell.md#touch-keyboard),
 edge gestures and a touch-first tablet workspace. On [mapl keys](docs/keyboard.md#sym-in-the-sway-session),
-Sym opens a compact symbols and emoji panel. The first ARM64 desktop
+Sym opens a compact symbols and emoji panel. A future ARM64 desktop
 target is the [Orange Pi 5 Max](docs/compute.md).
 
 Open **Office** in the live session for
@@ -40,17 +41,16 @@ Android tests and hardware requirements.
 
 ## Try maplOS
 
-The [maplOS 0.6 installer candidates](docs/fedora-validation.md) are for
-disposable test VMs. They use Anaconda with mapl artwork and a text
-login through greetd. There is [no public update channel in 0.6](docs/updates.md).
-Use a fresh VM to try a newer build. Keep backups outside the VM.
+Get the [0.8.0 alpha installer](https://github.com/hayliewordsman/MapleOS/releases/tag/v0.8.0-alpha).
+Read the [media instructions](docs/release.md) before installing in a
+disposable VM. Back up important data. Public OTA delivery is disabled.
 
-- Open Settings from Apps or the gear in Control Center. Search for a
+- Open Settings from Apps or the gear in Control Centre. Search for a
   setting, right-click a quick control or hold it on a touch screen.
   Settings → About maplOS → Open source acknowledgements identifies the
-  Fedora base. Accounts, application inventory, storage and updates are
-  currently informational.
-- [Build the 0.7 development session](image/atomic/README.md).
+  Fedora base. Open Thunderbird to add a mail account.
+  The desktop logo opens system actions. Dock → Apps opens the launcher.
+- [Build the 0.8 development session](image/atomic/README.md).
   Run `make session-build` for the session archive. Use `make docking-test`
   to move Notes between a virtual phone and monitor
   and verify the selection and undo stack after two disconnections.
@@ -62,7 +62,7 @@ Use a fresh VM to try a newer build. Keep backups outside the VM.
 - [Try the interactive Hub preview](docs/shell.md) on a Qt desktop. Open Hub
   from the phone toolbar or swipe right from Overview. In Notes, swipe up
   from the handle to return to Overview and restore the tabs. Swipe down
-  from the top edge for Control Center. On larger screens, use Overview to
+  from the top edge for Control Centre. On larger screens, use Overview to
   switch windows and Hub for notifications. Right-click a closed Hub to
   peek. The Dock grid opens Apps. All notifications use sample data.
 - [Build the 0.2 graphical development image](image/graphical/README.md)

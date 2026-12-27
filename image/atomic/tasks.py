@@ -19,6 +19,8 @@ KNOWN = {
     "org.gnome.nautilus": ("Files", "folder", 1),
     "org.gnome.loupe": ("Image Viewer", "photo", 2),
     "org.gnome.snapshot": ("Camera", "photo", 4),
+    "thunderbird": ("Thunderbird", "mail", 3),
+    "org.mozilla.thunderbird": ("Thunderbird", "mail", 3),
     "firefox": ("Firefox", "globe", 0),
 }
 

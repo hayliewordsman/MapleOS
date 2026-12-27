@@ -121,6 +121,7 @@ ApplicationWindow {
             tabletPages.navigate(name === "apps" ? 2 : 1)
             return
         }
+        if (personalNames[name]) { openPersonal(personalNames[name]); return }
         if (name === "notes") {
             if (noteHost || shellOnly) { requestNotes(); return }
             if (mobile) phone.launch(phone.samples[0])
@@ -136,7 +137,7 @@ ApplicationWindow {
             else if (liveSession) showTasks("")
             else previewOverview.open()
         } else {
-            const categories = {texts: "Texts", email: "Email", calendar: "Calendar", calls: "Calls"}
+            const categories = {texts: "Texts", calls: "Calls"}
             if (categories[name]) inbox.selectCategory(categories[name])
             openHub()
         }
@@ -153,6 +154,7 @@ ApplicationWindow {
 
     onMobileChanged: {
         applications.close()
+        systemMenu.close()
         previewOverview.close()
         if (mobile) closeSettingsWindow()
         desktopMenu.close()
@@ -244,13 +246,43 @@ ApplicationWindow {
             }
         }
     }
+    Popup {
+        id: systemMenu
+        objectName: "systemMenu"
+        parent: Overlay.overlay
+        x: 12; y: root.header.height + 6
+        popupType: root.liveSession ? Popup.Window : Popup.Item
+        focus: true; modal: true; dim: false
+        width: 252; padding: 10
+        background: Surface { radius: 16 }
+        contentItem: Column {
+            spacing: 3
+            Repeater {
+                model: [["About maplOS","house"], ["Settings","settings"], ["System Update","download"],
+                        ["App Market","layout-grid"], ["Lock screen","lock"]]
+                Tool {
+                    required property var modelData
+                    objectName: "system" + modelData[0]
+                    text: modelData[0]; symbol: modelData[1]
+                    width: parent.width; height: 43
+                    enabled: text !== "Lock screen" || !!root.services
+                    onClicked: {
+                        systemMenu.close()
+                        if (text === "Lock screen") root.services.lock()
+                        else if (text === "App Market") Qt.callLater(root.openPersonal, text)
+                        else Qt.callLater(root.openSettings, text === "Settings" ? "" : text)
+                    }
+                }
+            }
+        }
+    }
     Applications {
         id: applications
         terminalEnabled: !!root.services
         parent: Overlay.overlay
         objectName: "applications"
-        x: 12
-        y: root.header.height + 6
+        x: Math.max(12, Math.min(dock.x, parent.width - width - 12))
+        y: root.header.height + dock.y - height - 8
         popupType: root.liveSession ? Popup.Window : Popup.Item
         theme: root.paletteTokens
         officeEnabled: root.officeEnabled
@@ -401,6 +433,49 @@ ApplicationWindow {
 
     property bool settingsOpen: false
     property bool settingsMinimized: false
+    readonly property var personalNames: ({email:"Thunderbird", contacts:"Thunderbird", calendar:"Thunderbird", market:"App Market", browser:"Browser"})
+    property string personalTitle: ""
+    function openPersonal(name) {
+        if (name === "Thunderbird") { services?.thunderbird(); return }
+        if (name !== "App Market" && name !== "Browser") return
+        if (name === "Browser") { services?.browser(); return }
+        scanApps()
+        if (tablet) tabletPages.navigate(1)
+        if (mobile) { phone.navigate(1); phone.activeApp = name }
+        personalTitle = name
+        if (!mobile) personalWindow.requestActivate()
+    }
+    function closePersonal() {
+        personalTitle = ""
+        if (mobile) phone.navigate(2)
+    }
+    Window {
+        id: personalWindow
+        objectName: "personalWindow"
+        title: "mapl " + root.personalTitle
+        flags: Qt.FramelessWindowHint | Qt.Window
+        transientParent: null
+        color: "transparent"
+        visible: root.visible && !root.mobile && !!root.personalTitle
+        width: Math.min(690,root.width - 36)
+        height: Math.min(570,root.height - 118)
+        onClosing: close => { close.accepted = false; root.closePersonal() }
+        Shortcut { sequence: "Ctrl+W"; onActivated: root.closePersonal() }
+    }
+    AppMarket {
+        parent: root.mobile ? phone.personalHost : personalWindow.contentItem
+        anchors.fill: parent
+        theme: root.paletteTokens; title: root.personalTitle
+        mobile: root.mobile; catalog: applications.entries
+        backend: root.services
+        onCloseRequested: root.closePersonal()
+        onRescan: root.scanApps()
+        onLaunch: (key,external) => {
+            root.closePersonal()
+            if (root.tablet) root.tabletLaunch(key,external)
+            else applications.launch(key,external)
+        }
+    }
     property alias settingsWindow: preferencesWindow
     signal focusSettings()
     function closeSettingsWindow() {
@@ -475,18 +550,18 @@ ApplicationWindow {
             spacing: root.width < 760 ? 6 : 13
             AbstractButton {
                 id: brand
-                objectName: "openApplications"
+                objectName: "openSystemMenu"
                 visible: root.desktopMode
                 implicitWidth: logo.implicitWidth + 12
                 implicitHeight: 34
                 Layout.leftMargin: -6
                 padding: 6
                 hoverEnabled: true
-                Accessible.name: "Applications"
-                onClicked: applications.open()
+                Accessible.name: "maplOS menu"
+                onClicked: systemMenu.open()
                 background: Rectangle {
                     radius: 8
-                    color: applications.visible ? Style.selected : brand.hovered ? theme.raised : "transparent"
+                    color: systemMenu.visible ? Style.selected : brand.hovered ? theme.raised : "transparent"
                     border.color: brand.visualFocus ? theme.focus : "transparent"
                 }
                 contentItem: RowLayout {
@@ -534,7 +609,7 @@ ApplicationWindow {
                 objectName: "openControls"
                 implicitWidth: icons.implicitWidth + 8
                 implicitHeight: parent.height
-                Accessible.name: "Control Center"
+                Accessible.name: "Control Centre"
                 focusPolicy: Qt.StrongFocus
                 onClicked: root.setControls(!root.controlsOpen)
                 background: Rectangle { radius: 8; color: parent.hovered || parent.visualFocus ? theme.raised : "transparent" }
@@ -605,11 +680,12 @@ ApplicationWindow {
     signal minimizeTabletApps()
     property bool tabletMediaVisible: false
     readonly property bool tabletWorking: tablet && (!minimized || (filesOpen && !filesMinimized)
-        || (settingsOpen && !settingsMinimized) || tabletMediaVisible
+        || (settingsOpen && !settingsMinimized) || !!personalTitle || tabletMediaVisible
         || (!externalWorkspace && tasks.some(group => group.windows.some(win => win.visible && !win.hidden))))
     function tabletHome() {
         if (!tablet) return
         minimized = filesMinimized = settingsMinimized = true
+        personalTitle = ""
         minimizeTabletApps()
         if (externalWorkspace) return
         for (const group of tasks)
@@ -617,7 +693,7 @@ ApplicationWindow {
                 if (win.visible && !win.hidden) taskAction(win.id, "hide")
     }
     function tabletLaunch(key, external) {
-        if (["texts", "email", "calendar", "calls", "hub"].includes(key)) { runShortcut(key); return }
+        if (["texts", "calls", "hub"].includes(key)) { runShortcut(key); return }
         if (tabletPages.currentIndex !== 1) tabletPages.setCurrentIndex(1)
         if (external) launchInstalled(key)
         else if (key === "office") requestOffice()
@@ -642,9 +718,7 @@ ApplicationWindow {
         inbox: inbox
         catalog: applications.entries.concat([
             {name:"Messages",key:"texts",icon:"message-circle",tone:0},
-            {name:"Mail",key:"email",icon:"mail",tone:1},
-            {name:"Calls",key:"calls",icon:"phone",tone:3},
-            {name:"Calendar",key:"calendar",icon:"calendar-days",tone:2}
+            {name:"Calls",key:"calls",icon:"phone",tone:3}
         ]).sort((a,b) => a.name.localeCompare(b.name))
         working: root.tabletWorking
         onLaunch: (key, external) => root.tabletLaunch(key, external)
@@ -653,6 +727,7 @@ ApplicationWindow {
         id: phone
         installed: root.installedApps
         onRefreshApps: root.scanApps()
+        onPersonalRequested: name => root.openPersonal(name)
         onLaunchExternal: key => root.launchInstalled(key)
         objectName: "pages"
         anchors.fill: parent
@@ -725,6 +800,7 @@ ApplicationWindow {
         officeVisible: root.officeVisible
         musicVisible: root.musicVisible
         filesVisible: root.filesOpen
+        personal: root.personalTitle
         settingsVisible: root.settingsOpen
         onTaskAction: (ident,verb) => root.taskAction(ident,verb)
         onStartPinned: key => root.launchPinned(key)
@@ -733,13 +809,14 @@ ApplicationWindow {
         y: parent.height - height - 6
         onLaunch: destination => {
             if (destination === "Apps") root.runShortcut("apps")
+            else if (["Thunderbird","App Market"].includes(destination)) root.openPersonal(destination)
             else if (destination === "Files") root.openFiles()
             else if (destination === "Office") root.requestOffice()
             else if (destination === "Music") root.requestMusic()
             else if (destination === "Settings") root.openSettings()
             else if (destination === "Notes") root.runShortcut("notes")
             else {
-                const types = {"Messages":"Texts", "Mail":"Email", "Files":"Apps", "Calls":"Calls", "Calendar":"Calendar"}
+                const types = {"Messages":"Texts", "Files":"Apps", "Calls":"Calls"}
                 inbox.selectCategory(types[destination] || "All categories")
                 root.openHub()
             }
@@ -812,7 +889,7 @@ ApplicationWindow {
                 id: inbox
                 backend: root.services
                 live: root.liveSession
-                onManage: root.openSettings("Mail & messages")
+                onManage: root.openSettings("Hub")
                 objectName: "hubInbox"
                 theme: root.paletteTokens
                 tablet: root.tablet
@@ -887,7 +964,7 @@ ApplicationWindow {
                 }
                 Rectangle { width: 1; height: 38; color: Style.rule }
                 Repeater {
-                    model: applications.entries.filter(e => !e.external && e.key !== "hub")
+                    model: applications.entries.filter(e => !e.external && ["files","notes","music","office","settings"].includes(e.key))
                     AbstractButton {
                         required property var modelData
                         objectName: "tabletPin-" + modelData.key

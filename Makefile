@@ -6,6 +6,7 @@ test: build/test-presentation
 	python3 tests/office_suite.py
 	python3 tests/devices.py
 	python3 tests/mail_transports.py
+	python3 tests/provider_checks.py
 	python3 tests/keyboard_policy.py
 	python3 tests/session_supervisor.py
 

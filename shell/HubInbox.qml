@@ -152,7 +152,7 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
         Tool {
             visible: !!hub.backend; symbol: "settings-2"
-            objectName: "manageHub"; hint: "Accounts, contacts and calendar"
+            objectName: "manageHub"; hint: "Hub settings"
             onClicked: hub.manage()
         }
     }

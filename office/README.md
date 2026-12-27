@@ -1,4 +1,4 @@
-# mapl office in maplOS 0.7.2-dev
+# mapl office in maplOS 0.8.0-dev
 
 In the live session, open Apps → Office on a phone or the desktop menu →
 Office → mapl office. Choose Writer, Calc, Impress, Draw, Math or Base.

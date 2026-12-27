@@ -2,23 +2,15 @@ name: Fedora installer
 on:
   workflow_dispatch:
   push:
-    branches: ['development/0.6']
+    branches: ['development/0.8', 'release/**']
     paths:
       - 'image/installer/**'
-      - 'image/atomic/issue'
-      - 'docs/brand/maplOS-on-dark.svg'
-      - 'shell/MapleUI/Wordmark.qml'
-      - 'shell/MapleUI/fonts/mapl-*.ttf'
-      - 'shell/MapleUI/Style.qml'
-      - 'shell/Preview.qml'
-      - 'shell/SessionReview.qml'
-      - 'shell/SettingsApp.qml'
-      - 'shell/SettingsDetails.qml'
-      - 'shell/ControlCenter.qml'
-      - 'shell/MapleUI/Preferences.qml'
-      - 'image/atomic/devices.py'
+      - 'image/atomic/**'
+      - 'image/session/SessionState.qml'
+      - 'docs/brand/**'
+      - 'shell/**'
       - 'tests/installer_boot.py'
-      - 'shell/maple.svg'
+      - '.containerignore'
       - '.github/workflows/installer.yml'
 permissions:
   contents: read
@@ -33,7 +25,7 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,6 +49,11 @@ jobs:
           version=$(sed -n 's/^ *readonly property string version: "\([0-9a-z.-]*\)"$/\1/p' shell/MapleUI/Style.qml)
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "file=$(python3 image/installer/release.py "$(uname -m)")" >> "$GITHUB_OUTPUT"
+      - name: Check the session before building
+        run: |
+          make session-build
+          node tests/thunderbird.js
       - name: Build Fedora image and Anaconda ISO
         run: sudo make atomic-installer
       - name: Verify boot catalogue and checksum
@@ -78,13 +75,51 @@ jobs:
           path: boot-screen.png
           retention-days: 7
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - name: Preserve the exact tested ISO
+        run: |
+          mkdir -p media
+          cp --reflink=auto out/installer-*/bootiso/install.iso "media/${{ steps.shell.outputs.file }}"
+          cd media
+          sha256sum *.iso
+      - uses: actions/upload-artifact@v7
         with:
-          name: maplOS-${{ steps.shell.outputs.version }}-installer-${{ matrix.arch }}
-          path: |
-            out/installer-*/bootiso/install.iso
-            out/installer-*/SHA256SUMS
-            out/installer-*/images.txt
-          compression-level: 0
-          retention-days: 1
+          path: media/*.iso
+          archive: false
+          retention-days: 7
           if-no-files-found: error
+
+  draft:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: 'maplOS_v*.iso'
+          path: media
+          merge-multiple: true
+          digest-mismatch: error
+      - name: Prepare verified release assets
+        run: |
+          mkdir assets
+          for arch in x86_64 aarch64; do
+            python3 image/installer/release.py "$arch" media assets
+          done
+          ls -lh assets
+      - name: Create a draft for explicit publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^ *readonly property string version: "\([0-9a-z.-]*\)"$/\1/p' shell/MapleUI/Style.qml)
+          [[ -n "$version" ]]
+          tag="v$version"
+          flags=(--draft --target "$GITHUB_SHA" --title "maplOS $version")
+          if [[ $version == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$tag" "${flags[@]}" --notes-file docs/release.md assets/*

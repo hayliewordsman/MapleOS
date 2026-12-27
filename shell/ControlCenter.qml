@@ -31,7 +31,7 @@ Rectangle {
             spacing: center.compact ? 6 : 12
             RowLayout {
                 Layout.fillWidth: true
-                MapleText { text: "Control Center"; font.pixelSize: center.width < 380 ? 18 : 23; color: center.theme.ink; emphasis: 700 }
+                MapleText { text: "Control Centre"; font.pixelSize: center.width < 380 ? 18 : 23; color: center.theme.ink; emphasis: 700 }
                 Item { Layout.fillWidth: true }
                 Tool {
                     objectName: "controlSettings"

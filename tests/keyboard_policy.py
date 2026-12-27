@@ -17,7 +17,7 @@ for purpose, mode in [(2, "digits"), (3, "number"), (4, "tel"), (5, "url"), (6, 
     assert opts["mode"] == mode and not opts["predict"] and not opts["capitalize"]
 assert not wayland_options(0, 0, True)["predict"]
 assert not wayland_options(0, 12, True)["capitalize"]
-for language, prefix, choice in [("FR", "Bo", "Bonjour"), ("EN", "He", "Hello")]:
+for language, prefix, choice in [("FR", "Bo", "Bonjour"), ("EN", "He", "Hello"), ("EN","Cen","Centre"), ("EN","Col","Colour"), ("EN","Fav","Favourite")]:
     model = Predictions(language, wayland_options(0, 7, True))
     for key in prefix:
         model.typed(key)

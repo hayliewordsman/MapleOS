@@ -53,7 +53,7 @@ try:
     wait_for(lambda: root.width() == 1180 and views()["Maple Handset"]["focused"], "tablet ready")
     QTest.qWait(350)
     assert not find("dock", root.contentItem()).isVisible()
-    assert not find("openApplications", root.contentItem()).isVisible()
+    assert not find("openSystemMenu", root.contentItem()).isVisible()
     assert root.property("page") == 1
     capture("tablet-home", output)
     swipe(QPoint(1090, 335), QPoint(185, 335))
@@ -99,7 +99,7 @@ try:
     capture("tablet-stack", output)
     tap("closeSettings", settings)
     assert not root.property("settingsOpen")
-    print("PASS touch swipe, Apps, Hub categories, Control Center, window restoration, landscape and portrait split")
+    print("PASS touch swipe, Apps, Hub categories, Control Centre, window restoration, landscape and portrait split")
 finally:
     session.touch.stop()
     session.tracker.stop()

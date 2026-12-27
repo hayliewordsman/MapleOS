@@ -1,0 +1,13 @@
+/* Narrow display experiment for Firefox ESR, isolated profile only */
+:root { min-width: 0 !important; }
+@media (max-width: 600px) {
+  #navigator-toolbox, #browser, #nav-bar, #nav-bar-customization-target, #urlbar-container, #urlbar, #tabbrowser-tabbox {
+    min-width: 0 !important;
+  }
+  #urlbar-container { flex: 1 1 auto !important; }
+  #forward-button, #fxa-toolbar-menu-button, #sidebar-button { display: none !important; }
+}
+@media (pointer: coarse) {
+  #nav-bar toolbarbutton { min-height: 44px !important; }
+  .tabbrowser-tab { min-height: 44px !important; }
+}

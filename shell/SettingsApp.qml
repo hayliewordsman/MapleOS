@@ -25,14 +25,13 @@ Surface {
         ["Appearance", "sun", 0, "theme colour dark light"],
         ["Connections", "wifi", 3, "network internet wi-fi wifi bluetooth"],
         ["Sound & display", "volume-2", 2, "volume mute audio brightness screen"],
-        ["Hub", "inbox", 1, "notifications badges previews messages do not disturb quiet"],
+        ["Hub", "inbox", 1, "notifications badges previews messages do not disturb quiet thunderbird email calendar contacts sms texts"],
         ...(hasShortcutKeys ? [["Keyboard shortcuts", "keyboard", 4, "keys buttons back recents"]] : []),
         ["General", "settings-2", 5, "accessibility reduce motion animation date time clock"],
-        ["Accounts & privacy", "lock", 4, "login password security user sign in lock screen"],
-        ...(backend ? [["Mail & messages", "mail", 1, "contacts email imap pop3 calendar sms texts accounts"]] : []),
+        ["Privacy & security", "lock", 4, "login password security user sign in lock screen"],
         ["Apps", "layout-grid", 3, "applications installed android wine windows"],
         ["Power & storage", "battery-full", 2, "battery charging space disk free home"],
-        ["System updates", "download", 0, "software upgrade bootc rollback recovery"],
+        ["System Update", "download", 0, "software upgrade bootc rollback recovery"],
         ["About maplOS", "settings", 5, "version fedora linux resolution device open source acknowledgements contributors licences"]
     ]
     readonly property string query: search.text.trim().toLowerCase()
@@ -78,7 +77,7 @@ Surface {
         property bool side: false
         property bool active: false
         Layout.fillWidth: true
-        implicitHeight: app.compact ? 40 : side ? (app.touch ? 52 : 43) : 54
+        implicitHeight: app.compact ? 40 : side ? (app.touch ? 52 : 40) : 54
         padding: app.compact ? 6 : 10
         hoverEnabled: true
         opacity: enabled ? 1 : .6
@@ -233,7 +232,7 @@ Surface {
                 ColumnLayout {
                     id: links
                     width: nav.width
-                    spacing: app.compact ? 3 : 6
+                    spacing: app.compact ? 3 : 2
                     MapleText {
                         visible: !app.matches.length
                         Layout.fillWidth: true
@@ -353,6 +352,28 @@ Surface {
                 visible: app.page === "Hub"
                 Layout.fillWidth: true
                 Setting {
+                    visible: !!app.backend
+                    text: "Open Thunderbird"; symbol: "mail"; tone: 1
+                    objectName: "openThunderbird"
+                    onClicked: app.backend.thunderbird()
+                }
+                MapleText {
+                    visible: !!app.backend
+                    text: app.backend?.thunderbirdConnected ? "Thunderbird connected. Review replies there before sending." : "Open Thunderbird for mail, contacts and calendar. Enable maplOS Hub in Add-ons to review replies."
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; color: Style.muted; font.pixelSize: 13
+                }
+                Setting {
+                    visible: !!app.backend
+                    enabled: !app.backend?.busy
+                    text: "Check for texts"; symbol: "message-circle"; tone: 2
+                    onClicked: app.backend.checkTexts()
+                }
+                MapleText {
+                    visible: !!text
+                    text: app.backend?.message || ""
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; color: Style.muted; font.pixelSize: 13
+                }
+                Setting {
                     text: "Do not disturb"; symbol: "moon"; tone: 4
                     objectName: "quietMode"
                     checkable: true; checked: Preferences.quiet
@@ -425,14 +446,13 @@ Surface {
                     onToggled: Preferences.reducedMotion = checked
                 }
             }
-            HubAccounts {
-                id: accounts
-                backend: app.backend
-                visible: !!app.backend && app.page === "Mail & messages"
-                Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
-            }
             SettingsDetails {
                 id: details
+                header: app.page === "System Update" ? channels : null
+                Component {
+                    id: channels
+                    UpdateChannels { width: details.width - 8; backend: app.backend }
+                }
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.minimumHeight: 0
@@ -454,7 +474,7 @@ Surface {
                 text: !app.live ? "Preview controls only" : app.status.error || (app.status.battery !== undefined ? "Battery  " + app.status.battery + "%" : "")
             }
             Item {
-                visible: !details.visible && !accounts.visible
+                visible: !details.visible
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 Column {

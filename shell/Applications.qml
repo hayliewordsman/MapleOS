@@ -14,11 +14,15 @@ Popup {
     property string category: "All apps"
     readonly property var entries: {
         const builtins = [
+            {name: "Thunderbird", key: "email", group: "Communication", icon: "mail", tone: 3, keywords: "mail calendar contacts address book"},
+            {name: "App Market", key: "market", group: "System", icon: "layout-grid", tone: 0},
             {name: "Hub", key: "hub", group: "Communication", icon: "inbox", tone: 0},
             {name: "Files", key: "files", group: "Utilities", icon: "folder", tone: 1},
             {name: "Notes", key: "notes", group: "Office", icon: "notebook-pen", tone: 0},
             {name: "Settings", key: "settings", group: "System", icon: "settings", tone: 5}
         ]
+        if (terminalEnabled)
+            builtins.push({name:"Browser",key:"browser",group:"Internet",icon:"globe",tone:3})
         if (terminalEnabled)
             builtins.push({name:"Terminal", key:"terminal", group:"Utilities", icon:"square-terminal", tone:4})
         if (officeEnabled)
@@ -37,7 +41,7 @@ Popup {
     }
     readonly property string query: search.text.trim().toLowerCase()
     readonly property var matches: entries.filter(entry => query ?
-        entry.name.toLowerCase().includes(query) :
+        (entry.name+" "+(entry.keywords || "")).toLowerCase().includes(query) :
         category === "All apps" || category === entry.group)
     function choose(app) {
         if (!app) return
@@ -60,7 +64,7 @@ Popup {
     modal: true
     dim: false
     width: Math.min(552, parent.width - 24)
-    height: Math.min(552, parent.height - y - 16)
+    height: Math.min(552, parent.height - 145)
     background: Surface {}
     contentItem: ColumnLayout {
         spacing: 12

@@ -33,13 +33,12 @@ ListView {
                 ["Fraunces and DM Sans", "Typefaces distributed under the SIL Open Font License.", "book-open", 1],
                 ["Lucide and Feather", "Icons distributed under the ISC and MIT licences.", "eye", 4]
             ]
-        case "Accounts & privacy":
+        case "Privacy & security":
             return [
                 ["Local account", system.account || (live ? "Unavailable" : "Preview session"), "house", 3],
                 ["Sign-in", "Local username and password.", "lock", 4],
                 ["Lock screen", "Press Super+L in the installed Sway session.", "keyboard", 1, backend ? "Lock" : ""],
-                ...(backend ? [["Mail & messages", backend.accounts.length + " mail accounts · Contacts and calendar", "mail", 1, "Mail & messages"],
-                              ["App notifications", backend.connected ? "Delivered to Hub" : "Notification service unavailable", "inbox", 3]] : []),
+                ...(backend ? [["App notifications", backend.connected ? "Delivered to Hub" : "Notification service unavailable", "inbox", 3]] : []),
                 ["Message privacy", "Manage message previews and badges in Hub.", "eye", 0, "Hub"]
             ]
         case "Power & storage":
@@ -55,14 +54,14 @@ ListView {
                 ["Desktop applications", live ? installed.length + " launchers found" : "Available in the installed session", "layout-grid", 0],
                 ...installed.map(entry => [entry.name, entry.group, entry.icon, entry.tone])
             ]
-        case "System updates":
+        case "System Update":
             return [
                 ["maplOS " + Style.version, "System version", "download", 0],
                 ["System image", system.atomic ? "Booted from an OSTree deployment" : "No active deployment reported", "archive", 3],
                 ...(images.booted ? [["Running image", images.booted, "circle-check", 2]] : []),
                 ...(images.staged ? [["Ready on restart", images.staged, "download", 1]] : []),
                 ...(images.rollback ? [["Previous image", images.rollback, "undo-2", 2]] : []),
-                ["Update channel", "No public update channel is configured. Try new builds in a fresh virtual machine.", "cloud-sun", 1],
+                ["System image verification", "Automatic installation is unavailable until signed images and a trust policy are configured.", "lock", 1],
                 ["Recovery", "If available, choose the previous deployment in the boot menu.", "undo-2", 2]
             ]
         default: return []

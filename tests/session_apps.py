@@ -51,10 +51,10 @@ def shot(name):
 
 try:
     wait_for(lambda: root.width() == 390 and svc.connected, "session bus and phone")
-    svc.appointment("Design review", "2027-01-14 10:30")
-    svc.contact("Robin Roy", "robin@example.invalid")
+    assert not find("skipSetup") and not root.property("inApp")
+    svc.add("calendar",dict(uid="1",category="Calendar",title="Design review",body="Tomorrow"))
     svc.add(
-        "fixture",
+        "sms",
         {
             "category": "Texts",
             "uid": "3",
@@ -64,7 +64,7 @@ try:
         },
     )
     svc.add(
-        "fixture",
+        "thunderbird",
         {
             "category": "Email",
             "uid": "4",
@@ -74,6 +74,7 @@ try:
             "detail": "Could you bring the notebook to our meeting on Thursday?",
         },
     )
+    svc.bridge.keys["4"] = True
     svc.reload()
     subprocess.run(
         [
@@ -165,11 +166,11 @@ try:
     sway("output HEADLESS-1 mode 1180x820 scale 1")
     root.setProperty("touchPrimary", True)
     wait_for(lambda: root.property("tablet") and root.property("standalone"), "tablet")
+    assert find("tabletNavigation").width() >= 220
     root.openHub()
     shot("tablet-hub")
     assert root.property("unread") == 3
-    svc.note("Mail and texts are refreshed on request.")
-    root.openSettings("Mail & messages")
+    root.openSettings("Hub")
     wait_for(lambda: "mapl Settings" in views(), "settings")
     shot("tablet-settings")
     root.closeSettingsWindow()
@@ -178,6 +179,10 @@ try:
     wait_for(lambda: root.width() == 1366 and not root.property("tablet"), "desktop")
     root.dismiss()
     root.hideNotes.emit()
+    root.openPersonal("App Market")
+    wait_for(lambda: "mapl App Market" in views(), "desktop market")
+    shot("desktop-market")
+    root.closePersonal()
     library = Path.home() / "Music"
     library.mkdir(exist_ok=True)
     for name in ("Birch Grove", "Early Light", "Lake Crossing", "Snowfall", "Still Water"):

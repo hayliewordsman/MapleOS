@@ -8,6 +8,7 @@ Surface {
     signal launch(string destination)
 
     property var tasks: []
+    property string personal: ""
     property bool settingsVisible: false
     property bool filesVisible: false
     property bool musicEnabled: false
@@ -18,17 +19,21 @@ Surface {
     signal startPinned(string key)
     readonly property var fixed: [
         ["Apps", "layout-grid", 5], ["Messages", "message-circle", 2],
-        ["Mail", "mail", 3], ["Files", "folder", 1], ["Notes", "notebook-pen", 0],
-        ["Calendar", "calendar-days", 2], ["Calls", "phone-incoming", 4]
+        ["Thunderbird", "mail", 3], ["Files", "folder", 1], ["Notes", "notebook-pen", 0],
+        ["Calls", "phone-incoming", 4]
     ]
-    readonly property int limit: Math.max(0, Math.floor((parent.width - 58) / 49) - fixed.length - 2 - (officeVisible ? 1 : 0))
+    readonly property int limit: Math.max(0, Math.floor((parent.width - 58) / 49) - fixed.length - 3 - (officeVisible ? 1 : 0))
     // Keep delegates alive while a pointer press transfers focus to the Dock.
     readonly property string keys: JSON.stringify(tasks.slice(0, limit).map(g => g.key))
     readonly property var items: {
-        let result = fixed.slice()
+        let result = fixed.map(entry => entry.slice())
+        if (personal === "App Market") result.push(["App Market","layout-grid",0])
         if (officeVisible) result.push(["Office", "file", 1])
         if (musicEnabled) result.push(["Music", "headphones", 2])
-        for (const key of JSON.parse(keys)) result.push(["", "", 0, key])
+        for (const key of JSON.parse(keys)) {
+            if (tasks.find(g => g.key === key)?.label === "Thunderbird") result[2][3] = key
+            else result.push(["", "", 0, key])
+        }
         result.push(["Settings", "settings", 5])
         return result
     }
@@ -88,7 +93,7 @@ Surface {
                     }
                     Rectangle {
                         visible: action.group ? action.group.windows.length > 0
-                              : action.label === "Notes" && dock.notesVisible
+                              : action.label === dock.personal || action.label === "Notes" && dock.notesVisible
                                 || action.label === "Settings" && dock.settingsVisible
                                 || action.label === "Office" && dock.officeVisible
                                 || action.label === "Music" && dock.musicVisible || action.label === "Files" && dock.filesVisible

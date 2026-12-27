@@ -1,0 +1,11 @@
+{
+  "manifest_version": 2,
+  "name": "maplOS Hub",
+  "description": "Show new mail in Hub and review replies in Thunderbird.",
+  "version": "0.8.0",
+  "browser_specific_settings": {
+    "gecko": {"id": "hub@maplos.local", "strict_min_version": "140.0"}
+  },
+  "permissions": ["accountsRead", "messagesRead", "compose", "nativeMessaging"],
+  "background": {"scripts": ["hub.js"]}
+}

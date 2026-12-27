@@ -29,7 +29,7 @@ console. A dedicated session launcher is planned.
 
 The BIOS boot test should show Hub beside “Field notes” at 1440 × 900.
 Press Esc to dismiss Hub, then Ctrl+Shift+H to open it again. Click the
-status icons for Control Center. Use the [resizable preview](../../docs/shell.md)
+status icons for Control Centre. Use the [resizable preview](../../docs/shell.md)
 for phone and tablet layouts. The 0.1 ARM64 image remains console-only.
 
 This is a local development build. Fedora Atomic, a compositor, live providers,

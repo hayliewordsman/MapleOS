@@ -2,6 +2,8 @@
 !image/
 !image/atomic/
 !image/atomic/*.py
+!image/atomic/thunderbird/
+!image/atomic/thunderbird/**
 !image/atomic/themes/
 !image/atomic/themes/**
 !image/atomic/*.qml

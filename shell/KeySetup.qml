@@ -16,9 +16,9 @@ Popup {
     readonly property var actions: [
         ["off", "Off", "minus"], ["hub", "Hub", "inbox"],
         ["overview", "Overview", "panels-top-left"], ["apps", "Apps", "layout-grid"],
-        ["notes", "Notes", "notebook-pen"], ["controls", "Control Center", "settings-2"],
-        ["texts", "Messages", "message-circle"], ["email", "Mail", "mail"],
-        ["calendar", "Calendar", "calendar-days"], ["calls", "Calls", "phone"]
+        ["notes", "Notes", "notebook-pen"], ["controls", "Control Centre", "settings-2"],
+        ["texts", "Messages", "message-circle"], ["email", "Thunderbird", "mail"],
+        ["calls", "Calls", "phone"]
     ]
     property bool configured: false
     property string choosing: ""

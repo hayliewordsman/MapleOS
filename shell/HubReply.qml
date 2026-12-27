@@ -7,6 +7,7 @@ ColumnLayout {
     id: reply
     required property MapleTheme theme
     property var backend: null
+    property string backLabel: "Back to Hub"
     property var message: null
     readonly property var current: backend && message ? backend.events.find(e => e.id === message.id) : null
     property bool loading: false
@@ -30,6 +31,7 @@ ColumnLayout {
     property var drafts: ({})
     property var replies: ({})
     readonly property bool composing: !!message
+    readonly property bool review: message?.source === "thunderbird"
     readonly property bool email: message?.type === "Email"
     readonly property string previous: replies[message?.id] || ""
     spacing: 8
@@ -58,7 +60,7 @@ ColumnLayout {
         spacing: 7
         Tool {
             objectName: "replyBack"
-            hint: "Back to Hub"
+            hint: reply.backLabel
             symbol: "arrow-left"
             onClicked: reply.back()
         }
@@ -74,7 +76,7 @@ ColumnLayout {
             }
             MapleText {
                 Layout.fillWidth: true; elide: Text.ElideMiddle
-                text: reply.message?.recipient ? "To " + reply.message.recipient : reply.email ? "Email" : "Text message"
+                text: reply.review ? "Reply via Thunderbird" : reply.message?.recipient ? "To " + reply.message.recipient : reply.email ? "Email" : "Text message"
                 font.pixelSize: 12
                 color: reply.theme.muted
             }
@@ -182,9 +184,9 @@ ColumnLayout {
         Tool {
             objectName: "sendReply"
             symbol: "send"; size: 16
-            text: "Send"
-            hint: reply.backend ? "Send reply (Ctrl+Enter)" : "Simulate sending a reply (Ctrl+Enter)"
-            enabled: !!body.text.trim() && !reply.backend?.busy
+            text: reply.review ? "Review" : "Send"
+            hint: reply.review ? "Review and send in Thunderbird (Ctrl+Enter)" : reply.backend ? "Send reply (Ctrl+Enter)" : "Simulate sending a reply (Ctrl+Enter)"
+            enabled: !!body.text.trim() && (!reply.backend || (!reply.backend.busy && !!reply.current?.recipient && (!reply.review || (body.length <= 16000 && reply.current?.delivery !== "Opening Thunderbird…"))))
             opacity: enabled ? 1 : .55
             selected: true
             onClicked: reply.submit()

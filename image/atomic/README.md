@@ -1,4 +1,4 @@
-# maplOS 0.7.2-dev development session
+# maplOS 0.8.0-alpha development session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -17,7 +17,7 @@ short edge. Larger built-in displays select tablet controls with a touchscreen
 and desktop controls otherwise. See the [tablet profile](../../docs/shell.md#tablet)
 for overrides. A secondary output of at least 800 × 480 gets a desktop.
 Physical touchscreen mapping still needs hardware tests. The two shell surfaces
-share a live [Hub and account service](../../docs/mail.md). Set `MAPL_FORM_FACTOR=keys` for
+share a live [Hub and Thunderbird bridge](../../docs/mail.md). Set `MAPL_FORM_FACTOR=keys` for
 the [Sym-only profile](../../docs/keyboard.md#sym-in-the-sway-session).
 The typing device mapping is provisional. Fingerprint enrollment is pending.
 
@@ -43,14 +43,13 @@ Run `make apps-test` to check Hub, Files, Office, Settings, Music and Terminal
 on virtual displays. The test requires dbus-run-session, gdbus, PyGObject,
 VTE 2.91 and the keyboard test dependencies. The session uses GTK 3 for
 Terminal, GIO for file associations and a private per-user SQLite database
-for Hub. The image recipe supplies libsecret, a keyring, ModemManager and
-MSAL for the optional transports. See the [review matrix](../../docs/0.7.2.md).
+for Hub. The image recipe supplies Thunderbird and ModemManager. See the [review matrix](../../docs/0.7.2.md).
 
 ## Build and test
 
 Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
 and a C++17 compiler. This checks policy, deployment fixtures and task groups,
-then produces `out/maplOS-session-0.7.2-dev.tar.gz` and its SHA-256 checksum. The archive
+then produces `out/maplOS-session-0.8.0-alpha.tar.gz` and its SHA-256 checksum. The archive
 contains a staged /usr tree. It requires an existing Linux environment and
 has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
 
@@ -61,12 +60,16 @@ and Qt Test, plus Qt Wayland, Qt SVG and a working media backend.
 - Run `make music-test` to decode generated WAV tracks and check pause, seek,
   previous and automatic advance even without speakers. Open Music and choose
   a local folder to play tracks in filename order. The player remembers the
-  folder, Favourites filter, track and playhead. It shares one queue with Control Center across display changes.
+  folder, Favourites filter, track and playhead. It shares one queue with Control Centre across display changes.
 - Use Super+Tab for Overview. The Dock groups external windows by application
   ID and offers the full list in Overview. A matching desktop entry and
   GLib's gio launcher are needed to relaunch pinned apps.
 - See the [Wine frame](../../experiments/wine/README.md) and
   [Android lab](../../docs/android.md) for separate compatibility tests.
+
+See the [0.8 development review](../../docs/0.8.md) for the account, market,
+browser and channel tests. Mail requires stock Thunderbird 140 or later with the packaged Hub extension. The optional App
+Market installation route requires Flatpak and network access.
 
 ## Repeat the docking test
 
