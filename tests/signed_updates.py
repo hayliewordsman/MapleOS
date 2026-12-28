@@ -2,6 +2,9 @@
 
 import json
 from pathlib import Path
+import socket
+import ssl
+from urllib.error import HTTPError, URLError
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -14,6 +17,28 @@ sys.path[:0] = [str(ROOT / "image/atomic"), str(ROOT / "tools")]
 import updates
 import software
 from sign_update import sign
+
+
+class Feed(TestCase):
+    @patch.object(software, "release_feed")
+    def test_feed_errors(self, feed):
+        for error, message in [
+            (HTTPError("", 403, "", {"X-RateLimit-Remaining":"0"}, None), "request limit"),
+            (HTTPError("", 502, "", {}, None), "HTTP 502"),
+            (URLError(socket.gaierror()), "DNS"), (URLError(ssl.SSLError()), "date and time"),
+            (TimeoutError(), "in time"), (ValueError(), "unreadable"),
+        ]:
+            feed.side_effect = error
+            self.assertIn(message, software.work("check", "1/1.0.0-beta.2"))
+
+    @patch.object(software, "release_feed")
+    def test_iso_only(self, feed):
+        feed.return_value = [{"tag_name":"v1.0.0-beta.3", "prerelease":True,
+                              "assets":[{"name":"installer.iso.part00"}]}]
+        with patch.object(updates, "offer") as offer:
+            self.assertIn("No signed update", software.work("check", "1/1.0.0-beta.2"))
+            self.assertIn("No newer", software.work("check", "0/1.0.0-beta.2"))
+            offer.assert_not_called()
 
 
 class Updates(TestCase):

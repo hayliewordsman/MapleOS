@@ -378,7 +378,7 @@ class Services(QObject):
                 if code == 0
                 else (
                     {
-                        "check": "Could not check GitHub.",
+                        "check": "The local update checker failed. Restart Settings and try again.",
                         "stage": "Could not stage the update. Check your deployment status.",
                         "restart": "Restart unavailable. Use the system power menu.",
                         "rollback": "Check the deployment status before retrying.",

@@ -3,6 +3,11 @@
 import json
 import os
 import re
+import socket
+import ssl
+from http.client import HTTPException
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 import subprocess
 import sys
 from pathlib import Path
@@ -64,6 +69,58 @@ def flatpak_ids():
     return {key for key in FLATPAKS if (root / key / "current/active/metadata").is_file()}
 
 
+def release_feed():
+    request = Request(FEED, headers={"User-Agent": "maplOS-System-Update",
+                                     "Accept": "application/vnd.github+json"})
+    with urlopen(request, timeout=15) as response:
+        data = response.read(4 * 1024**2 + 1)
+        if len(data) > 4 * 1024**2 or not response.geturl().startswith("https://"):
+            raise ValueError
+        entries = json.loads(data)
+    if not isinstance(entries, list) or not all(
+        isinstance(item, dict) and isinstance(item.get("tag_name"), str) for item in entries
+    ):
+        raise ValueError
+    return entries
+
+
+def check_updates(channel, current):
+    from updates import COSIGN, PUBLIC_KEY, offer
+
+    tag = None
+    try:
+        releases = release_feed()
+        tag = latest(releases, channel, current)
+        if not tag:
+            return "No newer matching release found on GitHub."
+        release = next(item for item in releases if item["tag_name"] == tag)
+        manifest = f"maplOS-update-{os.uname().machine}.json"
+        assets = {asset["name"] for asset in release["assets"]}
+        signature = manifest + (".sig" if PUBLIC_KEY.is_file() else ".sigstore.json")
+        if not {manifest, signature} <= assets:
+            return f"GitHub lists {tag}. No signed update is published for this device. See the release notes for manual upgrade options."
+        if not (PUBLIC_KEY.is_file() or COSIGN.is_file()) or not Path("/run/ostree-booted").exists():
+            return f"GitHub lists {tag}. This system has no configured update trust or active deployment."
+        return json.dumps(offer(tag, channel, current))
+    except HTTPError as error:
+        if error.code == 429 or (error.code == 403 and error.headers.get("X-RateLimit-Remaining") == "0"):
+            return "GitHub’s request limit was reached. Try again later."
+        return f"GitHub returned HTTP {error.code}. Try again later."
+    except (OSError, HTTPException) as error:
+        reason = error.reason if isinstance(error, URLError) else error
+        if isinstance(reason, socket.gaierror):
+            return "Could not resolve GitHub’s address. Check DNS and your connection."
+        if isinstance(reason, ssl.SSLError):
+            return "Could not verify GitHub’s secure connection. Check the system date and time."
+        if isinstance(reason, TimeoutError):
+            return "GitHub did not respond in time. Check your connection and try again."
+        return "Could not reach GitHub. Check your network connection and try again."
+    except (KeyError, ValueError, TypeError, subprocess.SubprocessError):
+        if tag:
+            return f"GitHub lists {tag}. A signed update could not be verified for this device."
+        return "GitHub returned an unreadable release list. Try again later."
+
+
 def work(action, key):
     if action == "restart" and not key:
         subprocess.run(["/usr/bin/systemctl", "reboot"], check=True, timeout=30)
@@ -100,21 +157,8 @@ def work(action, key):
 
         return launch(key)
     if action == "check":
-        from urllib.request import urlopen
-        from updates import COSIGN, PUBLIC_KEY, offer
-
         channel, current = key.split("/", 1)
-        with urlopen(FEED, timeout=15) as response:
-            releases = json.loads(response.read(4 * 1024 * 1024))
-        result = latest(releases, int(channel), current)
-        if not result:
-            return "No newer matching release found on GitHub."
-        if not (PUBLIC_KEY.is_file() or COSIGN.is_file()) or not Path("/run/ostree-booted").exists():
-            return f"GitHub lists {result}. This system has no configured update trust or active deployment."
-        try:
-            return json.dumps(offer(result, int(channel), current))
-        except (OSError, ValueError, TypeError, subprocess.SubprocessError):
-            return f"GitHub lists {result}. A signed update could not be verified for this device."
+        return check_updates(int(channel), current)
     if key in FLATPAKS and action in ("install", "uninstall", "reset-permissions"):
         if action == "reset-permissions":
             subprocess.run(["flatpak", "permission-reset", key], check=True)

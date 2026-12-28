@@ -206,6 +206,8 @@ ColumnLayout {
             }
         }
     }
+    // ListView spacing applies between rows, not between the header and row one.
+    Item { Layout.preferredHeight: 10 }
     Popup {
         id: warning
         parent: Overlay.overlay

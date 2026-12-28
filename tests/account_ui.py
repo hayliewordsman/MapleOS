@@ -102,6 +102,10 @@ click("confirmChannel")
 QTest.qWait(180)
 assert find("channel2").property("selected")
 shot("channels", settings)
+advanced = find("advancedUpdates")
+version_row = find("systemVersionRow")
+gap = version_row.mapToScene(QPointF()).y() - advanced.mapToScene(QPointF(0, advanced.height())).y()
+assert gap >= 16, gap
 assert not find("installUpdate")
 offer = dict(tag="v1.0.0-beta.2", arch="x86_64", channel=2, size=4400000000, token="a"*64)
 backend.offer = offer

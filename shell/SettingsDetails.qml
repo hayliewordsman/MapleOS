@@ -75,6 +75,7 @@ ListView {
     ScrollBar.vertical: ScrollBar {}
     delegate: Rectangle {
         id: row
+        objectName: modelData[1] === "System version" ? "systemVersionRow" : ""
         required property var modelData
         width: details.width - 8
         height: content.implicitHeight + 24
