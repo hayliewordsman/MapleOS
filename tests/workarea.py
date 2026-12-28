@@ -13,6 +13,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtCore import Qt, QObject
 from PySide6.QtQml import QQmlApplicationEngine
 from PIL import Image, ImageChops
+from wayland_pointer import Pointer
 
 
 def sway(*args):
@@ -62,7 +63,9 @@ def check_menu(name, launch):
 
 
 with tempfile.TemporaryDirectory() as base:
-    os.environ.update(XDG_RUNTIME_DIR=base, WLR_BACKENDS="headless", WLR_RENDERER="pixman",
+    runtime = Path(base) / "run"
+    runtime.mkdir(mode=0o700)
+    os.environ.update(MAPLE_TEST_BASE=base, XDG_RUNTIME_DIR=str(runtime), WLR_BACKENDS="headless", WLR_RENDERER="pixman",
                       WLR_LIBINPUT_NO_DEVICES="1", QT_QPA_PLATFORM="wayland",
                       QT_QUICK_BACKEND="software")
     config = Path(base) / "sway.conf"
@@ -73,11 +76,11 @@ with tempfile.TemporaryDirectory() as base:
     try:
         for _ in range(50):
             time.sleep(.1)
-            sockets = list(Path(base).glob("sway-ipc*.sock"))
+            sockets = list(runtime.glob("sway-ipc*.sock"))
             if sockets:
                 break
         os.environ["SWAYSOCK"] = str(sockets[0])
-        os.environ["WAYLAND_DISPLAY"] = next(p.name for p in Path(base).glob("wayland-*") if p.is_socket())
+        os.environ["WAYLAND_DISPLAY"] = next(p.name for p in runtime.glob("wayland-*") if p.is_socket())
         # Keep a seat keyboard present between individual wtype commands.
         # GTK and Qt discover the keyboard capability when their windows map.
         keyboard = subprocess.Popen(["wtype", "-s", "45000"])
@@ -133,12 +136,8 @@ with tempfile.TemporaryDirectory() as base:
         def launch_apps():
             subprocess.run(["wtype", "-M", "alt", "-k", "F3", "-m", "alt"], check=True)
         check_menu("Apps", launch_apps)
-        def launch_system():
-            sway("seat seat0 cursor set 45 18")
-            sway("seat seat0 cursor press button1")
-            QTest.qWait(60)
-            sway("seat seat0 cursor release button1")
-        check_menu("System", launch_system)
+        pointer = Pointer()
+        check_menu("System", lambda: pointer.press(45, 18, 1024, 768))
         desktop.openPersonal("App Market")
         QTest.qWait(500)
         field = desktop.findChild(QObject, "searchMarket")
