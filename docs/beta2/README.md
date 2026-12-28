@@ -21,6 +21,23 @@ independently. Treat a Custom Images reinstall as a disk replacement.
 Keep any other volumes disconnected. A clean install cannot preserve an
 existing deployment for rollback.
 
+## Screenshots from the installed VM
+
+The [Beta 2 build and VM checks](https://github.com/hayliewordsman/MapleOS/actions/runs/52296381018)
+passed at [2bb16e0](https://github.com/hayliewordsman/MapleOS/commit/2bb16e00f8469a0a1213e49be84a065aa0b7d7e9).
+The x86-64 guest completed installation offline, rebooted without the ISO and
+signed in with the account created during setup. ARM64 passed the build,
+media checksum and UEFI menu checks only. These are x86-64 screen captures.
+Select a picture for the full resolution.
+
+| Boot menu | Installation summary |
+| --- | --- |
+| [![maplOS Beta 2 UEFI menu](menu.png)](menu.png) | [![Setup waiting for disk and account choices](summary.png)](summary.png) |
+| **Create User** | **Installation progress** |
+| [![Administrator and password options](account.png)](account.png) | [![Dark mapl installer with leaf and wordmark](progress.png)](progress.png) |
+| **First login** | **Desktop after sign-in** |
+| [![Local sign-in at the maplos prompt](login.png)](login.png) | [![Hub and Notes open on the desktop](desktop.png)](desktop.png) |
+
 ## What to check on future test media
 
 Use a disposable VM with a single new virtual disk. Keep a console open.
