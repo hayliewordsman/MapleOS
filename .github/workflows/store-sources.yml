@@ -20,7 +20,8 @@ jobs:
           cd sources
           for name in org.fdroid.fdroid_2000053_src.tar.gz com.aurora.store_76_src.tar.gz; do
             curl --retry 3 -fsSL -o "$name" "https://f-droid.org/repo/$name" ||
-              curl --retry 3 -fsSL -o "$name" "https://f-droid.org/archive/$name"
+              curl --retry 3 -fsSL -o "$name" "https://f-droid.org/archive/$name" ||
+              curl --retry 3 -fsSL -o "$name" "https://github.com/hayliewordsman/MapleOS/releases/download/v1.0.0-beta.1/$name"
           done
           sha256sum -c ../image/installer/store-sources.sha256
       - name: Attach missing sources only to the matching prerelease drafts
@@ -28,13 +29,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for tag in v1.0.0-alpha v1.0.0-beta.1; do
-            case "$tag" in
-              v1.0.0-alpha) sha=2ef35529c280caaec7684291053621672bc1a8ec ;;
-              v1.0.0-beta.1) sha=2c2755f646c398e5cbb51a4602dc8e48b0e9c540 ;;
-            esac
+          for tag in v1.0.0-beta.2; do
+            sha=dfed2585400399f4f421ac438873d37b62e2bc1d
             draft=$(gh api "repos/$GITHUB_REPOSITORY/releases" | jq -c --arg tag "$tag" --arg sha "$sha" '.[] | select(.draft and .prerelease and .tag_name==$tag and .target_commitish==$sha)')
-            if [[ -z "$draft" ]]; then continue; fi
+            test -n "$draft"
             for source in sources/*.tar.gz; do
               if ! jq -e --arg name "${source##*/}" '.assets[] | select(.name==$name)' <<<"$draft" >/dev/null; then
                 gh release upload "$tag" "$source"
