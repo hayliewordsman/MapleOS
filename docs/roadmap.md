@@ -8,6 +8,24 @@ New phone and tablet work, touch-specific qualification and mobile app
 adaptation move to [v2](#v2--touch-tablets-and-phones). The expected hardware
 horizon is at least a year away. No launch date is set.
 
+## Beta 5 desktop priorities
+
+These are planned changes. Beta 4 remains the release baseline.
+
+- **Browser** — Make the Firefox-based browser match its mapl launcher.
+  Apply dark mapl and light mapl to tabs, navigation, the address bar,
+  menus and the new-tab page. Keep site content, security indicators,
+  profiles, extensions and Firefox security updates intact. Review the
+  running browser on a fresh account and after upgrading an existing one.
+- **Thunderbird** — Restore the official icon in Apps, the Dock, Overview
+  and App Market. Confirm that starting Thunderbird activates its existing
+  Dock entry without adding a generic mail icon.
+- **Dock** — Represent every open app, including built-in windows, external
+  Linux and Flatpak apps, Wine and Waydroid. Keep minimized windows reachable,
+  group multiple windows by application and provide access to overflow on
+  narrow displays. Test launch, focus, restore, window selection and closing
+  the last window with both pinned and unpinned apps.
+
 ## Beta 3 development
 
 [mapl Fonts](beta3/README.md) adds local TTF and OTF preview and per-user
