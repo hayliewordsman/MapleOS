@@ -18,7 +18,9 @@ case "$(systemd-detect-virt --vm 2>/dev/null || true)" in
         fi
         ;;
 esac
+compositor=/usr/libexec/mapl-sway
+if [ ! -x "$compositor" ]; then compositor=/usr/bin/sway; fi
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-    exec dbus-run-session -- /usr/bin/sway -c /usr/share/mapleos/sway.conf
+    exec dbus-run-session -- "$compositor" -c /usr/share/mapleos/sway.conf
 fi
-exec /usr/bin/sway -c /usr/share/mapleos/sway.conf
+exec "$compositor" -c /usr/share/mapleos/sway.conf

@@ -27,3 +27,5 @@
 !image/atomic/trust/
 !image/atomic/trust/README.md
 !image/atomic/trust/release.pem
+!image/atomic/sway/
+!image/atomic/sway/**

@@ -1,3 +1,8 @@
+FROM registry.fedoraproject.org/fedora:44 AS compositor
+WORKDIR /build
+COPY image/atomic/sway/ ./
+RUN sh build.sh
+
 FROM registry.fedoraproject.org/fedora-bootc:44
 RUN dnf -y --setopt=install_weak_deps=False install \
     firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird openssh-server podman openssl /usr/bin/curl waydroid polkit lxqt-policykit ostree \
@@ -8,6 +13,9 @@ RUN dnf -y --setopt=install_weak_deps=False install \
     libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw \
     libreoffice-math libreoffice-base libreoffice-gtk3 java-headless \
     pipewire pipewire-pulseaudio brightnessctl && dnf clean all
+COPY --from=compositor /out/mapl-sway /usr/libexec/mapl-sway
+COPY --from=compositor /out/LICENSE /usr/share/licenses/mapl-sway/LICENSE
+RUN /usr/libexec/mapl-sway --version
 COPY image/atomic/thunderbird/ /usr/libexec/mapl-thunderbird/
 RUN python3 /usr/libexec/mapl-thunderbird/package.py / && test -x /usr/bin/thunderbird
 COPY image/atomic/android_bundle.py /usr/libexec/maplos-android-bundle.py

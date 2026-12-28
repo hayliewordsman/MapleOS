@@ -1,0 +1,28 @@
+name: Desktop work area
+on:
+  push:
+    paths:
+      - 'image/atomic/sway/**'
+      - 'image/atomic/sway.conf'
+      - 'tests/workarea.py'
+      - '.github/workflows/workarea.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and test the image compositor with Wayland clients
+        run: |
+          sudo podman build --target compositor -t localhost/mapl-sway -f image/atomic/Containerfile .
+          sudo podman run --rm -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
+            dnf -y install sway python3-pyside6 qt6-qtwayland grim python3-pillow
+            useradd -m tester
+            cd /code
+            runuser -u tester -- python3 tests/workarea.py
+          '

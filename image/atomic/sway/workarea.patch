@@ -1,0 +1,150 @@
+--- a/include/sway/tree/container.h
++++ b/include/sway/tree/container.h
+@@ -65,7 +65,13 @@
+ 	double content_width, content_height;
+ };
+ 
++bool mapl_workarea(struct sway_container *con, struct wlr_box *box);
++void mapl_constrain(struct sway_container *con);
++bool mapl_zoom(struct sway_container *con, bool enable);
++
+ struct sway_container {
++	bool mapl_zoom;
++	struct wlr_box mapl_restore;
+ 	struct sway_node node;
+ 	struct sway_view *view;
+ 
+--- a/sway/tree/container.c
++++ b/sway/tree/container.c
+@@ -25,6 +25,8 @@
+ #include "pango.h"
+ #include "log.h"
+ #include "stringop.h"
++
++#include "workarea.c"
+ 
+ static void handle_output_enter(
+ 		struct wl_listener *listener, void *data) {
+@@ -1361,6 +1363,12 @@
+ 
+ void container_set_fullscreen(struct sway_container *con,
+ 		enum sway_fullscreen_mode mode) {
++	if (mode != FULLSCREEN_NONE && mapl_zoom(con, true)) {
++		return;
++	}
++	if (mode == FULLSCREEN_NONE && con->mapl_zoom) {
++		mapl_zoom(con, false);
++	}
+ 	if (con->pending.fullscreen_mode == mode) {
+ 		return;
+ 	}
+--- a/sway/desktop/transaction.c
++++ b/sway/desktop/transaction.c
+@@ -144,6 +144,9 @@
+ 		list_free(state->children);
+ 	}
+ 
++	if (!container->node.destroying) {
++		mapl_constrain(container);
++	}
+ 	memcpy(state, &container->pending, sizeof(struct sway_container_state));
+ 
+ 	if (!container->view) {
+@@ -630,6 +633,12 @@
+ 			int lx, ly;
+ 			wlr_scene_node_coords(popup->relative, &lx, &ly);
+ 			wlr_scene_node_set_position(node, lx, ly);
++			struct wlr_box area;
++			if (popup->view && mapl_workarea(popup->view->container, &area)) {
++				area.x -= lx;
++				area.y -= ly;
++				wlr_scene_subsurface_tree_set_clip(node, &area);
++			}
+ 		}
+ 	}
+ }
+--- a/sway/tree/view.c
++++ b/sway/tree/view.c
+@@ -977,7 +977,8 @@
+ 		// geometry immediately affects the currently active rendering.
+ 		int x = (int) fmax(0, (con->current.content_width - view->geometry.width) / 2);
+ 		int y = (int) fmax(0, (con->current.content_height - view->geometry.height) / 2);
+-		clip_to_geometry = !view->using_csd;
++		struct wlr_box area;
++		clip_to_geometry = !view->using_csd || mapl_workarea(con, &area);
+ 
+ 		wlr_scene_node_set_position(&view->content_tree->node, x, y);
+ 	} else {
+--- a/sway/desktop/xdg_shell.c
++++ b/sway/desktop/xdg_shell.c
+@@ -61,6 +61,12 @@
+ 		.height = output->height,
+ 	};
+ 
++	struct wlr_box area;
++	if (mapl_workarea(view->container, &area)) {
++		area.x -= view->container->pending.content_x - view->geometry.x;
++		area.y -= view->container->pending.content_y - view->geometry.y;
++		output_toplevel_sx_box = area;
++	}
+ 	wlr_xdg_popup_unconstrain_from_box(wlr_popup, &output_toplevel_sx_box);
+ }
+ 
+@@ -290,7 +296,7 @@
+ 		// XXX: https://github.com/swaywm/sway/issues/2176
+ 		wlr_xdg_surface_schedule_configure(xdg_surface);
+ 		wlr_xdg_toplevel_set_wm_capabilities(view->wlr_xdg_toplevel,
+-			XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN);
++			XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN | XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE);
+ 		// TODO: wlr_xdg_toplevel_set_bounds()
+ 		return;
+ 	}
+@@ -373,7 +379,13 @@
+ 	struct sway_xdg_shell_view *xdg_shell_view =
+ 		wl_container_of(listener, xdg_shell_view, request_maximize);
+ 	struct wlr_xdg_toplevel *toplevel = xdg_shell_view->view.wlr_xdg_toplevel;
+-	wlr_xdg_surface_schedule_configure(toplevel->base);
++	if (toplevel->base->surface->mapped &&
++			mapl_zoom(xdg_shell_view->view.container, toplevel->requested.maximized)) {
++		wlr_xdg_toplevel_set_maximized(toplevel, toplevel->requested.maximized);
++		transaction_commit_dirty();
++	} else {
++		wlr_xdg_surface_schedule_configure(toplevel->base);
++	}
+ }
+ 
+ static void handle_request_fullscreen(struct wl_listener *listener, void *data) {
+@@ -401,7 +413,11 @@
+ 		}
+ 	}
+ 
+-	container_set_fullscreen(container, req->fullscreen);
++	if (mapl_zoom(container, req->fullscreen || req->maximized)) {
++		wlr_xdg_toplevel_set_fullscreen(toplevel, req->fullscreen);
++	} else {
++		container_set_fullscreen(container, req->fullscreen);
++	}
+ 
+ 	arrange_root();
+ 	transaction_commit_dirty();
+@@ -479,10 +495,19 @@
+ 	}
+ 
+ 	view_map(view, toplevel->base->surface,
+-		toplevel->requested.fullscreen,
++		false,
+ 		toplevel->requested.fullscreen_output,
+ 		csd);
+ 
++	if (toplevel->requested.fullscreen || toplevel->requested.maximized) {
++		if (mapl_zoom(view->container, true)) {
++			wlr_xdg_toplevel_set_fullscreen(toplevel, toplevel->requested.fullscreen);
++			wlr_xdg_toplevel_set_maximized(toplevel, toplevel->requested.maximized);
++		} else if (toplevel->requested.fullscreen) {
++			container_set_fullscreen(view->container, FULLSCREEN_WORKSPACE);
++			arrange_root();
++		}
++	}
+ 	transaction_commit_dirty();
+ 
+ 	xdg_shell_view->new_popup.notify = handle_new_popup;
