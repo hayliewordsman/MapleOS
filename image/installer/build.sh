@@ -16,7 +16,8 @@ mkdir -p out
 out=$(mktemp -d "$PWD/out/installer-$arch-XXXXXXXX")
 chmod 755 "$out"
 echo "Installer staging in $out"
-podman build --format oci -f image/atomic/Containerfile -t "$image" .
+podman build --format oci --label "org.opencontainers.image.revision=${MAPL_REVISION:-local}" \
+    --label org.opencontainers.image.source=https://github.com/hayliewordsman/MapleOS -f image/atomic/Containerfile -t "$image" .
 # Check the installed shell in the actual payload before wrapping it in an ISO.
 (
     cd shell

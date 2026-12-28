@@ -33,6 +33,17 @@ def password_prompt(png):
     return re.search(r"(?im)^\s*pass[wu]ord\s*:\s*$", text) is not None
 
 
+def greeter_text(name):
+    # Restrict OCR to the centred form. Dark text on a white background
+    # separates the field label from the cursor, logo and input outline.
+    data = subprocess.check_output([
+        "convert", EVIDENCE / (name + ".png"), "-gravity", "center",
+        "-crop", "520x420+0+0", "+repage", "-negate", "-resize", "200%",
+        "-colorspace", "Gray", "-threshold", "53%", "png:-"])
+    return subprocess.check_output(["tesseract", "stdin", "stdout", "--psm", "6"],
+                                   input=data, stderr=subprocess.DEVNULL).decode().lower()
+
+
 def desktop_checks(send, base):
     def expect(name, *words, missing=()):
         for _ in range(12):
@@ -121,6 +132,8 @@ def install(iso, base, *, rehearsal=False):
             screen = shot(send, base, "login")
             if rehearsal and "login:" in screen:
                 break
+            if not rehearsal:
+                screen = greeter_text("login").replace("signin", "sign in")
             if "username" in screen and "sign in" in screen:
                 break
         if rehearsal:
@@ -135,6 +148,8 @@ def install(iso, base, *, rehearsal=False):
             prompt = shot(send, base, "prompt")
             if rehearsal and password_prompt(EVIDENCE / "prompt.png"):
                 break
+            if not rehearsal:
+                prompt = greeter_text("prompt")
             if not rehearsal and "password" in prompt and "username" not in prompt:
                 break
         else:
@@ -143,6 +158,10 @@ def install(iso, base, *, rehearsal=False):
         for _ in range(35):
             time.sleep(3)
             text = shot(send, base, "desktop")
+            if "overview" not in text or "hub" not in text:
+                text += subprocess.check_output([
+                    "tesseract", EVIDENCE / "desktop.png", "stdout", "--psm", "11"
+                ], stderr=subprocess.DEVNULL, text=True).lower()
             if "overview" in text and "hub" in text:
                 print("PASS signed in to the desktop after offline installation", flush=True)
                 if not rehearsal:

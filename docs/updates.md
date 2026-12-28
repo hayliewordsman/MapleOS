@@ -1,6 +1,9 @@
 # Updating maplOS
 
-For Beta 2 → Beta 3 use the [manual in-place upgrade guide](beta3/upgrade.md).
+Beta 2 and Beta 3 can check for a signed Beta 4 update. Back up first and
+keep console access. Select **Stable and beta** or the channel that includes
+alpha builds. Do not boot the installer to update an existing deployment.
+Beta 3 itself was published as [manual media only](beta3/upgrade.md).
 
 ## Installing from Settings in the 1.0 beta development branch
 
@@ -16,8 +19,8 @@ Save work before selecting **Restart to finish**. Restart is a separate
 decision. An absent verifier, missing signature or unsuitable version
 leaves no install option. A failed check never permits an unsigned fallback.
 
-This branch uses a signed release manifest for each architecture. The public
-service is still disabled. The tests use disposable keys and simulated bootc.
+This branch uses a signed release manifest for each architecture. The release workflow checks the registry, identity and signed metadata.
+The local unit tests use disposable keys and simulated bootc.
 The user session verifies the offer. The fixed administrator helper repeats
 the checks against the installed version, fetches the signed file again and
 compares the offer identifier. It asks bootc to pull an exact SHA-256 digest
@@ -32,9 +35,7 @@ under the [Apache 2.0 licence](https://github.com/sigstore/cosign/blob/v3.1.7/LI
 For public updates the receiving system accepts only a Sigstore bundle
 signed by the exact project workflow `.github/workflows/sign-update.yml` on
 the matching release tag, with the GitHub Actions OIDC issuer. Publish the
-signed JSON and its `.sigstore.json` bundle together. The signing workflow
-and registry rollout are pending end-to-end validation. No public update
-is available yet.
+signed JSON and its `.sigstore.json` bundle together. The release workflow checks anonymous registry access and verifies each bundle before publication. Test the first reboot on a disposable VM.
 
 ### Alternative for deployments with offline keys
 

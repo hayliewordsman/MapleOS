@@ -1,0 +1,78 @@
+name: Sign verified OTA offers
+on:
+  push:
+    tags: ['v1.*']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sign:
+    if: github.repository == 'hayliewordsman/MapleOS'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require the successful release build and matching draft
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^ *readonly property string version: "\([0-9a-z.-]*\)"$/\1/p' shell/MapleUI/Style.qml)
+          [[ "v$version" == "$GITHUB_REF_NAME" ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases" | jq -e --arg tag "$GITHUB_REF_NAME" --arg sha "$GITHUB_SHA" \
+            'any(.[]; .tag_name==$tag and .draft and .target_commitish==$sha)'
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=push&status=success" \
+            | jq -r --arg branch "release/$version" '[.workflow_runs[] | select(.path==".github/workflows/installer.yml" and .head_branch==$branch)][0].id')
+          [[ $run =~ ^[0-9]+$ ]]
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ota-manifest-*
+          merge-multiple: true
+          path: registry
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.release.outputs.run }}
+      - name: Verify both anonymous pulls and generate digest-bound manifests
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends skopeo
+          mkdir offers
+          echo '{"auths":{}}' > "$RUNNER_TEMP/empty-auth"
+          for arch in x86_64 aarch64; do
+            digest=$(sha256sum "registry/$arch.json" | cut -d' ' -f1)
+            ref="docker://ghcr.io/hayliewordsman/maplos@sha256:$digest"
+            dest="$RUNNER_TEMP/pull-$arch"
+            skopeo copy --src-authfile "$RUNNER_TEMP/empty-auth" --retry-times 4 --preserve-digests "$ref" "dir:$dest"
+            cmp "$dest/manifest.json" "registry/$arch.json"
+            config=$(jq -r '.config.digest' "$dest/manifest.json")
+            cpu=amd64
+            if [[ "$arch" == aarch64 ]]; then cpu=arm64; fi
+            jq -e --arg cpu "$cpu" --arg rev "$GITHUB_SHA" '.os=="linux" and .architecture==$cpu and .config.Labels["org.opencontainers.image.revision"]==$rev' "$dest/${config#sha256:}"
+            python3 -c 'from pathlib import Path; import sys; from tools.sign_update import write_offer; write_offer(sys.argv[1],sys.argv[2],Path("registry",sys.argv[2]+".json"),Path("offers"))' "$GITHUB_REF_NAME" "$arch"
+          done
+      - name: Sign with GitHub OIDC and verify using the receiver policy
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o cosign https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-amd64
+          echo '51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe  cosign' | sha256sum -c -
+          chmod +x cosign
+          for offer in offers/maplOS-update-*.json; do
+            ./cosign sign-blob --yes --bundle "$offer.sigstore.json" "$offer"
+            ./cosign verify-blob --bundle "$offer.sigstore.json" --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/sign-update.yml@$GITHUB_REF" --certificate-oidc-issuer https://token.actions.githubusercontent.com "$offer"
+          done
+      - name: Attach to draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases" | jq -e --arg tag "$GITHUB_REF_NAME" --arg sha "$GITHUB_SHA" \
+            'any(.[]; .tag_name==$tag and .draft and .target_commitish==$sha)'
+          gh release upload "$GITHUB_REF_NAME" offers/* --clobber

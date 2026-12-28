@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "image/atomic"))
 from updates import IMAGE, TAG
 
 
-def sign(tag, arch, manifest, key, dest):
+def write_offer(tag, arch, manifest, dest):
     if not re.fullmatch(TAG, tag) or arch not in ("x86_64", "aarch64"):
         raise ValueError("Expected a release tag and Linux architecture")
     raw = manifest.read_bytes()
@@ -25,6 +25,11 @@ def sign(tag, arch, manifest, key, dest):
     path = dest / f"maplOS-update-{arch}.json"
     with path.open("x") as out:
         json.dump(record, out, sort_keys=True)
+    return path
+
+
+def sign(tag, arch, manifest, key, dest):
+    path = write_offer(tag, arch, manifest, dest)
     with Path(str(path) + ".sig").open("xb") as signature:
         subprocess.run(
             ["openssl", "pkeyutl", "-sign", "-rawin", "-inkey", str(key), "-in", str(path)],

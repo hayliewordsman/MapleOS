@@ -19,6 +19,9 @@ permissions:
   contents: read
 jobs:
   build:
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -28,7 +31,7 @@ jobs:
           - arch: aarch64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 65
+    timeout-minutes: 95
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,7 +48,7 @@ jobs:
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends podman xorriso mtools cpio isomd5sum squashfs-tools
+          sudo apt-get install -y --no-install-recommends podman skopeo xorriso mtools cpio isomd5sum squashfs-tools
       - name: Read the shell version
         id: shell
         run: |
@@ -58,7 +61,7 @@ jobs:
           make session-build
           node tests/thunderbird.js
       - name: Build Fedora image and Anaconda ISO
-        run: sudo make atomic-installer
+        run: sudo env MAPL_REVISION="$GITHUB_SHA" make atomic-installer
       - name: Verify boot catalogue and checksum
         run: |
           set -o pipefail
@@ -78,17 +81,7 @@ jobs:
           path: boot-screen.png
           retention-days: 7
           if-no-files-found: ignore
-      - name: Check interactive setup, installation and first login
-        if: matrix.arch == 'x86_64'
-        run: sudo python3 tests/installed_boot.py out/installer-*/bootiso/install.iso
-      - uses: actions/upload-artifact@v4
-        if: always() && matrix.arch == 'x86_64'
-        with:
-          name: installer-ui
-          path: evidence/
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: Preserve the exact tested ISO
+      - name: Retain the boot-tested ISO for the offline installation check
         if: startsWith(github.ref, 'refs/heads/release/')
         run: |
           mkdir -p media
@@ -102,6 +95,29 @@ jobs:
           archive: false
           retention-days: 7
           if-no-files-found: error
+
+      - name: Stage the matching bootc image by digest
+        if: startsWith(github.ref, 'refs/heads/release/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash image/installer/registry.sh
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/heads/release/')
+        with:
+          name: ota-manifest-${{ matrix.arch }}
+          path: registry/*.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Check interactive setup, installation and first login
+        if: matrix.arch == 'x86_64'
+        run: sudo python3 tests/installed_boot.py out/installer-*/bootiso/install.iso
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.arch == 'x86_64'
+        with:
+          name: installer-ui
+          path: evidence/
+          retention-days: 7
+          if-no-files-found: ignore
 
   draft:
     needs: build
