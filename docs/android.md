@@ -22,11 +22,34 @@ and each store installer separately. A missing file affects the indicated
 installation. It tells us nothing about whether the hardware can run Android.
 The complete bundle shows **Android · Included with maplOS**.
 
+Beta 4 checks for Binder before requesting administrator approval. The
+maplOS prompt uses the system Polkit agent. Cancellation, denied approval,
+initialisation failure, a failed container service, session startup, store
+installation and app launch have separate messages. An interrupted first
+setup can be retried without deleting the Android profile.
+
 Waydroid requires Android Binder support and compatible graphics. A desktop
 session on a VPS cannot demonstrate physical GPU compatibility. No SELinux
 relaxation or automatic store login is part of setup. Verify operation on
 installed Fedora systems, including offline first launch, startup time,
 profile isolation, storage use and access after a system upgrade.
+
+For diagnostics, open Terminal with Super+Enter in Beta 4. If Terminal
+will not open, use Ctrl+Alt+F3 in the VM console, sign in with the local
+account, and run these read-only checks. Ctrl+Alt+F1 returns to the desktop.
+
+```sh
+systemctl status waydroid-container --no-pager
+journalctl -b -u waydroid-container --no-pager -n 40
+grep -w binder /proc/filesystems
+modinfo binder_linux
+ls -l /dev/dri
+```
+
+An unloaded module may be available even when the filesystem check is
+empty. A missing render node can select software rendering. Run
+`waydroid status` in a terminal inside the desktop to check that user's
+graphical session. Review logs for personal details before sharing.
 
 The pinned [Waydroid system](https://ota.waydro.id/system) and
 [vendor](https://ota.waydro.id/vendor) archives and the two APKs are build

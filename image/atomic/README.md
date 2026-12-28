@@ -5,10 +5,20 @@ Wayland top-level in the same process as the shell. The compositor handles
 movement, resize, focus and output assignment. Qt reparents the existing editor
 when the phone gains or loses a monitor. This keeps the document, cursor,
 selection and undo stack alive. On the handset, the shell switches to Overview
-while the external window is open. A single large display gets its own Notes
-window too.
+while the external window is open. On a fresh desktop, Notes stays closed until opened.
 
-Sway is the selected compositor and supports virtual output hotplug. See the
+The installed image builds Sway 1.11 with the [work area patch](sway/workarea.patch)
+and [geometry rules](sway/workarea.c). The pinned source archive is verified
+in a disposable Fedora stage. The Sway licence ships with the binary.
+The installed session reserves 48 logical pixels above applications and
+110 below for the bars on desktop and tablet. The desktop canvas remains
+tiled. Application windows and transient dialogs float. On these displays
+maximize and full-screen requests use the work area. Oversized clients
+that cannot resize can be clipped. The phone, greeter and secure lock
+screen have separate display requirements. An external host with only
+stock Sway does not include the compositor changes.
+
+Sway supports virtual output hotplug. See the
 [architecture notes](../../docs/architecture.md) for the criteria for modifying
 Sway. The session supports
 one primary output and one external display. Set MAPLE_HANDSET to the phone

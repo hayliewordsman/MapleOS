@@ -49,6 +49,9 @@ def check_menu(name, launch):
     before = screen()
     launch()
     after = screen()
+    before.save("/review/" + name + "-before.png")
+    after.save("/review/" + name + "-after.png")
+    print("Window state", [(w.title(), w.width(), w.height(), w.isVisible(), w.isActive()) for w in app.allWindows()], flush=True)
     box = ImageChops.difference(before, after).crop((0, 40, 1024, 665)).getbbox()
     print(name, box, flush=True)
     assert box and box[2] - box[0] >= 240
@@ -127,8 +130,15 @@ with tempfile.TemporaryDirectory() as base:
         desktop, = engine.rootObjects()
         QTest.qWait(700)
         assert desktop.width() == 1024
-        check_menu("Apps", lambda: desktop.runShortcut("apps"))
-        check_menu("System", lambda: desktop.findChild(QObject, "systemMenu").open())
+        def launch_apps():
+            subprocess.run(["wtype", "-M", "alt", "-k", "F3", "-m", "alt"], check=True)
+        check_menu("Apps", launch_apps)
+        def launch_system():
+            sway("seat seat0 cursor set 45 18")
+            sway("seat seat0 cursor press button1")
+            QTest.qWait(60)
+            sway("seat seat0 cursor release button1")
+        check_menu("System", launch_system)
         desktop.openPersonal("App Market")
         QTest.qWait(500)
         field = desktop.findChild(QObject, "searchMarket")

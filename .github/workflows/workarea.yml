@@ -21,9 +21,19 @@ jobs:
       - name: Build and test the image compositor with Wayland clients
         run: |
           sudo podman build --target compositor -t localhost/mapl-sway -f image/atomic/Containerfile .
-          sudo podman run --rm -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
+          mkdir review
+          sudo podman run --rm -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
             dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland qt6-qtsvg grim python3-pillow util-linux vte291 gobject-introspection python3-gobject gtk3 wtype dbus-daemon dejavu-sans-fonts
             useradd -m tester
+            chown tester /review
             cd /code
             runuser -u tester -- dbus-run-session -- python3 tests/workarea.py
           '
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-geometry
+          path: review/*.png
+          retention-days: 3
+          if-no-files-found: ignore

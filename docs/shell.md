@@ -14,7 +14,10 @@ load the same Qt Quick files. The desktop session opens with Hub pinned.
 Close Hub, then right-click or hold its top-bar button to peek.
 
 Select the desktop leaf and wordmark for About, Settings, System Update, App Market and screen locking.
-Select Apps in the Dock to open Applications.
+Select Apps in the Dock to open Applications. Both menus open in the
+centre of the space between the top bar and Dock. In the installed desktop,
+Super+Enter opens Terminal. In App Market, Ctrl+F selects the search box.
+Typing filters the local catalogue, installed apps and bundled stores.
 Alt+F3 also opens it when the shell has focus. Choose a category or search
 across all applications. Use the arrow keys and Enter to select a result.
 The live Sway session adds installed desktop entries from XDG application
@@ -116,7 +119,11 @@ python3 tests/keys.py
 ### Hub and notifications
 
 Hub is the single notification destination. Choose All categories, Texts,
-Email, Calls, Calendar or Apps. Apps includes other application notifications.
+Email, Calls, Calendar or Apps. On desktop, the Texts filter appears only
+when there are SMS records from the modem. The desktop Dock has no fixed
+Messages shortcut. Ordinary chat notifications appear in Apps, including
+notifications from VoIP clients that use the desktop notification service.
+A notification alone does not provide SMS access or inline replies.
 Switch between Newest and By type to group the same records by source.
 All, Unread and Flagged apply within the selected category. Select a row to
 toggle its read state or its flag icon to change only the flag. Thunderbird handles mail, calendars and contacts.
