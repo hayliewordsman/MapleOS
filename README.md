@@ -10,7 +10,9 @@ VMs and VPSs. Future first-party hardware targets ARM64. See the [hardware roadm
 The v2 continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-**[1.0 Beta 2](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.2)** adds interactive disk confirmation, local administrator setup and a branded installer. See the [installation guide](docs/release.md) and [screenshots](docs/beta2/README.md).
+**[1.0 Beta 3](docs/beta3/README.md)** adds a native TTF and OTF installer. See the [Beta 2 upgrade guide](docs/beta3/upgrade.md).
+
+**[1.0 Beta 2](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.2)** adds interactive disk confirmation, local administrator setup and a branded installer. See the [installer screenshots](docs/beta2/README.md).
 
 **[1.0 Beta 1](docs/beta1.md)** focuses on desktop testing, recovery and
 [installing signed updates](docs/updates.md). Public OTA delivery remains disabled.

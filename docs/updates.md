@@ -1,5 +1,7 @@
 # Updating maplOS
 
+For Beta 2 → Beta 3 use the [manual in-place upgrade guide](beta3/upgrade.md).
+
 ## Installing from Settings in the 1.0 beta development branch
 
 **1.0 alpha can discover a beta but cannot install it from Settings.**

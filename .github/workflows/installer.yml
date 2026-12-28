@@ -126,6 +126,12 @@ jobs:
           for arch in x86_64 aarch64; do
             python3 image/installer/release.py "$arch" media assets
           done
+          (cd assets
+            for file in org.fdroid.fdroid_2000053_src.tar.gz com.aurora.store_76_src.tar.gz; do
+              curl --retry 3 -fsSL -o "$file" "https://github.com/hayliewordsman/MapleOS/releases/download/v1.0.0-beta.2/$file"
+            done
+            sha256sum -c ../image/installer/store-sources.sha256
+          )
           ls -lh assets
       - name: Create a draft for explicit publication
         env:
@@ -137,4 +143,7 @@ jobs:
           tag="v$version"
           flags=(--draft --target "$GITHUB_SHA" --title "maplOS $version")
           if [[ $version == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$tag" "${flags[@]}" --notes-file docs/release.md assets/*
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "${flags[@]}" --notes-file docs/release.md
+          fi
+          bash image/installer/upload.sh "$tag"

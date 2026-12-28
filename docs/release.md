@@ -1,4 +1,6 @@
-maplOS 1.0 Beta 2 replaces the unattended installer with interactive disk selection and local administrator setup. It also brings dark mapl branding to setup and a quieter first boot. [See the installer screenshots and sign-in guide](https://github.com/hayliewordsman/MapleOS/tree/v1.0.0-beta.2/docs/beta2).
+maplOS 1.0 Beta 3 adds a [native font preview and installer](https://github.com/hayliewordsman/MapleOS/tree/v1.0.0-beta.3/docs/beta3). Double-click a TTF or OTF in Files, try your own text and choose **Install for me**.
+
+**Already running Beta 2?** Use the [in-place upgrade instructions](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.3/docs/beta3/upgrade.md) before restarting. Back up first. The ISO installer is for clean installations.
 
 > [!WARNING]
 > **Back up before installing.** Use a disposable test machine or VM with one blank disk. A clean install can erase the selected disk. Disconnect other drives and keep recovery access available.
@@ -7,13 +9,13 @@ maplOS 1.0 Beta 2 replaces the unattended installer with interactive disk select
 
 ## Choose your download
 
-- **x86-64** — `maplOS_v1.0.0_beta2_x86_64.iso` for Intel and AMD PCs or x86-64 VMs, including a matching Contabo VPS.
-- **ARM64** — `maplOS_v1.0.0_beta2_arm64.iso` for compatible ARM64 UEFI systems. Board-specific firmware and device support vary.
+- **x86-64** — `maplOS_v1.0.0_beta3_x86_64.iso` for Intel and AMD PCs or x86-64 VMs, including a matching Contabo VPS.
+- **ARM64** — `maplOS_v1.0.0_beta3_arm64.iso` for compatible ARM64 UEFI systems. Board-specific firmware and device support vary.
 
 GitHub limits release files to less than 2 GiB. Download all numbered parts and the matching `.iso.sha256` for one architecture into an empty folder. On Linux with GNU coreutils, run the following in that folder. For ARM64, change the filename in the first line.
 
 ```sh
-iso=maplOS_v1.0.0_beta2_x86_64.iso
+iso=maplOS_v1.0.0_beta3_x86_64.iso
 (
   set -eu
   if [ -f "$iso.part00" ]; then
@@ -35,4 +37,4 @@ Continue only if the **whole ISO** checks out. The checksums are unsigned. For C
 
 The x86-64 check covers an offline installation, reboot and desktop sign-in in QEMU. ARM64 testing covers the checksum and UEFI menu. Full ARM64 installation, Contabo networking and recovery still need testing. Public OTA delivery remains disabled.
 
-[Contabo testing guide](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.2/docs/contabo.md) · [Android components and licences](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.2/docs/android.md)
+[Contabo testing guide](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.3/docs/contabo.md) · [Android components and licences](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.3/docs/android.md)
