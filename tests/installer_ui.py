@@ -70,7 +70,7 @@ def blank(base):
 def check(iso, base, proceed=None):
     blank(base)
     cd = ["-cdrom", str(iso), "-boot", "d"]
-    with vm(base, "interactive", cd) as (_, send):
+    with vm(base, "interactive", cd) as (guest, send):
         for _ in range(25):
             time.sleep(2)
             text = shot(send, base, "menu")
