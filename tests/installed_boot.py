@@ -113,7 +113,7 @@ def install(iso, base, *, rehearsal=False):
             text = shot(send, base, "desktop")
             if "overview" in text and "hub" in text:
                 print("PASS signed in to the desktop after offline installation")
-                return
+                return password
         raise AssertionError("No desktop after sign-in")
 
 
