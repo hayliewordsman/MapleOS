@@ -77,7 +77,7 @@
  	} else {
 --- a/sway/desktop/xdg_shell.c
 +++ b/sway/desktop/xdg_shell.c
-@@ -61,6 +61,12 @@
+@@ -61,7 +61,22 @@
  		.height = output->height,
  	};
  
@@ -88,9 +88,19 @@
 +		output_toplevel_sx_box = area;
 +	}
  	wlr_xdg_popup_unconstrain_from_box(wlr_popup, &output_toplevel_sx_box);
++	// The tiled shell canvas owns the desktop menus. Wayland does not
++	// expose global positions to Qt. Resolve their placement here using
++	// the real output, leaving app popups and nested menus anchored.
++	if (!container_is_floating(view->container) && wlr_popup->parent == view->surface &&
++			mapl_workarea(view->container, &area)) {
++		struct wlr_box *menu = &wlr_popup->scheduled.geometry;
++		menu->x = output_toplevel_sx_box.x + (area.width - menu->width) / 2;
++		menu->y = output_toplevel_sx_box.y + (area.height - menu->height) / 2;
++	}
  }
  
-@@ -290,7 +296,7 @@
+ static void popup_handle_surface_commit(struct wl_listener *listener, void *data) {
+@@ -290,7 +305,7 @@
  		// XXX: https://github.com/swaywm/sway/issues/2176
  		wlr_xdg_surface_schedule_configure(xdg_surface);
  		wlr_xdg_toplevel_set_wm_capabilities(view->wlr_xdg_toplevel,
@@ -99,7 +109,7 @@
  		// TODO: wlr_xdg_toplevel_set_bounds()
  		return;
  	}
-@@ -373,7 +379,13 @@
+@@ -373,7 +388,13 @@
  	struct sway_xdg_shell_view *xdg_shell_view =
  		wl_container_of(listener, xdg_shell_view, request_maximize);
  	struct wlr_xdg_toplevel *toplevel = xdg_shell_view->view.wlr_xdg_toplevel;
@@ -114,7 +124,7 @@
  }
  
  static void handle_request_fullscreen(struct wl_listener *listener, void *data) {
-@@ -401,7 +413,11 @@
+@@ -401,7 +422,11 @@
  		}
  	}
  
@@ -127,7 +137,7 @@
  
  	arrange_root();
  	transaction_commit_dirty();
-@@ -479,10 +495,19 @@
+@@ -479,10 +504,19 @@
  	}
  
  	view_map(view, toplevel->base->surface,
