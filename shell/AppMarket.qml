@@ -14,6 +14,15 @@ Surface {
     signal launch(string key, bool external)
     signal rescan()
     property string pending: ""
+    function focusSearch() {
+        if (!visible || !title) return
+        search.forceActiveFocus(Qt.ShortcutFocusReason)
+        search.selectAll()
+    }
+    Shortcut {
+        sequence: "Ctrl+F"; enabled: !!app.title && app.visible
+        onActivated: app.focusSearch()
+    }
     readonly property string query: search.text.trim().toLowerCase()
     readonly property var rows: {
         let result = []
@@ -59,7 +68,18 @@ Surface {
             }
             Tool { visible: !app.mobile; hint: "Close"; symbol: "x"; onClicked: app.closeRequested() }
         }
-        Field { id: search; placeholderText: "Search App Market"; objectName: "searchMarket" }
+        Field {
+            id: search
+            placeholderText: "Search App Market"; objectName: "searchMarket"
+            focus: !app.mobile
+            focusPolicy: Qt.StrongFocus
+            onTextChanged: { app.pending = ""; listing.positionViewAtBeginning() }
+            onPressed: forceActiveFocus(Qt.MouseFocusReason)
+            background: Rectangle {
+                radius: 12; color: Style.field
+                border.color: search.activeFocus ? Style.accent : Style.rule
+            }
+        }
         MapleText {
             Layout.fillWidth: true; visible: !!text
             text: app.backend?.marketMessage || "Optional downloads and installed apps"

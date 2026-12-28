@@ -182,6 +182,13 @@ try:
     root.openPersonal("App Market")
     wait_for(lambda: "mapl App Market" in views(), "desktop market")
     shot("desktop-market")
+    market = next(w for w in app.allWindows() if w.title() == "mapl App Market")
+    field = find("searchMarket", market.contentItem())
+    wait_for(lambda: market.isActive() and field.hasActiveFocus(), "market focus")
+    subprocess.run(["wtype", "aurora"], check=True)
+    wait_for(lambda: field.property("text") == "aurora", "market input")
+    assert find("storeStatus-com.aurora.store", market.contentItem())
+    assert not find("storeStatus-org.fdroid.fdroid", market.contentItem())
     root.closePersonal()
     library = Path.home() / "Music"
     library.mkdir(exist_ok=True)

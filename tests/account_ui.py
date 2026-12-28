@@ -183,7 +183,12 @@ shot("android-confirm", personal)
 assert find("startAndroid") and not backend.softwareBusy
 click("store-com.aurora.store")
 assert not find("startAndroid")
-find("searchMarket").setProperty("text", "F-Droid")
+click("searchMarket")
+assert find("searchMarket").hasActiveFocus()
+for key in (Qt.Key_F, Qt.Key_Minus, Qt.Key_D, Qt.Key_R, Qt.Key_O, Qt.Key_I, Qt.Key_D):
+    QTest.keyClick(personal, key)
+assert find("searchMarket").property("text") == "f-droid"
+assert not find("store-com.aurora.store")
 QTest.qWait(200)
 click("store-org.fdroid.fdroid")
 assert find("startAndroid") and not backend.softwareBusy

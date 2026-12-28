@@ -449,13 +449,18 @@ ApplicationWindow {
         if (tablet) tabletPages.navigate(1)
         if (mobile) { phone.navigate(1); phone.activeApp = name }
         personalTitle = name
-        if (!mobile) personalWindow.requestActivate()
+        if (!mobile) {
+            personalWindow.requestActivate()
+            Qt.callLater(market.focusSearch)
+            if (liveSession) focusMarket()
+        }
     }
+    signal focusMarket()
     function closePersonal() {
         personalTitle = ""
         if (mobile) phone.navigate(2)
     }
-    Window {
+    ApplicationWindow {
         id: personalWindow
         objectName: "personalWindow"
         title: "mapl " + root.personalTitle
@@ -464,11 +469,12 @@ ApplicationWindow {
         color: "transparent"
         visible: root.visible && !root.mobile && !!root.personalTitle
         width: Math.min(690,root.width - 36)
-        height: Math.min(570,root.height - 118)
+        height: Math.min(570,root.workHeight)
         onClosing: close => { close.accepted = false; root.closePersonal() }
         Shortcut { sequence: "Ctrl+W"; onActivated: root.closePersonal() }
     }
     AppMarket {
+        id: market
         parent: root.mobile ? phone.personalHost : personalWindow.contentItem
         anchors.fill: parent; anchors.margins: gutter
         theme: root.paletteTokens; title: root.personalTitle

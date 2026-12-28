@@ -237,6 +237,7 @@ Preview {
         services: handset.services
         deviceState: handset.deviceState
         onFocusSettings: handset.focusSettings()
+        onFocusMarket: handset.focusMarket()
         onSnapRequested: mode => handset.snapRequested(mode)
         onDeviceRequest: (key, value) => handset.deviceRequest(key, value)
         tasks: handset.tasks

@@ -79,6 +79,17 @@ with tempfile.TemporaryDirectory() as base:
         dialog.show()
         check("Dialog")
         print("PASS external window, move, maximize, restore, fullscreen and transient dialog")
+        terminal = subprocess.Popen(["python3", "image/atomic/terminal.py"])
+        QTest.qWait(1800)
+        assert terminal.poll() is None, "Fedora Terminal exited at startup"
+        marker = Path(base) / "terminal-check"
+        subprocess.run(["wtype", "touch " + str(marker)], check=True)
+        subprocess.run(["wtype", "-k", "Return"], check=True)
+        QTest.qWait(400)
+        assert marker.is_file(), "Terminal did not accept keyboard input"
+        subprocess.run(["wtype", "exit", "-k", "Return"], check=True)
+        assert terminal.wait(timeout=4) == 0
+        print("PASS Fedora Terminal, shell input and exit")
     finally:
         process.terminate()
         process.wait(timeout=8)
