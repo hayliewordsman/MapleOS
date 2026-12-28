@@ -27,7 +27,7 @@ podman build --format oci -f image/atomic/Containerfile -t "$image" .
     sha256sum ../image/atomic/input_method.py ../image/atomic/typing_policy.py ../image/atomic/touch.py ../image/atomic/touch_panel.py ../image/session/SessionState.qml ../image/atomic/documents.py ../image/atomic/office.py ../image/atomic/suite.py \
         ../image/atomic/Continuity.qml ../image/atomic/devices.py | sed 's|  .*/|  |'
     (cd ../image/atomic && sha256sum session.py music.py services.py fileops.py fontviewer.py notifications.py communications.py bridge.py android.py updates.py software.py terminal.py start-session greeter.py start-greeter run-greeter greeter.conf)
-    (cd ../image/atomic && sha256sum themes/*/gtk-3.0/gtk.css)
+    (cd ../image/atomic && sha256sum themes/*/gtk-3.0/gtk.css themes/authorisation.qss)
 ) >"$out/shell.sha256"
 podman run --rm -i --network none --workdir /usr/share/mapleos \
     --entrypoint /usr/bin/sha256sum "$image" -c - <"$out/shell.sha256"

@@ -121,6 +121,24 @@ class Android(unittest.TestCase):
             self.assertEqual(android.bundle_issue("org.fdroid.fdroid"), "")
 
     @patch.object(android, "bundle_issue", return_value="")
+    @patch.object(android, "binder_available")
+    @patch.object(android.subprocess, "run")
+    def test_android_start_diagnostics(self, run, binder, files):
+        store = "org.fdroid.fdroid"
+        run.return_value.returncode = 1
+        binder.return_value = False
+        self.assertIn("Binder", android.launch(store))
+        self.assertEqual(run.call_count, 1)
+        binder.return_value = True
+        for code, message in [(126,"cancelled"), (127,"approval"), (20,"initialise"), (21,"container")]:
+            run.return_value.returncode = code
+            self.assertIn(message, android.launch(store))
+        run.return_value.returncode = 0
+        with patch.object(android, "run", side_effect=["Session: RUNNING", "  packageName: platform", "ok"]), \
+                patch.object(android, "wait_for_apps", side_effect=[{"platform"}, TimeoutError]):
+            self.assertIn("install F-Droid", android.launch(store))
+
+    @patch.object(android, "bundle_issue", return_value="")
     @patch.object(android.subprocess, "run")
     @patch.object(android, "run")
     def test_offline_store_install(self, run, service, available):

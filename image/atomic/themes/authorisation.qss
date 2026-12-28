@@ -1,0 +1,26 @@
+/* The existing Polkit agent retains control of all password handling. */
+QDialog, QDialog QWidget {
+    background-color: #211d1e;
+    color: #f5eae0;
+    font-family: "DM Sans", sans-serif;
+    font-size: 15px;
+    selection-background-color: #5b3a34;
+    selection-color: #ffd0bd;
+}
+QDialog { border: 1px solid #493a37; padding: 16px; }
+QLabel#messageLabel { font-size: 17px; font-weight: 600; }
+QLabel#iconLabel { image: url(/usr/share/mapleos/maple.svg); min-width: 48px; min-height: 48px; }
+QDialog QLineEdit, QDialog QComboBox, QDialog QPushButton {
+    background-color: #302829;
+    border: 1px solid #493a37;
+    border-radius: 10px;
+    padding: 8px 12px;
+    min-height: 20px;
+}
+QDialog QPushButton:hover, QDialog QPushButton:default {
+    background-color: #5b3a34; color: #ffd0bd;
+}
+QDialog QLineEdit:focus, QDialog QComboBox:focus, QDialog QPushButton:focus {
+    border-color: #e49b82;
+}
+QDialog QPushButton:disabled { color: #cfbdb2; }

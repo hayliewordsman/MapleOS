@@ -129,9 +129,20 @@ def android():
         Path("/usr/share/waydroid-extra/images", name).is_file() for name in ("system.img", "vendor.img")
     ):
         raise ValueError
-    if not Path("/var/lib/waydroid/waydroid.cfg").exists():
-        run("/usr/bin/waydroid", "init")
-    run("/usr/bin/systemctl", "start", "waydroid-container.service")
+    state = Path("/var/lib/waydroid")
+    # Waydroid writes the config before it creates the rootfs. Retry an
+    # interrupted setup without forcing a reset or removing Android data.
+    if not (state / "waydroid.cfg").is_file() or not (state / "rootfs").is_dir():
+        try:
+            run("/usr/bin/waydroid", "init")
+        except (OSError, subprocess.SubprocessError) as error:
+            raise SystemExit(20) from error
+        if not (state / "rootfs").is_dir():
+            raise SystemExit(20)
+    try:
+        run("/usr/bin/systemctl", "start", "waydroid-container.service")
+    except (OSError, subprocess.SubprocessError) as error:
+        raise SystemExit(21) from error
 
 
 if __name__ == "__main__":

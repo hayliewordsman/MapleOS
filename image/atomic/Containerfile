@@ -5,8 +5,8 @@ RUN sh build.sh
 
 FROM registry.fedoraproject.org/fedora-bootc:44
 RUN dnf -y --setopt=install_weak_deps=False install \
-    firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird openssh-server podman openssl /usr/bin/curl waydroid polkit lxqt-policykit ostree \
-    vte291 libsecret gnome-keyring ModemManager python3-libs gtk-layer-shell python3-gobject gtk3 wtype google-noto-color-emoji-fonts \
+    firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird openssh-server podman openssl /usr/bin/curl waydroid kmod polkit lxqt-policykit ostree \
+    vte291 gobject-introspection libsecret gnome-keyring ModemManager python3-libs gtk-layer-shell python3-gobject gtk3 wtype google-noto-color-emoji-fonts \
     plymouth-theme-spinner plymouth-plugin-two-step librsvg2-tools dracut \
     fontconfig desktop-file-utils sway seatd swaylock greetd python3-pyside6 qt6-qtwayland qt6-qtsvg \
     qt6-qtmultimedia glib2 NetworkManager-wifi bluez wireplumber \
@@ -20,6 +20,7 @@ COPY image/atomic/thunderbird/ /usr/libexec/mapl-thunderbird/
 RUN python3 /usr/libexec/mapl-thunderbird/package.py / && test -x /usr/bin/thunderbird
 COPY image/atomic/android_bundle.py /usr/libexec/maplos-android-bundle.py
 COPY image/atomic/admin.py /usr/libexec/maplos-admin
+COPY image/atomic/org.mapl.android.policy /usr/share/polkit-1/actions/org.mapl.android.policy
 COPY image/atomic/maplos-recovery.service /usr/lib/systemd/system/maplos-recovery.service
 RUN chmod 755 /usr/libexec/maplos-admin && test -x /usr/bin/pkexec && test -x /usr/libexec/lxqt-policykit-agent && \
     test -x /usr/bin/waydroid && systemctl disable waydroid-container.service && \
@@ -44,6 +45,7 @@ COPY image/atomic/greetd.toml /etc/greetd/config.toml
 COPY image/atomic/issue /etc/issue
 COPY image/atomic/branding.py /usr/libexec/maplos-branding.py
 RUN python3 /usr/libexec/maplos-branding.py
+RUN cd /usr/share/mapleos && python3 -c "import terminal" && test -s themes/authorisation.qss
 RUN chmod -R u=rwX,go=rX /usr/share/mapleos && \
     chmod 755 /usr/share/mapleos/start-session /usr/share/mapleos/run-shell && \
     chmod 644 /usr/share/wayland-sessions/maple.desktop /etc/greetd/config.toml /etc/issue && \

@@ -22,7 +22,7 @@ jobs:
         run: |
           sudo podman build --target compositor -t localhost/mapl-sway -f image/atomic/Containerfile .
           sudo podman run --rm -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
-            dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland grim python3-pillow util-linux vte291 python3-gobject gtk3 wtype dbus-daemon dejavu-sans-fonts
+            dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland grim python3-pillow util-linux vte291 gobject-introspection python3-gobject gtk3 wtype dbus-daemon dejavu-sans-fonts
             useradd -m tester
             cd /code
             runuser -u tester -- dbus-run-session -- python3 tests/workarea.py

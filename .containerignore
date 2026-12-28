@@ -29,3 +29,4 @@
 !image/atomic/trust/release.pem
 !image/atomic/sway/
 !image/atomic/sway/**
+!image/atomic/org.mapl.android.policy

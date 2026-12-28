@@ -118,6 +118,7 @@ else:
     press(580)
     QTest.qWait(400)
     assert window.property("inApp") and note.hasActiveFocus()
+    note.setProperty("text", "Keyboard test draft")
     note.setProperty("cursorPosition", 9)
     for code in (102, 172, 28, 57, 272):  # Home, Homepage, Enter, Space, mouse button
         press(code, values=(1, 2, 0))
