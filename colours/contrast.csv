@@ -1,0 +1,14 @@
+foreground,background,ratio
+ink,canvas,15.17
+ink,surface,14.08
+muted,panel,8.72
+accent,surface,7.39
+canvas,accent,7.97
+accent-text,selected,7.15
+focus,surface,12.03
+tint-maple,background-maple,5.61
+tint-amber,background-amber,6.72
+tint-sage,background-sage,6.97
+tint-sky,background-sky,7.00
+tint-lilac,background-lilac,7.25
+tint-sand,background-sand,8.64

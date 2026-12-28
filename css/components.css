@@ -1,0 +1,38 @@
+.mapl-page {
+  margin: 0;
+  background: var(--mapl-canvas);
+  color: var(--mapl-ink);
+  font: 400 1rem/1.55 var(--mapl-sans);
+  font-optical-sizing: auto;
+}
+.mapl-title {
+  font: 460 clamp(2rem, 5vw, 4rem)/1.06 var(--mapl-serif);
+  font-variation-settings: "opsz" 44, "SOFT" 25;
+  letter-spacing: -.036em;
+  text-wrap: balance;
+}
+.mapl-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6em;
+  min-height: 44px;
+  padding: .7em 1.2em;
+  border: 0;
+  border-radius: 100px;
+  background: var(--mapl-accent);
+  color: var(--mapl-canvas);
+  font: 600 1rem/1.3 var(--mapl-sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--mapl-quick);
+}
+.mapl-button:hover { background: var(--mapl-accent-text); }
+.mapl-button:active { background: var(--mapl-focus); }
+.mapl-link { color: var(--mapl-accent-text); text-underline-offset: .23em; }
+.mapl-link:hover { color: var(--mapl-focus); }
+.mapl-page :focus-visible, .mapl-button:focus-visible, .mapl-link:focus-visible {
+  outline: 3px solid var(--mapl-focus);
+  outline-offset: 4px;
+}
+.mapl-page ::selection { background: var(--mapl-selected); color: var(--mapl-accent-text); }

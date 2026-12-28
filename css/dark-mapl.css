@@ -1,0 +1,41 @@
+@font-face{font-family:"DM Sans";src:url("../fonts/DMSans.woff2") format("woff2");font-style:normal;font-weight:100 1000;font-display:swap}
+@font-face{font-family:Fraunces;src:url("../fonts/Fraunces.woff2") format("woff2");font-style:normal;font-weight:100 900;font-display:swap}
+:root {
+  color-scheme: dark;
+  --mapl-surface: #211d1e;
+  --mapl-rule: #ffffff1c;
+  --mapl-selected: #5b3a34;
+  --mapl-accent-text: #ffd0bd;
+  --mapl-ink: #f5eae0;
+  --mapl-muted: #cfbdb2;
+  --mapl-accent: #e49b82;
+  --mapl-focus: #ffd49b;
+  --mapl-raised: #392e2d;
+  --mapl-hover: #493a37;
+  --mapl-field: #302829;
+  --mapl-paper: #221e1f;
+  --mapl-canvas: #191617;
+  --mapl-panel: #272122;
+  --mapl-amber: #dfb87d;
+  --mapl-sage: #b2c3a1;
+  --mapl-tint-maple: #f2a589;
+  --mapl-tint-amber: #ecc388;
+  --mapl-tint-sage: #bfd3ac;
+  --mapl-tint-sky: #b5cedd;
+  --mapl-tint-lilac: #dfc6e6;
+  --mapl-tint-sand: #f2e2d6;
+  --mapl-background-maple: #50342f;
+  --mapl-background-amber: #483929;
+  --mapl-background-sage: #343e33;
+  --mapl-background-sky: #303b44;
+  --mapl-background-lilac: #423644;
+  --mapl-background-sand: #433b39;
+  --mapl-sans: "DM Sans", system-ui, sans-serif;
+  --mapl-serif: Fraunces, Georgia, serif;
+  --mapl-radius: 21px;
+  --mapl-quick: 150ms;
+  --mapl-motion: 240ms;
+}
+@media (prefers-reduced-motion:reduce) {
+  :root { --mapl-quick: 0ms; --mapl-motion: 0ms; }
+}

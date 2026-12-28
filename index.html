@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dark mapl · maplOS website kit</title>
+<link rel="icon" href="logos/maple-logomark.svg">
+<link rel="stylesheet" href="css/dark-mapl.css">
+<link rel="stylesheet" href="css/components.css">
+<style>
+*{box-sizing:border-box}
+.wrap{width:min(1160px,89%);margin:auto}
+nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header{background:var(--mapl-surface);border-bottom:1px solid var(--mapl-rule)}
+nav{height:80px}
+nav div{display:flex;gap:clamp(1rem,3vw,2.5rem)}
+nav a, footer a{color:var(--mapl-ink);text-decoration:none;font-weight:500}
+nav a:hover,footer a:hover{color:var(--mapl-accent)}
+nav img{display:block;width:109px}
+.hero{overflow:hidden;position:relative;background:var(--mapl-surface);isolation:isolate}
+.hero .wrap{min-height:385px;display:flex;flex-direction:column;align-items:start;justify-content:center;padding:54px 0 62px}
+#lines{position:absolute;width:100%;height:100%;inset:0;z-index:-1}
+.leaf{position:absolute;left:74%;top:49%;transform:translate(-50%,-50%);width:clamp(140px,18vw,235px)}
+h1,h2,h3,p{margin:0}
+h1.mapl-title{font-size:clamp(4rem,9vw,8rem);letter-spacing:-.064em;margin:10px 0 20px;line-height:1}
+small{display:block;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--mapl-accent);font-size:.72rem}
+p,footer,code{color:var(--mapl-muted)}
+.hero p{font-size:clamp(1rem,1.6vw,1.27rem);max-width:min(52%,29rem)}
+section{padding:52px 0 58px;border-bottom:1px solid var(--mapl-rule)}
+h2{font-weight:500;font-size:2rem;letter-spacing:-.04em}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px 14px;margin-top:25px}
+.swatch{display:block;text-align:left;background:transparent;border:0;color:inherit;font:500 .98rem/1.4 var(--mapl-sans);padding:0;cursor:pointer;border-radius:12px}
+.swatch i{display:block;height:88px;margin-bottom:11px;border:1px solid var(--mapl-rule);border-radius:12px;transition:border-color var(--mapl-quick)}
+.swatch:hover i{border-color:var(--mapl-ink)}
+code{display:block;font:400 .84rem/1.6 ui-monospace,monospace}
+details{margin-top:32px;border-top:1px solid var(--mapl-rule);padding-top:22px}
+summary{cursor:pointer;font-weight:500;color:var(--mapl-accent-text)}
+#feedback{position:fixed;bottom:1.6rem;left:50%;transform:translateX(-50%);background:var(--mapl-ink);color:var(--mapl-canvas);border-radius:50px;padding:.6rem 1.2rem;font-weight:600;white-space:nowrap}
+#feedback:empty{display:none}
+.specimens{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:28px 0}
+.specimens article{padding:clamp(1.4rem,3vw,3rem);background:var(--mapl-panel);border-radius:var(--mapl-radius)}
+.specimens h3{font-size:clamp(2.2rem,4vw,3.5rem);line-height:1.1;margin:16px 0 18px;letter-spacing:-.04em}
+.sans{font-weight:500}
+.sample{display:flex;gap:25px;align-items:center;flex-wrap:wrap}
+.brand{display:grid;grid-template-columns:3fr 2fr 3fr;gap:12px;margin:26px 0}
+.brand a{display:grid;place-items:center;min-height:190px;border:1px solid var(--mapl-rule);border-radius:var(--mapl-radius);background:var(--mapl-surface)}
+.brand img{max-width:70%;max-height:100px}
+.brand a:nth-child(2){background:repeating-linear-gradient(45deg,var(--mapl-field) 0 10px,var(--mapl-raised) 10px 20px)}
+.brand a:hover{border-color:var(--mapl-accent)}
+footer{padding:36px 0}
+footer img{width:165px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.brand a{min-height:130px}.hero .wrap{min-height:325px}}
+@media(max-width:640px){
+nav{height:66px;gap:12px;font-size:.87rem}nav img{width:82px}nav div{gap:12px}
+.hero .wrap{min-height:0;padding:42px 0}.leaf{top:48px;left:auto;right:5%;width:48px;transform:none}
+.hero p{max-width:96%}h1.mapl-title{font-size:clamp(3.1rem,13vw,5rem);margin:24px 0 16px}
+#lines{opacity:.5}.row{align-items:start;flex-direction:column;gap:4px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.swatch i{height:72px}
+.specimens,.brand{grid-template-columns:1fr}.brand img{max-width:60%;max-height:70px}section{padding:34px 0}footer{font-size:.9rem}
+}
+</style>
+</head>
+<body class="mapl-page" id="top">
+<header><nav class="wrap" aria-label="Brand guide"><a href="#top"><img src="logos/maplOS-on-dark.svg" alt="maplOS"></a><div><a href="#colour">Colour</a><a href="#type">Type</a><a href="#logos">Logos</a></div></nav></header>
+<main>
+<div class="hero">
+<svg id="lines" viewBox="0 0 1400 420" preserveAspectRatio="none" aria-hidden="true"></svg>
+<img class="leaf" src="logos/maple-logomark.svg" alt="">
+<div class="wrap"><small><span style="text-transform:none">maplOS</span> &nbsp; / &nbsp; Website kit</small><h1 class="mapl-title">dark mapl</h1>
+<p>Warm charcoal, soft cream and maple accents from the maplOS desktop.</p></div></div>
+<div class="wrap">
+<section id="colour"><div class="row"><h2>Core colours</h2><p>Choose a swatch to copy its hex value.</p></div>
+<div class="grid" id="core"></div>
+<details><summary>All surfaces and paired colours</summary><div class="grid" id="more"></div></details>
+</section>
+<section id="type"><div class="row"><h2>Typography</h2><p>Two locally hosted variable fonts</p></div>
+<div class="specimens">
+<article><small>Display &nbsp; / &nbsp; Fraunces</small><h3 class="mapl-title">Field notes</h3><p>Use for editorial headlines and note titles. This example uses the shell’s note settings.</p></article>
+<article><small>Interface &nbsp; / &nbsp; DM Sans</small><h3 class="sans">A quieter view</h3><p>Use for navigation, body text and controls. Try regular for paragraphs and medium for labels.</p></article></div>
+<div class="sample"><a class="mapl-button" href="css/dark-mapl.css" download>Download CSS <span aria-hidden="true">↓</span></a><a class="mapl-link" href="colours/dark-mapl.json" download>Save palette as JSON</a></div>
+</section>
+<section id="logos"><div class="row"><h2>Logo files</h2><p>Choose a mark to download the SVG.</p></div>
+<div class="brand"><a download href="logos/maplOS-on-dark.svg"><img src="logos/maplOS-on-dark.svg" alt="maplOS"></a>
+<a download href="logos/maple-logomark.svg"><img src="logos/maple-logomark.svg" alt="Maple leaf with transparent centre"></a>
+<a download href="logos/mapl-technologies-on-dark.svg"><img src="logos/mapl-technologies-on-dark.svg" alt="mapl technologies"></a></div>
+<p>The outlines preserve the Fraunces SemiBold lettering and DM Sans Medium suffix at every size.</p></section>
+</div>
+</main>
+<footer class="wrap"><img src="logos/mapl-technologies-on-dark.svg" alt="mapl technologies"><a href="#top">Back to top ↑</a></footer>
+<output id="feedback" aria-live="polite"></output>
+<script>
+const colours={"surface": "#211d1e", "rule": "#ffffff1c", "selected": "#5b3a34", "accent-text": "#ffd0bd", "ink": "#f5eae0", "muted": "#cfbdb2", "accent": "#e49b82", "focus": "#ffd49b", "raised": "#392e2d", "hover": "#493a37", "field": "#302829", "paper": "#221e1f", "canvas": "#191617", "panel": "#272122", "amber": "#dfb87d", "sage": "#b2c3a1", "tint-maple": "#f2a589", "tint-amber": "#ecc388", "tint-sage": "#bfd3ac", "tint-sky": "#b5cedd", "tint-lilac": "#dfc6e6", "tint-sand": "#f2e2d6", "background-maple": "#50342f", "background-amber": "#483929", "background-sage": "#343e33", "background-sky": "#303b44", "background-lilac": "#423644", "background-sand": "#433b39"};
+const core=['canvas','surface','raised','ink','muted','accent','field','hover','selected','accent-text','focus','sage'];
+const feedback=document.querySelector('#feedback');
+let timer;
+for (const key of [...core,...Object.keys(colours).filter(x=>!core.includes(x))]) {
+  const hex=colours[key].toUpperCase(), button=document.createElement('button');
+  button.className='swatch';
+  const tile=document.createElement('i'), value=document.createElement('code');
+  tile.style.backgroundColor=hex;value.textContent=hex;
+  button.append(tile,key[0].toUpperCase()+key.slice(1).replaceAll('-',' '),value);
+  button.title='--mapl-'+key;
+  button.addEventListener('click',async()=>{
+    try {await navigator.clipboard.writeText(hex);feedback.textContent='Copied '+hex}
+    catch {window.prompt('Copy this colour',hex);return}
+    clearTimeout(timer);timer=setTimeout(()=>feedback.textContent='',1800)
+  });
+  document.querySelector(core.includes(key)?'#core':'#more').append(button)
+}
+const svg=document.querySelector('#lines');
+for(let i=0;i<43;i++){
+  const curve=document.createElementNS('http://www.w3.org/2000/svg','path');
+  const x=615+i*24;
+  curve.setAttribute('d','M'+x+' 450 c 220 -128 60 -185 275 -252 s 165 -157 345 -243');
+  curve.setAttribute('stroke','var(--mapl-accent)');curve.setAttribute('stroke-opacity','.155');
+  curve.setAttribute('fill','none');svg.append(curve)
+}
+</script>
+</body></html>
