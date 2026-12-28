@@ -95,12 +95,15 @@ def configure(root, version, base):
         replace_once(module / relative, "get_product_name().upper()", "get_product_name()")
     # With root setup hidden, require a password-protected administrator before
     # Begin Installation becomes available. Keep the normal account validation.
-    replace_once(module / "gui/spokes/user.py",
-                 "return bool(get_user_list(self._users_module))",
+    user = module / "gui/spokes/user.py"
+    replace_once(user, "return bool(get_user_list(self._users_module))",
                  "return any(u.has_admin_priviledges() and u.password and not u.lock\n"
                  "                   for u in get_user_list(self._users_module))")
-    replace_once(module / "gui/spokes/user.py",
-                 "return not self._users_module.CheckAdminUserExists()", "return not self.completed")
+    replace_once(user, "return not self._users_module.CheckAdminUserExists()", "return not self.completed")
+    # Explain how to unlock installation, even if a non-admin account was entered.
+    replace_once(user, 'if not user_list:\n            return _("No user will be created")',
+                 'if not self.completed:\n            return _("Set up an admin with a password")')
+    compile(user.read_text(), str(user), "exec")
     return stamp
 
 

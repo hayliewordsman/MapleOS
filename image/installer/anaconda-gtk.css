@@ -62,3 +62,14 @@ list row:selected, treeview.view:selected, entry selection {
     background-color: #894938;
     color: #fffaf4;
 }
+AnacondaSpokeSelector {
+    color: #f5eae0;
+    background-color: #392e2d;
+}
+AnacondaSpokeSelector:hover, AnacondaSpokeSelector:focus {
+    background-color: #5b3a34;
+}
+#anaconda-spoke-selector-status:indeterminate {
+    color: #ffbb96;
+    font-style: normal;
+}

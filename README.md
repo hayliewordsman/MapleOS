@@ -10,6 +10,8 @@ VMs and VPSs. Future first-party hardware targets ARM64. See the [hardware roadm
 The v2 continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
+**[1.0 Beta 2 installer testing](docs/beta2/README.md)** covers branding, disk confirmation and first sign-in. No Beta 2 ISO is published from this branch.
+
 **[1.0 Beta 1](docs/beta1.md)** focuses on desktop testing, recovery and
 [installing signed updates](docs/updates.md). Public OTA delivery remains disabled.
 
@@ -55,9 +57,8 @@ Android tests and hardware requirements.
 > Use only a disposable VM with one new blank virtual disk, no physical disk passthrough and no other disks attached. Detach the ISO before the next boot. If installation has already started, do not run it again. Use your provider’s rescue console and backups for recovery.
 
 
-Get the [1.0 Beta 1 installers](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.1).
-Read the [media instructions](docs/release.md) before installing in a
-disposable VM. Back up important data. Public OTA delivery is disabled. See the [Contabo testing guide](docs/contabo.md) for local upgrades.
+For Beta 1 sign-in problems, see the [recovery and reinstall notes](docs/beta2/README.md).
+Public OTA delivery is disabled. See the [Contabo testing guide](docs/contabo.md) for local upgrades.
 
 - Open Settings from Apps or the gear in Control Centre. Search for a
   setting, right-click a quick control or hold it on a touch screen.

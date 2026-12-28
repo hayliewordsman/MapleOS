@@ -6,6 +6,18 @@ case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
 esac
 export BROWSER="${BROWSER:-firefox}"
 export XDG_CURRENT_DESKTOP='MapleOS:sway' XDG_SESSION_DESKTOP=maple XDG_SESSION_TYPE=wayland
+# Virtual consoles can expose a scanout device without accelerated 3D.
+# Leave physical desktops and VMs with a render node on their normal backend.
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland}"
+case "$(systemd-detect-virt --vm 2>/dev/null || true)" in
+    kvm|qemu)
+        export WLR_RENDERER_ALLOW_SOFTWARE="${WLR_RENDERER_ALLOW_SOFTWARE:-1}"
+        if [ ! -c /dev/dri/renderD128 ]; then
+            export WLR_RENDERER="${WLR_RENDERER:-pixman}"
+            export QT_QUICK_BACKEND="${QT_QUICK_BACKEND:-software}"
+        fi
+        ;;
+esac
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
     exec dbus-run-session -- /usr/bin/sway -c /usr/share/mapleos/sway.conf
 fi

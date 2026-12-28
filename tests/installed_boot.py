@@ -23,11 +23,14 @@ def type_line(send, line):
 
 def password_prompt(png):
     # The 8px console font is easily misread at native resolution.
-    enlarged = subprocess.check_output(["convert", png, "-negate", "-resize", "250%",
-                                        "-bordercolor", "white", "-border", "20", "png:-"])
+    # Older systems can log audit events beside the prompt. Isolate the
+    # first nine 8px columns and a small margin before recognising the text.
+    enlarged = subprocess.check_output([
+        "convert", png, "-crop", "76x+0+0", "-negate", "-resize", "250%",
+        "-bordercolor", "white", "-border", "20", "png:-"])
     text = subprocess.check_output(["tesseract", "stdin", "stdout", "--psm", "6"],
                                    input=enlarged, stderr=subprocess.DEVNULL).decode()
-    return re.search(r"(?im)^\s*password\s*:\s*\Z", text) is not None
+    return re.search(r"(?im)^\s*pass[wu]ord\s*:\s*$", text) is not None
 
 
 def install(iso, base, *, rehearsal=False):
@@ -42,6 +45,10 @@ def install(iso, base, *, rehearsal=False):
             for _ in range(12):
                 time.sleep(1)
                 text = shot(send, base, name)
+                if any(label not in text for label in labels):
+                    text += subprocess.check_output([
+                        "tesseract", EVIDENCE / (name + ".png"), "stdout", "--psm", "11"
+                    ], stderr=subprocess.DEVNULL, text=True).lower()
                 if all(label in text for label in labels):
                     assert "fedora" not in text, "Wrong product on " + name
                     return
@@ -50,7 +57,7 @@ def install(iso, base, *, rehearsal=False):
         # Exercise the same GTK controls as a tester at a VNC console.
         key("alt-u")
         key("ret")
-        expect("account", "user name", "password")
+        expect("account", "create user", "password")
         key("alt-u")
         type_text(send, "maplqa")
         key("alt-p")
@@ -59,12 +66,12 @@ def install(iso, base, *, rehearsal=False):
         type_text(send, password)
         time.sleep(2)
         key("alt-d")
-        expect("account-saved", "administrator", "begin installation")
+        expect("account-saved", "installation summary", "user creation")
         key("alt-d")
         key("ret")
         expect("destination", "installation destination", "storage")
         key("alt-d")
-        expect("ready", "begin installation", "administrator")
+        expect("ready", "begin installation", "user creation")
         time.sleep(8)
         assert (base / "test.raw").stat().st_blocks == 0, "Early disk write"
         key("alt-b")

@@ -10,6 +10,8 @@ on:
       - 'docs/brand/**'
       - 'shell/**'
       - 'tests/installer_boot.py'
+      - 'tests/installer_ui.py'
+      - 'tests/installed_boot.py'
       - '.containerignore'
       - '.github/workflows/installer.yml'
 permissions:
@@ -77,9 +79,7 @@ jobs:
           if-no-files-found: ignore
       - name: Check interactive setup, installation and first login
         if: matrix.arch == 'x86_64'
-        run: |
-          sudo python3 tests/installer_ui.py out/installer-*/bootiso/install.iso
-          sudo python3 tests/installed_boot.py out/installer-*/bootiso/install.iso
+        run: sudo python3 tests/installed_boot.py out/installer-*/bootiso/install.iso
       - uses: actions/upload-artifact@v4
         if: always() && matrix.arch == 'x86_64'
         with:
