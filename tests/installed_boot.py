@@ -1,4 +1,4 @@
-"""Disposable x86-64 VM only. Never pass physical devices or publish the test seed."""
+"""Disposable x86-64 VM only. No seed disk or automatic answers."""
 import re
 import secrets
 import subprocess
@@ -7,13 +7,17 @@ import tempfile
 import time
 from pathlib import Path
 
-from installer_ui import EVIDENCE, blank, run, shot, vm
+from installer_ui import EVIDENCE, check, shot, vm
 
 
-def type_line(send, line):
+def type_text(send, line):
     for key in line:
         send("sendkey " + key)
         time.sleep(.14)
+
+
+def type_line(send, line):
+    type_text(send, line)
     send("sendkey ret")
 
 
@@ -27,47 +31,56 @@ def password_prompt(png):
 
 
 def install(iso, base, *, rehearsal=False):
-    blank(base)
-    # Test-only automatic answers are on a separate, temporary OEMDRV disk.
-    # The real ISO must first pass the independent interactive VM test.
     password = secrets.token_hex(12)
-    encrypted = subprocess.check_output(["openssl", "passwd", "-6", "-stdin"], input=password+"\n", text=True).strip()
-    answers = base / "ks.cfg"
-    answers.write_text(f"""graphical
-lang en_US.UTF-8
-keyboard us
-timezone UTC
-ostreecontainer --url=/run/install/repo/container --transport=oci
-rootpw --lock
-user --name=maplqa --groups=wheel --password={encrypted} --iscrypted
-ignoredisk --only-use=vda
-zerombr
-clearpart --all --drives=vda
-autopart --nohome --type=plain --fstype=ext4
-poweroff
-""")
-    seed = base / "seed.iso"
-    run("xorriso", "-as", "mkisofs", "-V", "OEMDRV", "-o", seed, answers)
-    options = ["-cdrom", str(iso), "-boot", "d", "-drive",
-               f"file={seed},format=raw,if=virtio,readonly=on"]
-    with vm(base, "progress", options) as (guest, send):
-        for _ in range(25):
-            time.sleep(2)
-            if "install" in shot(send, base, "seed-menu"):
-                break
-        send("sendkey ret")
-        progress = False
-        for _ in range(175):
+
+    def proceed(guest, send):
+        def key(name):
+            send("sendkey " + name)
+            time.sleep(.35)
+
+        def expect(name, *labels):
+            for _ in range(12):
+                time.sleep(1)
+                text = shot(send, base, name)
+                if all(label in text for label in labels):
+                    assert "fedora" not in text, "Wrong product on " + name
+                    return
+            raise AssertionError("Missing " + name)
+
+        # Exercise the same GTK controls as a tester at a VNC console.
+        key("alt-u")
+        key("ret")
+        expect("account", "user name", "password")
+        key("alt-u")
+        type_text(send, "maplqa")
+        key("alt-p")
+        type_text(send, password)
+        key("alt-c")
+        type_text(send, password)
+        time.sleep(2)
+        key("alt-d")
+        expect("account-saved", "administrator", "begin installation")
+        key("alt-d")
+        key("ret")
+        expect("destination", "installation destination", "storage")
+        key("alt-d")
+        expect("ready", "begin installation", "administrator")
+        time.sleep(8)
+        assert (base / "test.raw").stat().st_blocks == 0, "Early disk write"
+        key("alt-b")
+        expect("progress", "installation progress")
+        for _ in range(160):
             time.sleep(4)
-            if guest.poll() is not None:
-                break
             screen = shot(send, base, "installer")
-            if "installation progress" in screen or "deploying" in screen:
-                assert "fedora" not in screen, "Wrong product on progress screen"
-                (EVIDENCE / "progress.png").write_bytes((EVIDENCE / "installer.png").read_bytes())
-                progress = True
-        if guest.poll() != 0 or not progress:
-            raise AssertionError("Expected installation progress and power-off")
+            if "successfully installed" in screen or "go ahead and reboot" in screen:
+                assert "fedora" not in screen
+                key("alt-r")
+                assert guest.wait(timeout=90) == 0
+                print("PASS interactive installation and restart", flush=True)
+                return
+        raise AssertionError("No successful installation")
+
+    check(iso, base, proceed)
     with vm(base, "login", ["-boot", "c"]) as (_, send):
         for _ in range(65):
             time.sleep(3)

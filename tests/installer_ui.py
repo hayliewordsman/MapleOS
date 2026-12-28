@@ -67,7 +67,7 @@ def blank(base):
         disk.truncate(40 * 1024**3)
 
 
-def check(iso, base):
+def check(iso, base, proceed=None):
     blank(base)
     cd = ["-cdrom", str(iso), "-boot", "d"]
     with vm(base, "interactive", cd) as (_, send):
@@ -97,10 +97,12 @@ def check(iso, base):
         time.sleep(12)
         text = shot(send, base, "summary")
         assert "mapl" in text and "fedora" not in text
-    assert (base / "test.raw").stat().st_blocks == 0, "Installer wrote to a disk before confirmation"
-    print("PASS no automatic disk changes", flush=True)
-    assert "fedora" not in text
-    assert "user creation" in text and "installation destination" in text
+        assert (base / "test.raw").stat().st_blocks == 0, "Installer wrote to a disk before confirmation"
+        print("PASS no automatic disk changes", flush=True)
+        assert "fedora" not in text
+        assert "user creation" in text and "installation destination" in text
+        if proceed:
+            proceed(guest, send)
 
 
 if __name__ == "__main__":

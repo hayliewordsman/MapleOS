@@ -30,8 +30,6 @@ jobs:
           cat 00 01 02 > install.iso
           echo "97663b78903f6120c2290329fbfb2a08a8471bc219862258f77c30bc0f2b9abd  install.iso" | sha256sum -c -
           sudo python3 ../image/installer/brand.py install.iso
-      - name: Verify the runtime on a disposable virtual disk
-        run: sudo python3 tests/installer_ui.py rehearsal/install.iso
       - name: Exercise progress, reboot and local sign-in with the original payload
         run: sudo python3 tests/installed_boot.py rehearsal/install.iso --beta1-payload
       - if: always()
