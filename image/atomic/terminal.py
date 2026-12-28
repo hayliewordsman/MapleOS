@@ -22,7 +22,14 @@ def main():
     GLib.set_application_name("Terminal")
     window = Gtk.Window(title="Terminal")
     window.set_default_size(730, 455)
-    header = Gtk.HeaderBar(title="Terminal", show_close_button=True)
+    # A text control also works on minimal systems where the icon loader
+    # cannot start. GTK otherwise aborts while drawing its stock close icon.
+    header = Gtk.HeaderBar(title="Terminal", show_close_button=False)
+    close = Gtk.Button(label="×")
+    close.set_tooltip_text("Close Terminal")
+    close.get_accessible().set_name("Close Terminal")
+    close.connect("clicked", lambda *_: window.close())
+    header.pack_end(close)
     window.set_titlebar(header)
     style = Gtk.CssProvider()
     style.load_from_data(b"""
