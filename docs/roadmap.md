@@ -38,6 +38,13 @@ These are planned changes. Beta 4 remains the release baseline.
   Use the same icon for each module in All Apps, search, Overview and the
   Dock. Keep existing documents, file associations and user preferences
   intact. Retain LibreOffice credits and licence information in About.
+- Replace every user-facing LibreOffice logo with mapl office branding
+  throughout the shipped suite and shell. Audit the start centre, splash,
+  title bars, menus, toolbars, templates, About and Help, dialogs, file
+  pickers, document icons, notifications, recovery and error screens.
+  Include high-DPI assets, dark and light themes and fallback icons.
+  Keep required attribution as text. Leave user-created document content
+  untouched. Capture each affected surface to check for leftover logos.
 - Check all six modules on a fresh installation and an upgraded profile.
   Verify that document windows have controls, dialogs stay usable and
   upstream launchers do not appear as duplicates.
