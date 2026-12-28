@@ -2,6 +2,7 @@ FROM registry.fedoraproject.org/fedora-bootc:44
 RUN dnf -y --setopt=install_weak_deps=False install \
     firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird openssh-server podman openssl /usr/bin/curl waydroid polkit lxqt-policykit ostree \
     vte291 libsecret gnome-keyring ModemManager python3-libs gtk-layer-shell python3-gobject gtk3 wtype google-noto-color-emoji-fonts \
+    plymouth-theme-spinner plymouth-plugin-two-step librsvg2-tools dracut \
     sway seatd swaylock greetd python3-pyside6 qt6-qtwayland qt6-qtsvg \
     qt6-qtmultimedia glib2 NetworkManager-wifi bluez wireplumber \
     libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw \
@@ -31,6 +32,8 @@ COPY image/atomic/sway.conf image/atomic/start-session image/atomic/run-shell /u
 COPY image/atomic/maple.desktop /usr/share/wayland-sessions/maple.desktop
 COPY image/atomic/greetd.toml /etc/greetd/config.toml
 COPY image/atomic/issue /etc/issue
+COPY image/atomic/branding.py /usr/libexec/maplos-branding.py
+RUN python3 /usr/libexec/maplos-branding.py
 RUN chmod -R u=rwX,go=rX /usr/share/mapleos && \
     chmod 755 /usr/share/mapleos/start-session /usr/share/mapleos/run-shell && \
     chmod 644 /usr/share/wayland-sessions/maple.desktop /etc/greetd/config.toml /etc/issue && \

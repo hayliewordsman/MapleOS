@@ -3,6 +3,7 @@ test: build/test-presentation
 	./build/test-presentation
 	python3 tests/deployments.py
 	python3 tests/release_tools.py
+	python3 tests/branding.py
 	python3 tests/alpha.py
 	python3 tests/signed_updates.py
 	python3 tests/tasks.py

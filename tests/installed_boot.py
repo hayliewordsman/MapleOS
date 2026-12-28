@@ -1,0 +1,89 @@
+"""Disposable x86-64 VM only. Never pass physical devices or publish the test seed."""
+import hashlib
+import secrets
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+from installer_ui import EVIDENCE, blank, run, shot, vm
+
+
+def type_line(send, line):
+    for key in line:
+        send("sendkey " + key)
+        time.sleep(.14)
+    send("sendkey ret")
+
+
+def install(iso, base):
+    blank(base)
+    # Test-only automatic answers are on a separate, temporary OEMDRV disk.
+    # The real ISO must first pass the independent interactive VM test.
+    password = secrets.token_hex(12)
+    encrypted = subprocess.check_output(["openssl", "passwd", "-6", "-stdin"], input=password+"\n", text=True).strip()
+    answers = base / "ks.cfg"
+    answers.write_text(f"""graphical
+lang en_US.UTF-8
+keyboard us
+timezone UTC
+ostreecontainer --url=/run/install/repo/container --transport=oci
+rootpw --lock
+user --name=maplqa --groups=wheel --password={encrypted} --iscrypted
+ignoredisk --only-use=vda
+zerombr
+clearpart --all --drives=vda
+autopart --nohome --type=plain --fstype=ext4
+poweroff
+""")
+    seed = base / "seed.iso"
+    run("xorriso", "-as", "mkisofs", "-V", "OEMDRV", "-o", seed, answers)
+    options = ["-cdrom", str(iso), "-boot", "d", "-drive",
+               f"file={seed},format=raw,if=virtio,readonly=on"]
+    with vm(base, "progress", options) as (guest, send):
+        for _ in range(25):
+            time.sleep(2)
+            if "install" in shot(send, base, "seed-menu"):
+                break
+        send("sendkey ret")
+        progress = False
+        for _ in range(175):
+            time.sleep(4)
+            if guest.poll() is not None:
+                break
+            screen = shot(send, base, "installer")
+            if "installation progress" in screen or "deploying" in screen:
+                assert "fedora" not in screen, "Wrong product on progress screen"
+                (EVIDENCE / "progress.png").write_bytes((EVIDENCE / "installer.png").read_bytes())
+                progress = True
+        if guest.poll() != 0 or not progress:
+            raise AssertionError("Expected installation progress and power-off")
+    with vm(base, "login", ["-boot", "c"]) as (_, send):
+        for _ in range(65):
+            time.sleep(3)
+            screen = shot(send, base, "login")
+            if "login:" in screen:
+                break
+        assert "login:" in screen and "fedora login" not in screen, screen[:180]
+        type_line(send, "maplqa")
+        time.sleep(2)
+        # Only type the disposable password when the console actually prompts for it.
+        if "password:" not in shot(send, base, "prompt"):
+            raise AssertionError("No password prompt")
+        type_line(send, password)
+        for _ in range(35):
+            time.sleep(3)
+            text = shot(send, base, "desktop")
+            if "overview" in text and "hub" in text:
+                print("PASS signed in to the desktop after offline installation")
+                return
+        raise AssertionError("No desktop after sign-in")
+
+
+if __name__ == "__main__":
+    iso = Path(sys.argv[1]).resolve()
+    assert iso.is_file() and "," not in str(iso)
+    EVIDENCE.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        install(iso, Path(tmp))
