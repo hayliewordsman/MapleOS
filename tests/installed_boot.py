@@ -1,5 +1,4 @@
 """Disposable x86-64 VM only. Never pass physical devices or publish the test seed."""
-import hashlib
 import secrets
 import subprocess
 import sys
@@ -17,7 +16,7 @@ def type_line(send, line):
     send("sendkey ret")
 
 
-def install(iso, base):
+def install(iso, base, *, rehearsal=False):
     blank(base)
     # Test-only automatic answers are on a separate, temporary OEMDRV disk.
     # The real ISO must first pass the independent interactive VM test.
@@ -65,7 +64,9 @@ poweroff
             screen = shot(send, base, "login")
             if "login:" in screen:
                 break
-        assert "login:" in screen and "fedora login" not in screen, screen[:180]
+        assert "login:" in screen and "mapl" in screen, screen[:180]
+        if not rehearsal:
+            assert "fedora login" not in screen, screen[:180]
         type_line(send, "maplqa")
         time.sleep(2)
         # Only type the disposable password when the console actually prompts for it.
@@ -86,4 +87,4 @@ if __name__ == "__main__":
     assert iso.is_file() and "," not in str(iso)
     EVIDENCE.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        install(iso, Path(tmp))
+        install(iso, Path(tmp), rehearsal="--beta1-payload" in sys.argv)

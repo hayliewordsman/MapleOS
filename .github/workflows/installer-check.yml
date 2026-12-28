@@ -32,6 +32,8 @@ jobs:
           sudo python3 ../image/installer/brand.py install.iso
       - name: Verify the runtime on a disposable virtual disk
         run: sudo python3 tests/installer_ui.py rehearsal/install.iso
+      - name: Exercise progress, reboot and local sign-in with the original payload
+        run: sudo python3 tests/installed_boot.py rehearsal/install.iso --beta1-payload
       - if: always()
         uses: actions/upload-artifact@v4
         with:

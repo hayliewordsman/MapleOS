@@ -1,9 +1,6 @@
 """Exercise the installer with a single new sparse virtual disk and no network."""
 from contextlib import contextmanager
 from pathlib import Path
-import hashlib
-import os
-import re
 import shutil
 import socket
 import subprocess
@@ -82,22 +79,24 @@ def check(iso, base):
         else:
             raise AssertionError("No maplOS menu: " + text[:250])
         send("sendkey ret")
-        for _ in range(65):
+        continued = False
+        for _ in range(42):
             time.sleep(4)
-            text = shot(send, base, "welcome")
-            if "welcome" in text and ("language" in text or "english" in text):
-                break
-        else:
-            raise AssertionError("Expected the interactive installer: " + text[:350])
-        print("Welcome", text[:280], flush=True)
-        assert "fedora" not in text
-        send("sendkey alt-c")
-        for _ in range(15):
-            time.sleep(3)
             text = shot(send, base, "summary")
-            if "installation destination" in text or "user creation" in text:
-                break
+            if "installation progress" in text:
+                raise AssertionError("Installation started without confirmation")
+            if "installation destination" in text and "user creation" in text:
+                if "begin installation" in text:
+                    break
+            if "welcome" in text and "english" in text and not continued:
+                send("sendkey alt-c")
+                continued = True
+        else:
+            raise AssertionError("Expected interactive disk and account setup: " + text[:350])
         print("Summary", text[:400], flush=True)
+        time.sleep(12)
+        text = shot(send, base, "summary")
+        assert "mapl" in text and "fedora" not in text
     assert (base / "test.raw").stat().st_blocks == 0, "Installer wrote to a disk before confirmation"
     print("PASS no automatic disk changes", flush=True)
     assert "fedora" not in text

@@ -58,6 +58,16 @@ def configure(root, version, base):
         raise ValueError("Review upstream interactive defaults")
     defaults.write_text(interactive_defaults(base))
     (root / "etc/anaconda/conf.d/99-maplos.conf").write_text(CONFIG)
+    gtk = root / "etc/gtk-3.0/settings.ini"
+    gtk.parent.mkdir(parents=True, exist_ok=True)
+    settings = configparser.ConfigParser(interpolation=None)
+    settings.read(gtk)
+    if not settings.has_section("Settings"):
+        settings.add_section("Settings")
+    settings["Settings"]["gtk-application-prefer-dark-theme"] = "true"
+    settings["Settings"]["gtk-theme-name"] = "Adwaita"
+    with gtk.open("w") as out:
+        settings.write(out, space_around_delimiters=False)
     stamp = root / ".buildstamp"
     cfg = configparser.ConfigParser()
     cfg.read(stamp)

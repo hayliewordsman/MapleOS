@@ -5,7 +5,7 @@
 @define-color theme_text_color #f5eae0;
 @define-color theme_selected_bg_color #894938;
 @define-color theme_selected_fg_color #fffaf4;
-window.background, dialog.background {
+.background, window.background, dialog.background {
     background-color: #211d1e;
     color: #f5eae0;
     font-family: "DM Sans", "Cantarell", sans-serif;
@@ -32,7 +32,7 @@ window.background, dialog.background {
     text-shadow: none;
 }
 #anaconda-distro-label { color: #ffd0bd; }
-#layout-indicator { background-color: #392e2d; color: #f5eae0; }
+#layout-indicator, #layout-indicator label { background-color: #392e2d; color: #f5eae0; }
 button:not(.destructive-action):not(.suggested-action) {
     background-image: none;
     background-color: #392e2d;
