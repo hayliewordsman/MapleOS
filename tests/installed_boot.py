@@ -33,6 +33,33 @@ def password_prompt(png):
     return re.search(r"(?im)^\s*pass[wu]ord\s*:\s*$", text) is not None
 
 
+def desktop_checks(send, base):
+    def expect(name, *words, missing=()):
+        for _ in range(12):
+            time.sleep(1)
+            text = shot(send, base, name)
+            text += subprocess.check_output([
+                "tesseract", EVIDENCE / (name + ".png"), "stdout", "--psm", "11"
+            ], stderr=subprocess.DEVNULL, text=True).lower()
+            if all(word in text for word in words) and not any(word in text for word in missing):
+                return
+        raise AssertionError("Missing " + name)
+
+    send("sendkey alt-f3")
+    expect("apps", "all apps")
+    type_line(send, "market")
+    expect("market", "app market", "aurora")
+    type_text(send, "aurora")
+    expect("market-search", "aurora", missing=("f-droid", "calculator", "inkscape"))
+    send("sendkey ctrl-w")
+    time.sleep(1)
+    send("sendkey meta_l-ret")
+    expect("terminal", "copy", "paste")
+    type_line(send, "uname")
+    expect("terminal-output", "linux")
+    print("PASS installed Apps, App Market and Terminal", flush=True)
+
+
 def install(iso, base, *, rehearsal=False):
     password = secrets.token_hex(12)
 
@@ -117,7 +144,10 @@ def install(iso, base, *, rehearsal=False):
             time.sleep(3)
             text = shot(send, base, "desktop")
             if "overview" in text and "hub" in text:
-                print("PASS signed in to the desktop after offline installation")
+                print("PASS signed in to the desktop after offline installation", flush=True)
+                if not rehearsal:
+                    assert "footbridge" not in text and "field notes" not in text
+                    desktop_checks(send, base)
                 return
         raise AssertionError("No desktop after sign-in")
 

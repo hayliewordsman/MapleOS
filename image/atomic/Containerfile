@@ -45,7 +45,9 @@ COPY image/atomic/greetd.toml /etc/greetd/config.toml
 COPY image/atomic/issue /etc/issue
 COPY image/atomic/branding.py /usr/libexec/maplos-branding.py
 RUN python3 /usr/libexec/maplos-branding.py
-RUN cd /usr/share/mapleos && python3 -c "import terminal" && test -s themes/authorisation.qss
+RUN cd /usr/share/mapleos && python3 -B -c "import terminal" && test -s themes/authorisation.qss && \
+    install -Dm644 MapleUI/fonts/DMSans.ttf /usr/share/fonts/mapl/DMSans.ttf && \
+    install -Dm644 MapleUI/fonts/DMSans-LICENSE.txt /usr/share/licenses/mapl/DMSans-LICENSE.txt
 RUN chmod -R u=rwX,go=rX /usr/share/mapleos && \
     chmod 755 /usr/share/mapleos/start-session /usr/share/mapleos/run-shell && \
     chmod 644 /usr/share/wayland-sessions/maple.desktop /etc/greetd/config.toml /etc/issue && \
