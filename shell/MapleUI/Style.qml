@@ -11,7 +11,7 @@ QtObject {
     readonly property string serif: editorial.name
     readonly property var noteAxes: ({ "wght": 460, "opsz": 44, "SOFT": 25 })
     readonly property bool light: Preferences.light
-    readonly property string version: "1.0.0-beta.2"
+    readonly property string version: "1.0.0-beta.3"
     readonly property color darkSurface: "#211d1e"
     readonly property color surface: light ? "#fffaf4" : darkSurface
     readonly property color rule: light ? "#252b1814" : "#1cffffff"

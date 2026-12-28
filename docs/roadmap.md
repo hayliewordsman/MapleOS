@@ -8,6 +8,12 @@ New phone and tablet work, touch-specific qualification and mobile app
 adaptation move to [v2](#v2--touch-tablets-and-phones). The expected hardware
 horizon is at least a year away. No launch date is set.
 
+## Beta 3 development
+
+[mapl Fonts](beta3/README.md) adds local TTF and OTF preview and per-user
+installation from Files. Check discovery from other applications on both
+architectures before release.
+
 ## Route to beta
 
 0.6 is the tagged source milestone. The 0.6.1 Notes work and the first

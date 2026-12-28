@@ -15,7 +15,18 @@ Surface {
     property url opening
     property bool cutting: false
     readonly property bool chosen: !!selection.toString()
+    readonly property bool fontChosen: /\.(ttf|otf)$/i.test(selection.toString())
+    function previewFont(url) {
+        if (backend && !backend.fileBusy) {
+            opening = ""
+            backend.fileAction("font", url, folderModel.folder, "")
+        }
+    }
     function perform(action) {
+        if (action === "handlers" && fontChosen) {
+            previewFont(selection)
+            return
+        }
         opening = action === "handlers" ? selection : ""
         backend.fileAction(action, selection, folderModel.folder, "")
     }
@@ -144,6 +155,9 @@ Surface {
                         width: ListView.view.width - 8
                         hoverEnabled: true
                         padding: 6
+                        readonly property bool isFont: !fileIsDir && /\.(ttf|otf)$/i.test(fileName)
+                        onDoubleClicked: if (isFont) files.previewFont(fileUrl)
+                        Keys.onReturnPressed: if (isFont) files.previewFont(fileUrl)
                         onClicked: {
                             if (fileIsDir) files.enter(fileUrl)
                             else { listing.currentIndex = index; files.selection = fileUrl }
@@ -163,7 +177,7 @@ Surface {
                             MapleText { Layout.fillWidth: true; elide: Text.ElideMiddle; text: entry.fileName; emphasis: 550 }
                             MapleText {
                                 color: Style.muted; font.pixelSize: 13
-                                text: entry.fileIsDir ? "Folder" : Qt.locale().formattedDataSize(entry.fileSize)
+                                text: entry.fileIsDir ? "Folder" : entry.isFont ? "Font" : Qt.locale().formattedDataSize(entry.fileSize)
                             }
                         }
                     }
@@ -180,7 +194,7 @@ Surface {
                         Tool {
                             required property string modelData
                             objectName: "file" + modelData
-                            text: modelData
+                            text: modelData === "Open" && files.fontChosen ? "Preview" : modelData
                             hint: modelData === "Restore" ? "Restore last trashed file" : modelData === "Open" ? "Open with…" : text
                             font.pixelSize: 14
                             implicitWidth: implicitContentWidth + 14
@@ -192,7 +206,7 @@ Surface {
                                     files.clipboard = files.selection
                                     files.cutting = text === "Move"
                                     files.opening = ""
-                                } else files.perform(text === "Open" ? "handlers" : text.toLowerCase())
+                                } else files.perform(modelData === "Open" ? "handlers" : text.toLowerCase())
                             }
                         }
                     }

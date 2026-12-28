@@ -291,6 +291,13 @@ class Services(QObject):
     def fileAction(self, action, source, folder, choice):
         if self.file_job or not folder.isLocalFile():
             return
+        if action == "font" and source.isLocalFile():
+            self.handlers = []
+            ok, _ = QProcess.startDetached(
+                "/usr/bin/python3", [str(HERE / "fontviewer.py"), source.toLocalFile()])
+            self.file_note = "Opened font preview" if ok else "Could not open font preview"
+            self.filesChanged.emit()
+            return
         job = self.file_job = QProcess(self)
         self.file_note = "Working…"
         self.handlers = []

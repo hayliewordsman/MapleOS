@@ -1,4 +1,4 @@
-# maplOS 1.0.0-beta.2 development session
+# maplOS 1.0.0-beta.3 development session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -45,11 +45,15 @@ VTE 2.91 and the keyboard test dependencies. The session uses GTK 3 for
 Terminal, GIO for file associations and a private per-user SQLite database
 for Hub. The image recipe supplies Thunderbird and ModemManager. See the [review matrix](../../docs/0.7.2.md).
 
+[mapl Fonts](../../docs/beta3/README.md) uses Qt Quick and Fontconfig.
+For manual session archive installs, run `update-desktop-database` on the
+installed applications directory so other apps can find the font viewer.
+
 ## Build and test
 
 Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
 and a C++17 compiler. This checks policy, deployment fixtures and task groups,
-then produces `out/maplOS-session-1.0.0-beta.2.tar.gz` and its SHA-256 checksum. The archive
+then produces `out/maplOS-session-1.0.0-beta.3.tar.gz` and its SHA-256 checksum. The archive
 contains a staged /usr tree. It requires an existing Linux environment and
 has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
 

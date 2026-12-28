@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=mapl Fonts
+Comment=Preview a TrueType or OpenType font and install it for your account
+Type=Application
+Exec=/usr/bin/python3 /usr/share/mapleos/fontviewer.py %f
+Icon=font-x-generic
+NoDisplay=true
+Terminal=false
+Categories=Utility;
+MimeType=font/ttf;font/otf;application/x-font-ttf;application/x-font-opentype;

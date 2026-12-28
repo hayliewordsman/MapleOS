@@ -10,6 +10,7 @@
 !image/atomic/*.qml
 !image/atomic/sway.conf
 !image/atomic/maple.desktop
+!image/atomic/org.mapl.Fonts.desktop
 !image/atomic/greetd.toml
 !image/atomic/issue
 !image/atomic/start-session

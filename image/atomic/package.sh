@@ -8,6 +8,8 @@ dest="$base/usr/share/mapleos"
 sh image/atomic/install.sh "$dest"
 python3 image/atomic/thunderbird/package.py "$base"
 install -m644 image/atomic/sway.conf "$dest/sway.conf"
+install -Dm644 image/atomic/org.mapl.Fonts.desktop "$base/usr/share/applications/org.mapl.Fonts.desktop"
+chmod 755 "$base/usr/share/applications"
 install -Dm644 image/atomic/maple.desktop "$base/usr/share/wayland-sessions/maple.desktop"
 chmod 755 "$base/usr" "$base/usr/share" "$base/usr/share/wayland-sessions"
 python3 -m compileall -q "$dest" -b
