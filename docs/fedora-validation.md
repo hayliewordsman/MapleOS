@@ -17,10 +17,11 @@ That run used a directly loaded kernel with a temporary writable overlay,
 software-emulated graphics and SELinux disabled in the disposable guest.
 It tested the PAM login path separately from installation, SELinux enforcement
 and bootloader selection. No guest account or password is in the image recipe.
-The text greeter uses agreety. It reads the maplOS banner from `/etc/issue`.
-Enter your local username at the login prompt, press Enter and type your
-password at the next prompt. The terminal leaves the password invisible.
-The Qt sign-in and lock designs remain previews.
+Beta 4 starts a dedicated graphical maplOS greeter on VT1. Enter your local
+username and then your password. The unprivileged greeter asks greetd to
+authenticate through PAM before launching the desktop. Ctrl+Alt+F3 opens a
+text console for recovery. Super+L in the desktop still uses swaylock.
+.
 
 To repeat the shell tests on a Linux host with [Sway and Qt](../image/atomic/README.md),
 run the following as an ordinary user.

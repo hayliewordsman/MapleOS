@@ -2,7 +2,7 @@ name: Fedora installer
 on:
   workflow_dispatch:
   push:
-    branches: ['release/**', 'qa/beta2-branding']
+    branches: ['release/**', 'qa/beta2-branding', 'qa/beta4-login']
     paths:
       - 'image/installer/**'
       - 'image/atomic/**'

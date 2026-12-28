@@ -14,6 +14,9 @@
 !image/atomic/greetd.toml
 !image/atomic/issue
 !image/atomic/start-session
+!image/atomic/start-greeter
+!image/atomic/run-greeter
+!image/atomic/greeter.conf
 !image/atomic/run-shell
 !image/session/
 !image/session/SessionState.qml

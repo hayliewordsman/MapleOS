@@ -1,0 +1,4 @@
+#!/bin/sh
+# A successful start_session takes effect once the greeter leaves the VT.
+/usr/bin/python3 -I /usr/share/mapleos/greeter.py
+exec /usr/bin/swaymsg -q exit

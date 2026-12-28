@@ -92,19 +92,24 @@ def install(iso, base, *, rehearsal=False):
         for _ in range(65):
             time.sleep(3)
             screen = shot(send, base, "login")
-            if "login:" in screen:
+            if rehearsal and "login:" in screen:
                 break
-        assert "login:" in screen and "mapl" in screen, screen[:180]
-        if not rehearsal:
-            assert "fedora login" not in screen, screen[:180]
+            if "username" in screen and "sign in" in screen:
+                break
+        if rehearsal:
+            assert "login:" in screen and "mapl" in screen, screen[:180]
+        else:
+            assert "username" in screen and "sign in" in screen, screen[:180]
+            assert "login:" not in screen and "fedora" not in screen, screen[:180]
         type_line(send, "maplqa")
-        time.sleep(2)
-        # Only type the disposable password when the console actually prompts for it.
-        for _ in range(5):
-            shot(send, base, "prompt")
-            if password_prompt(EVIDENCE / "prompt.png"):
-                break
+        # Only type a disposable password once PAM has requested a secret.
+        for _ in range(12):
             time.sleep(1)
+            prompt = shot(send, base, "prompt")
+            if rehearsal and password_prompt(EVIDENCE / "prompt.png"):
+                break
+            if not rehearsal and "password" in prompt and "username" not in prompt:
+                break
         else:
             raise AssertionError("No password prompt")
         type_line(send, password)

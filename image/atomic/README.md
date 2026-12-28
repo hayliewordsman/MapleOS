@@ -1,4 +1,4 @@
-# maplOS 1.0.0-beta.3 development session
+# maplOS 1.0.0-beta.4 development session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles
@@ -53,7 +53,7 @@ installed applications directory so other apps can find the font viewer.
 
 Run `make session-build` with GNU tar, coreutils, Python 3.10+, GNU Make
 and a C++17 compiler. This checks policy, deployment fixtures and task groups,
-then produces `out/maplOS-session-1.0.0-beta.3.tar.gz` and its SHA-256 checksum. The archive
+then produces `out/maplOS-session-1.0.0-beta.4.tar.gz` and its SHA-256 checksum. The archive
 contains a staged /usr tree. It requires an existing Linux environment and
 has no kernel, bootloader, runtime libraries, Wine adapter or Android image.
 
@@ -104,7 +104,7 @@ make atomic-image
 ```
 
 This uses Podman and the official Fedora 44 bootc base for the host architecture.
-The image starts greetd with a text login and a PAM-authenticated Sway
+The image starts greetd with a graphical login and a PAM-authenticated Sway
 session. It includes no default user or autologin. On a working seat,
 `/usr/share/mapleos/start-session` also launches the session for a signed-in
 user. Super+L invokes swaylock. Super+Shift+E exits Sway.
