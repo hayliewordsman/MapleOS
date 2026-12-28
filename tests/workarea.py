@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory() as base:
             sockets = list(Path(base).glob("sway-ipc*.sock"))
             if sockets:
                 break
-        os.environ.update(SWAYSOCK=str(sockets[0]), WAYLAND_DISPLAY="wayland-1")
+        os.environ["SWAYSOCK"] = str(sockets[0])
         os.environ["WAYLAND_DISPLAY"] = next(p.name for p in Path(base).glob("wayland-*") if p.is_socket())
         app = QGuiApplication([])
         app.setDesktopFileName("org.example.Outside")
