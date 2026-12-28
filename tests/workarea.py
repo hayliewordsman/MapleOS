@@ -75,6 +75,11 @@ with tempfile.TemporaryDirectory() as base:
                 break
         os.environ["SWAYSOCK"] = str(sockets[0])
         os.environ["WAYLAND_DISPLAY"] = next(p.name for p in Path(base).glob("wayland-*") if p.is_socket())
+        # Keep a seat keyboard present between individual wtype commands.
+        # GTK and Qt discover the keyboard capability when their windows map.
+        keyboard = subprocess.Popen(["wtype", "-s", "45000"])
+        time.sleep(.3)
+        assert any(row["type"] == "keyboard" for row in sway("-t", "get_inputs"))
         app = QGuiApplication([])
         app.setDesktopFileName("org.example.Outside")
         main = QWindow()
@@ -100,19 +105,20 @@ with tempfile.TemporaryDirectory() as base:
         dialog.show()
         check("Dialog")
         print("PASS external window, move, maximize, restore, fullscreen and transient dialog")
+        main.hide()
+        dialog.hide()
+        QTest.qWait(300)
         terminal = subprocess.Popen(["python3", "image/atomic/terminal.py"])
         QTest.qWait(1800)
         assert terminal.poll() is None, "Fedora Terminal exited at startup"
         marker = Path(base) / "terminal-check"
-        subprocess.run(["wtype", "touch " + str(marker)], check=True)
+        subprocess.run(["wtype", "-s", "200", "-d", "30", "touch " + str(marker)], check=True)
         subprocess.run(["wtype", "-k", "Return"], check=True)
         QTest.qWait(400)
         assert marker.is_file(), "Terminal did not accept keyboard input"
         subprocess.run(["wtype", "exit", "-k", "Return"], check=True)
         assert terminal.wait(timeout=4) == 0
         print("PASS Fedora Terminal, shell input and exit")
-        main.hide()
-        dialog.hide()
         app.setDesktopFileName("org.mapleos.Session")
         engine = QQmlApplicationEngine()
         engine.setInitialProperties(dict(title="Maple Handset", liveSession=True,
@@ -131,5 +137,8 @@ with tempfile.TemporaryDirectory() as base:
         assert field.property("text") == "app", "Market missed seat keyboard input"
         print("PASS centred Wayland menus and keyboard input in App Market")
     finally:
+        if "keyboard" in locals():
+            keyboard.terminate()
+            keyboard.wait(timeout=4)
         process.terminate()
         process.wait(timeout=8)

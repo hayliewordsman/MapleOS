@@ -38,8 +38,9 @@ try:
     wait_for(lambda: root.height() < 800, "keyboard did not reserve space")
     capture("keyboard", output)
     pointer = Pointer()
-    note.setProperty("text", "")
-    for x, y in [(30, 755), (208, 695), (259, 643), (150, 812), (156, 640), (364, 640)]:
+    # A new, empty draft already enables sentence capitalization.
+    assert note.property("text") == ""
+    for x, y in [(208, 695), (259, 643), (150, 812), (156, 640), (364, 640)]:
         pointer.press(x, y)
     assert note.hasActiveFocus() and note.property("text") == "Hi ", note.property("text")
     pointer.press(352, 753)
