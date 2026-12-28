@@ -42,7 +42,7 @@ jobs:
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends podman xorriso mtools cpio isomd5sum
+          sudo apt-get install -y --no-install-recommends podman xorriso mtools cpio isomd5sum squashfs-tools
       - name: Read the shell version
         id: shell
         run: |

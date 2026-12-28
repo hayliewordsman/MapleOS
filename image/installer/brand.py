@@ -1,8 +1,7 @@
 """Apply mapl artwork to a freshly built Fedora Anaconda ISO, before checksums."""
 from pathlib import Path
-import gzip
+from runtime import rebuild
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,29 +13,16 @@ def run(*args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
 
 
-def product(directory):
-    files = {"anaconda-gtk.css": ROOT / "image/installer/anaconda-gtk.css",
-             "maple.svg": ROOT / "shell/maple.svg",
-             "maplOS.svg": ROOT / "docs/brand/maplOS-on-dark.svg"}
-    for name, source in files.items():
-        shutil.copyfile(source, directory / name)
-        (directory / name).chmod(0o644)
-    # GTK rasterizes CSS images at intrinsic size before scaling to the sidebar.
-    leaf = directory / "maple.svg"
-    leaf.write_text(leaf.read_text().replace("<svg ", '<svg width="512" height="512" ', 1))
-    data = run("cpio", "--quiet", "-o", "-H", "newc", "--owner=0:0",
-               cwd=directory, input="\n".join(files).encode() + b"\n",
-               stdout=subprocess.PIPE).stdout
-    path = directory / "product.img"
-    path.write_bytes(gzip.compress(data, mtime=0))
-    return path
-
-
 def menu(config, version):
     # Only change human-readable captions. Fedora volume labels are used
     # verbatim by GRUB, stage2 and the bootc kickstart.
-    result, count = re.subn(r"(?m)^(\s*menuentry '[^'\n]*)Fedora Linux 44",
-                            rf"\g<1>maplOS {version}", config)
+    result, count = re.subn(
+        r"(?m)^(\s*(?:menuentry|submenu) '[^'\n]*?)(?:Fedora Linux 44|maplOS [0-9a-z.-]+)",
+        rf"\g<1>maplOS {version}", config)
+    result = result.replace("Rescue a Fedora Linux system", "Rescue a maplOS system")
+    result = re.sub(r" inst\.ks=hd:LABEL=[^\s]+:/osbuild\.ks(?=\s|$)", "", result)
+    if "inst.ks=" in result or "inst.stage2=" not in result:
+        raise ValueError("Check installer arguments before releasing")
     if not count:
         raise ValueError("Unrecognized Fedora GRUB menu")
     return result.replace("### END /etc/grub.d/00_header ###",
@@ -63,20 +49,32 @@ def brand(iso, tmp):
     version = re.search(r'property string version: "([0-9a-z.-]+)"', style)[1]
     # Keep the input intact until the replacement ISO passes all checks.
     target = tmp / "mapl.iso"
-    overlay = product(tmp)
-    mappings = ["-map", overlay, "/images/product.img"]
+    mappings = []
+    def extract(name):
+        local = tmp / name.strip("/").replace("/", "-")
+        run("xorriso", "-osirrox", "on", "-indev", iso, "-extract", name, local)
+        local.chmod(0o644)
+        return local
+
+    stage = extract("/images/install.img")
+    initrd = extract("/images/pxeboot/initrd.img")
+    base = extract("/osbuild-base.ks").read_text()
+    rebuild(stage, initrd, tmp, version, base)
+    mappings.extend(["-map", stage, "/images/install.img", "-map", initrd, "/images/pxeboot/initrd.img",
+                     "-rm", "/osbuild.ks", "/osbuild-base.ks", "--"])
     listing = run("xorriso", "-indev", iso, "-find", "/", "-type", "f", "-exec", "echo",
                   stdout=subprocess.PIPE, text=True).stdout
     paths = {line.strip("'") for line in listing.splitlines()}
     if "/images/product.img" in paths:
-        raise ValueError("Upstream now includes a product image. Review before combining.")
+        # Only the Beta 1 rehearsal media carries the previous product overlay.
+        if "maplOS 1.0.0-beta.1" not in extract("/EFI/BOOT/grub.cfg").read_text():
+            raise ValueError("Review upstream product image")
+        mappings.extend(["-rm", "/images/product.img", "--"])
     configs = {}
     for name in ("/EFI/BOOT/grub.cfg", "/EFI/BOOT/BOOT.cfg", "/boot/grub2/grub.cfg"):
         if name not in paths:
             continue
-        local = tmp / name.strip("/").replace("/", "-")
-        run("xorriso", "-osirrox", "on", "-indev", iso, "-extract", name, local)
-        local.chmod(0o644)
+        local = extract(name)
         local.write_text(menu(local.read_text(), version))
         mappings.extend(["-map", local, name])
         if name.startswith("/EFI/"):
@@ -113,10 +111,13 @@ def brand(iso, tmp):
                     raise ValueError("Unexpected EFI content")
             data.seek(offset)
             data.write(esp.read_bytes())
-    run("xorriso", "-osirrox", "on", "-indev", target, "-extract",
-        "/images/product.img", tmp / "check.img")
-    if (tmp / "check.img").read_bytes() != overlay.read_bytes():
-        raise ValueError("Anaconda branding did not round-trip")
+    import filecmp
+    for name, source in [("/images/install.img", stage), ("/images/pxeboot/initrd.img", initrd), *configs.items()]:
+        check = tmp / "check.img"
+        run("xorriso", "-osirrox", "on", "-indev", target, "-extract", name, check)
+        if not filecmp.cmp(source, check, shallow=False):
+            raise ValueError("Installer file did not round-trip: " + name)
+        check.unlink()
     run("implantisomd5", "--force", target)
     run("checkisomd5", target)
     target.replace(iso)

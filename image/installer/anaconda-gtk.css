@@ -1,35 +1,47 @@
-/* Anaconda 44 reads this stylesheet from the product image. Leave its
-   warning, error and storage confirmation colours in place. */
-.logo-sidebar {
-    background-image: linear-gradient(to bottom, #211d1e, #392e2d);
+/* Loaded by the GTK runtime through /etc/anaconda/conf.d/99-maplos.conf. */
+@define-color theme_bg_color #211d1e;
+@define-color theme_fg_color #f5eae0;
+@define-color theme_base_color #302829;
+@define-color theme_text_color #f5eae0;
+@define-color theme_selected_bg_color #894938;
+@define-color theme_selected_fg_color #fffaf4;
+window.background, dialog.background {
     background-color: #211d1e;
+    color: #f5eae0;
+    font-family: "DM Sans", "Cantarell", sans-serif;
+}
+.logo-sidebar {
+    background-color: #191617;
+    background-image: linear-gradient(to bottom, #191617, #302829);
 }
 .logo {
-    background: transparent url("maple.svg") no-repeat center 42%;
-    background-size: 48% auto;
+    background: transparent url("maple.svg") no-repeat center 38%;
+    background-size: 39% auto;
 }
 .product-logo {
-    background-image: none;
+    background: transparent url("maplOS.svg") no-repeat center 50%;
+    background-size: 68% auto;
 }
 #nav-box {
     background-image: none;
     background-color: #211d1e;
     color: #f5eae0;
 }
-#anaconda-name-label {
+#anaconda-name-label, #anaconda-distro-label {
     color: #f5eae0;
     text-shadow: none;
 }
-/* Keep the upstream product identifier available to assistive technology.
-   Present the maplOS artwork in the reserved distribution label area. */
-#anaconda-distro-label {
-    min-width: 104px;
-    min-height: 28px;
-    color: transparent;
+#anaconda-distro-label { color: #ffd0bd; }
+#layout-indicator { background-color: #392e2d; color: #f5eae0; }
+button:not(.destructive-action):not(.suggested-action) {
+    background-image: none;
+    background-color: #392e2d;
+    color: #f5eae0;
+    border-color: #67504b;
     text-shadow: none;
-    background: transparent url("maplOS.svg") no-repeat right center;
-    background-size: 98px auto;
+    box-shadow: none;
 }
+button:not(.destructive-action):hover { background-color: #5b3a34; }
 button.suggested-action, #anaconda-spoke-window-done {
     background-image: none;
     background-color: #e49b82;
@@ -38,24 +50,15 @@ button.suggested-action, #anaconda-spoke-window-done {
     text-shadow: none;
     box-shadow: none;
 }
-button.suggested-action:hover, #anaconda-spoke-window-done:hover {
-    background-color: #ffd0bd;
-}
-button.suggested-action:disabled, #anaconda-spoke-window-done:disabled {
-    background-color: #e0d8d4;
-    border-color: #e0d8d4;
-    color: #645853;
-}
-progressbar progress {
-    background-image: none;
-    background-color: #973f29;
-    border-color: #973f29;
-}
-window.background {
-    background-color: #fffaf4;
-    color: #30201c;
+button.suggested-action:hover, #anaconda-spoke-window-done:hover { background-color: #ffd0bd; }
+button:disabled { opacity: 0.55; }
+progressbar trough { background: #493a37; border-color: #493a37; }
+progressbar progress { background: #e49b82; border-color: #e49b82; }
+list, treeview.view, entry, textview text, popover.background, menu {
+    background-color: #302829;
+    color: #f5eae0;
 }
 list row:selected, treeview.view:selected, entry selection {
-    background-color: #884332;
+    background-color: #894938;
     color: #fffaf4;
 }
