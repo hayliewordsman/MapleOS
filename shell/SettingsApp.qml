@@ -56,10 +56,10 @@ Surface {
     signal pairNotes()
     readonly property bool windowed: layoutName !== "Mobile"
     readonly property bool touch: layoutName === "Tablet"
-    readonly property bool expanded: windowed && Window.window?.visibility === Window.FullScreen
+    readonly property bool expanded: windowed && Window.window?.visibility === Window.Maximized
     function zoom() {
         if (expanded) Window.window.showNormal()
-        else Window.window.showFullScreen()
+        else Window.window.showMaximized()
     }
     signal editKeys()
     floating: windowed && !expanded
@@ -363,7 +363,7 @@ Surface {
                     Layout.fillWidth: true; wrapMode: Text.Wrap; color: Style.muted; font.pixelSize: 13
                 }
                 Setting {
-                    visible: !!app.backend
+                    visible: !!app.backend && app.layoutName !== "Desktop"
                     enabled: !app.backend?.busy
                     text: "Check for texts"; symbol: "message-circle"; tone: 2
                     onClicked: app.backend.checkTexts()

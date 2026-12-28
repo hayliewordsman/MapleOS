@@ -62,7 +62,7 @@ def method(connection, sender, path, interface, name, args, invocation):
         timer = GLib.timeout_add(timeout, close, ident, 1) if timeout > 0 else 0
         active[ident] = {"owner": sender, "timer": timer, "action": action}
         kind = str(hints.get("category", "")).split(".")[0]
-        category = {"email": "Email", "im": "Texts", "call": "Calls", "calendar": "Calendar"}.get(
+        category = {"email": "Email", "im": "Apps", "call": "Calls", "calendar": "Calendar"}.get(
             kind, "Apps"
         )
         report(

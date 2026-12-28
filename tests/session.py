@@ -54,7 +54,8 @@ wait_for(lambda: state.property("ready"), "session failed to finish restoring")
 editor = window.findChild(QQuickItem, "note")
 sample = "Autumn 🍁\n@North Shore"
 if stage == "write":
-    assert "footbridge" in editor.property("text")
+    assert editor.property("text") == ""
+    assert not window.findChild(QQuickItem, "noteTitle").property("text")
     editor.setProperty("text", sample)
     editor.setProperty("cursorPosition", 3)
     window.setProperty("checkedItems", 6)

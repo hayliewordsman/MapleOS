@@ -8,6 +8,7 @@ ColumnLayout {
     required property MapleTheme theme
     required property bool preview
     required property bool compact
+    property bool showTexts: true
     property bool tablet: false
     property bool live: false
     property var backend: null
@@ -49,7 +50,7 @@ ColumnLayout {
     }
     function selectCategory(name) {
         leaveReply()
-        categoryPicker.currentIndex = categoryPicker.model.indexOf(name)
+        categoryPicker.currentIndex = Math.max(0, categoryPicker.model.indexOf(name))
         status = 0
     }
     palette.button: theme.raised
@@ -87,7 +88,9 @@ ColumnLayout {
             Accessible.name: "Notification category"
             Layout.fillWidth: true
             Layout.preferredHeight: hub.compact ? 36 : 44
-            model: ["All categories", "Texts", "Email", "Calls", "Calendar", "Apps"]
+            model: hub.showTexts ? ["All categories", "Texts", "Email", "Calls", "Calendar", "Apps"]
+                                 : ["All categories", "Email", "Calls", "Calendar", "Apps"]
+            onModelChanged: currentIndex = 0
             font.family: Style.sans
             font.pixelSize: 15
             leftPadding: 13

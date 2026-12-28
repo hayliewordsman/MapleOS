@@ -101,6 +101,10 @@ ApplicationWindow {
     readonly property bool alongside: wide && pinned && opened
     readonly property bool showing: opened || peeking
     readonly property int unread: inbox.unread
+    readonly property int workTop: header.height + 8
+    readonly property int workBottom: desktopMode ? footer.height + dock.height + 12 : footer.height
+    readonly property int workHeight: height - workTop - workBottom
+    function centredY(h) { return workTop + Math.floor((workHeight - h) / 2) }
     property bool controlsOpen: false
     property KeySetup shortcuts: null
     readonly property bool configuringKeys: shortcuts?.visible ?? false
@@ -218,7 +222,8 @@ ApplicationWindow {
         id: previewOverview
         objectName: "previewOverview"
         parent: Overlay.overlay
-        anchors.centerIn: parent
+        x: Math.floor((root.width - width) / 2)
+        y: root.centredY(height)
         modal: true
         focus: true
         width: Math.min(470, parent.width - 32)
@@ -233,7 +238,7 @@ ApplicationWindow {
             }
             TaskList {
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(contentHeight, root.height - 150)
+                Layout.preferredHeight: Math.min(contentHeight, root.workHeight - 92)
                 noteTitle: notes.currentTitle
                 includeFiles: root.filesOpen
                 includeSettings: root.settingsOpen
@@ -250,7 +255,8 @@ ApplicationWindow {
         id: systemMenu
         objectName: "systemMenu"
         parent: Overlay.overlay
-        x: 12; y: root.header.height + 6
+        x: Math.floor((root.width - width) / 2)
+        y: root.centredY(height)
         popupType: root.liveSession ? Popup.Window : Popup.Item
         focus: true; modal: true; dim: false
         width: 252; padding: 10
@@ -281,8 +287,8 @@ ApplicationWindow {
         terminalEnabled: !!root.services
         parent: Overlay.overlay
         objectName: "applications"
-        x: Math.max(12, Math.min(dock.x, parent.width - width - 12))
-        y: root.header.height + dock.y - height - 8
+        x: Math.floor((root.width - width) / 2)
+        y: root.centredY(height)
         popupType: root.liveSession ? Popup.Window : Popup.Item
         theme: root.paletteTokens
         officeEnabled: root.officeEnabled
@@ -364,12 +370,12 @@ ApplicationWindow {
         z: root.liveSession || root.filesOnTop ? 1 : 0
         expanded: root.filesExpanded
         width: nativeWindow ? parent.width - 2 * gutter : expanded ? parent.width - 24 : root.paired ? notes.width : Math.min(750, parent.width - 38)
-        height: nativeWindow ? parent.height - 2 * gutter : expanded || root.paired ? parent.height - 94 : Math.min(526, parent.height - 104)
+        height: mobile ? parent.height : nativeWindow ? parent.height - 2 * gutter : expanded || root.paired ? parent.height - dock.height - 24 : Math.min(526, parent.height - dock.height - 26)
         x: nativeWindow ? gutter : expanded || root.paired ? parent.width - width - 12 : Math.max(0,Math.min(parent.width - width,(parent.width-width)*.66 + root.filesDx))
-        y: nativeWindow ? gutter : expanded || root.paired ? 12 : Math.max(0, Math.min(parent.height-height, (parent.height-height)*.34 + root.filesDy))
+        y: nativeWindow ? gutter : expanded || root.paired ? 12 : Math.max(0, Math.min(parent.height-height-dock.height-10, (parent.height-height)*.34 + root.filesDy))
         onZoom: {
             root.filesExpanded = !root.filesExpanded
-            if (nativeWindow) root.filesExpanded ? filesWindow.showFullScreen() : filesWindow.showNormal()
+            if (nativeWindow) root.filesExpanded ? filesWindow.showMaximized() : filesWindow.showNormal()
         }
         onMoveBy: (dx,dy) => {
             if (!root.paired && !expanded) { root.filesDx += dx; root.filesDy += dy }
@@ -377,7 +383,7 @@ ApplicationWindow {
         onCloseFiles: {
             if (root.mobile) { phone.navigate(2); return }
             root.filesOpen = root.paired = root.filesExpanded = false
-            if (nativeWindow && filesWindow.visibility === Window.FullScreen) filesWindow.hide()
+            if (nativeWindow && filesWindow.visibility === Window.Maximized) filesWindow.hide()
         }
     }
     MouseArea {
@@ -389,7 +395,7 @@ ApplicationWindow {
         onClicked: mouse => {
             const pt = mapToItem(Overlay.overlay, mouse.x, mouse.y)
             desktopMenu.x = Math.max(8, Math.min(pt.x, root.width - desktopMenu.width - 10))
-            desktopMenu.y = Math.max(45, Math.min(pt.y, root.height - desktopMenu.height - 12))
+            desktopMenu.y = Math.max(root.workTop, Math.min(pt.y, root.height - root.workBottom - desktopMenu.height))
             desktopMenu.open()
         }
     }
@@ -774,7 +780,7 @@ ApplicationWindow {
             mobile: !root.noteHost && root.mobile
             touch: root.tablet && !root.externalWorkspace
             nativeWindow: !!root.noteHost
-            maximized: root.maximized
+            maximized: nativeWindow ? Window.window?.visibility === Window.Maximized : root.maximized
             width: nativeWindow || !floating ? parent.width - 2 * gutter : root.paired ? Math.floor((parent.width - 36)/2) : Math.min(parent.width - 16, root.width >= 1200 ? 540 : 492)
             height: nativeWindow || !floating ? parent.height - 2 * gutter : root.paired ? parent.height - 2 : Math.min(parent.height - 24, 514)
             x: floating && !nativeWindow && root.paired ? 12 : floating && !nativeWindow ? Math.max(0, Math.min(parent.width - width,
@@ -816,7 +822,7 @@ ApplicationWindow {
             else if (destination === "Settings") root.openSettings()
             else if (destination === "Notes") root.runShortcut("notes")
             else {
-                const types = {"Messages":"Texts", "Files":"Apps", "Calls":"Calls"}
+                const types = {"Calls":"Calls"}
                 inbox.selectCategory(types[destination] || "All categories")
                 root.openHub()
             }
@@ -824,6 +830,7 @@ ApplicationWindow {
     }
     Rectangle {
         z: 3
+        anchors.bottomMargin: root.desktopMode ? dock.height + 12 : 0
         visible: root.peeking || (root.desktopMode && root.opened && !root.alongside)
         anchors.fill: parent
         color: "#88000000"
@@ -839,7 +846,7 @@ ApplicationWindow {
         x: root.desktopMode ? root.margin : 0
         y: x
         width: root.desktopMode ? root.hubWidth : parent.width
-        height: !root.desktopMode ? parent.height : parent.height - y - (root.alongside && dock.x < x + width + 6 ? dock.height + 16 : 3)
+        height: !root.desktopMode ? parent.height : parent.height - y - (dock.x < x + width + 6 ? dock.height + 16 : 3)
         color: root.mobile ? Style.light ? Style.surface : "#1e1a1b" : Style.light ? Style.surface : "#fb211d1e"
         ColumnLayout {
             anchors.fill: parent
@@ -887,6 +894,7 @@ ApplicationWindow {
             }
             HubInbox {
                 id: inbox
+                showTexts: !root.desktopMode || events.some(e => e.source === "sms")
                 backend: root.services
                 live: root.liveSession
                 onManage: root.openSettings("Hub")
@@ -912,6 +920,7 @@ ApplicationWindow {
     Rectangle {
         anchors.fill: parent
         z: 5
+        anchors.bottomMargin: root.desktopMode ? dock.height + 12 : 0
         visible: root.controlsOpen
         color: root.mobile ? theme.canvas : "#bd191617"
         MouseArea { anchors.fill: parent; onClicked: root.setControls(false) }

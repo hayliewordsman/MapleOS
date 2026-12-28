@@ -21,15 +21,17 @@ Item {
     }
     function restore() {
         // Record zero keeps the original keys, including empty text, across a rollback.
-        const first = book.snapshot()[0]
+        const first = book.blank()
         const saved = store.value("text", null)
-        if (saved !== null && saved !== undefined) {
+        const existing = saved !== null && saved !== undefined && Number(store.value("empty", 0)) !== 1
+        if (existing) {
             first.body = String(saved)
             first.cursor = Math.max(0, Number(store.value("cursor", 0)) || 0)
             first.checks = Number(store.value("checkedItems", 1)) & 7
             console.log("MapleOS: draft restored")
         }
         first.title = String(store.value("title", first.title))
+        first.date = String(store.value("date", first.date))
         let rows = []
         try {
             rows = JSON.parse(store.value("libraryV1", "[]"))
@@ -39,7 +41,7 @@ Item {
             book.storageWarning = "Could not read notes.ini. Autosave is off. Back up the file before recovery."
             rows = []
         }
-        book.records = [first].concat(rows)
+        book.records = existing ? [first].concat(rows) : rows
         const active = Number(store.value("active", 0))
         book.load(Number.isInteger(active) && active >= 0 && active < book.records.length ? active : 0)
         ready = true
@@ -49,10 +51,15 @@ Item {
         if (!ready || book.storageWarning) return
         debounce.stop()
         const rows = book.snapshot()
-        store.setValue("text", rows[0].body)
-        store.setValue("title", rows[0].title)
-        store.setValue("cursor", rows[0].cursor)
-        store.setValue("checkedItems", rows[0].checks)
+        // A cleared library must stay empty even on versions where Qt Settings
+        // has no remove(). Scrub the legacy first record as well as the array.
+        const first = rows[0] || book.blank()
+        store.setValue("empty", rows.length ? 0 : 1)
+        store.setValue("date", first.date)
+        store.setValue("text", first.body)
+        store.setValue("title", first.title)
+        store.setValue("cursor", first.cursor)
+        store.setValue("checkedItems", first.checks)
         store.setValue("libraryV1", JSON.stringify(rows.slice(1)))
         store.setValue("active", book.current)
         store.sync()
@@ -65,6 +72,7 @@ Item {
     }
     Connections {
         target: state.book
+        function onDeleted() { state.flush() }
         function onCheckedItemsChanged() { if (state.ready) debounce.restart() }
         function onCurrentChanged() { if (state.ready) debounce.restart() }
         function onTitleChanged() { if (state.ready) debounce.restart() }

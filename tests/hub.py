@@ -64,6 +64,14 @@ def check_mark(name, expected="maplOS"):
     assert abs(stem.y() + stem.baselineOffset() - suffix.y() - suffix.baselineOffset()) < 0.01
 
 
+def centred(name):
+    popup = window.findChild(QObject, name)
+    assert abs(popup.property("x") * 2 + popup.property("width") - window.width()) <= 1
+    assert abs((popup.property("y") - window.property("workTop")) * 2
+               + popup.property("height") - window.property("workHeight")) <= 1
+    assert popup.property("y") >= window.property("workTop")
+
+assert not item("dockMessages") and not item("hubInbox").property("showTexts")
 check_mark("headerWordmark")
 overview, hub = item("desktopOverview"), item("hub")
 assert overview.isVisible() and hub.isVisible()
@@ -74,11 +82,13 @@ assert window.findChild(QObject, "previewOverview").property("visible")
 click("task-1", parent=item("overviewPanel"))
 assert window.property("alongside")
 click("dockApps")
+centred("applications")
 assert window.findChild(QObject, "applications").property("visible")
 QTest.keyClick(window, Qt.Key_Escape)
 QTest.qWait(100)
 print("PASS pinned Hub, Overview and Dock Apps launcher")
 click("openSystemMenu")
+centred("systemMenu")
 assert item("systemAbout maplOS").isVisible()
 assert not window.findChild(QObject, "applications").property("visible")
 QTest.keyClick(window, Qt.Key_Escape)
@@ -136,6 +146,7 @@ assert note.property("font").family() == "DM Sans"
 print("PASS bundled shell and note typefaces")
 if window.property("opened"):
     click("close")
+note.setProperty("text", "A test draft.")
 note.setProperty("cursorPosition", 9)
 draft = note.property("text")
 click("hub", Qt.RightButton)

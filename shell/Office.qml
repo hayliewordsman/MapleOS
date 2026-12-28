@@ -9,7 +9,7 @@ Surface {
     required property bool mobile
     readonly property bool compact: height < 390
     readonly property bool narrow: width < 540
-    readonly property bool full: Window.window?.visibility === Window.FullScreen
+    readonly property bool full: Window.window?.visibility === Window.Maximized
     property bool home: true
     readonly property string documentName: home ? "mapl office" : title.text.trim() || "Quick draft"
     property bool browsing: false
@@ -152,7 +152,7 @@ Surface {
             Action {
                 visible: !office.mobile && !office.narrow
                 symbol: office.full ? "copy" : "square"; size: 14; hint: "Toggle size"
-                onClicked: office.full ? office.Window.window.showNormal() : office.Window.window.showFullScreen()
+                onClicked: office.full ? office.Window.window.showNormal() : office.Window.window.showMaximized()
             }
             Action {
                 objectName: "officeBack"

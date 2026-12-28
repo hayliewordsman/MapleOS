@@ -120,7 +120,7 @@ class Services(QObject):
             self.items.append(
                 {
                     "id": row["id"],
-                    "type": item["category"],
+                    "type": "Apps" if row["source"] == "bus" and item["category"] == "Texts" else item["category"],
                     "title": item["title"],
                     "sender": "",
                     "recipient": recipient,

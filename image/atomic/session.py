@@ -231,7 +231,7 @@ class Session:
             note = clients["Maple Notes"]["id"]
             rect = next(s["rect"] for s in sway("-t", "get_outputs")
                         if s["name"] == target)
-            w, h = min(550, rect["width"] - 400), min(544, rect["height"] - 110)
+            w, h = min(550, rect["width"] - 400), min(544, rect["height"] - 158)
             tablet = not self.external and self.root.property("tablet")
             if tablet:
                 w, h = min(600, rect["width"] - 38), min(610, rect["height"] - 164)

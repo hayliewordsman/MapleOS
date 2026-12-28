@@ -62,7 +62,7 @@ ColumnLayout {
         MapleText {
             anchors.centerIn: parent
             visible: !list.count
-            text: "No matching notes"
+            text: library.entries.length ? "No matching notes" : "No notes yet"
             color: Style.muted
         }
         delegate: AbstractButton {

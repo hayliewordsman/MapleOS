@@ -10,7 +10,7 @@ Surface {
     property bool mobile: false
     readonly property bool narrow: width < 600
     readonly property bool tiny: height < 390
-    readonly property bool full: Window.window?.visibility === Window.FullScreen
+    readonly property bool full: Window.window?.visibility === Window.Maximized
     floating: !mobile && !full
     signal minimize
     signal dismiss
@@ -44,7 +44,7 @@ Surface {
                 music.Window.window.startSystemMove()
             onMinimize: music.minimize()
             onCloseWindow: music.dismiss()
-            onResizeWindow: music.full ? music.Window.window.showNormal() : music.Window.window.showFullScreen()
+            onResizeWindow: music.full ? music.Window.window.showNormal() : music.Window.window.showMaximized()
         }
         Rectangle {
             Layout.fillWidth: true

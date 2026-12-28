@@ -19,7 +19,7 @@ Surface {
     signal options(string key)
     signal startPinned(string key)
     readonly property var fixed: [
-        ["Apps", "layout-grid", 5], ["Messages", "message-circle", 2],
+        ["Apps", "layout-grid", 5],
         ["Thunderbird", "mail", 3], ["Files", "folder", 1], ["Notes", "notebook-pen", 0],
         ["Calls", "phone-incoming", 4]
     ]
@@ -32,7 +32,7 @@ Surface {
         if (officeVisible) result.push(["Office", "file", 1])
         if (musicEnabled) result.push(["Music", "headphones", 2])
         for (const key of JSON.parse(keys)) {
-            if (tasks.find(g => g.key === key)?.label === "Thunderbird") result[2][3] = key
+            if (tasks.find(g => g.key === key)?.label === "Thunderbird") result.find(tile => tile[0] === "Thunderbird")[3] = key
             else result.push(["", "", 0, key])
         }
         result.push(["Settings", "settings", 5])

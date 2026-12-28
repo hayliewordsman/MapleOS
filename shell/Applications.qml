@@ -64,7 +64,7 @@ Popup {
     modal: true
     dim: false
     width: Math.min(552, parent.width - 24)
-    height: Math.min(552, parent.height - 145)
+    height: Math.min(552, parent.height - 166)
     background: Surface {}
     contentItem: ColumnLayout {
         spacing: 12

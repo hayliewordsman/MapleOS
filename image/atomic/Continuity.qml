@@ -16,7 +16,11 @@ Preview {
     signal layoutRequested()
     signal notesFocusRequested()
     noteHost: docked || standalone ? app.contentItem : null
-    SessionState { id: state; shell: handset }
+    SessionState {
+        id: state
+        shell: handset
+        onReadyChanged: if (ready && !book.hasNote) handset.minimized = true
+    }
 
     liveSession: true
     tabletMediaVisible: !docked && (musicWindow.visible || officeWindow.visible)
@@ -135,7 +139,7 @@ Preview {
         flags: Qt.FramelessWindowHint | Qt.Window
         color: "transparent"
         width: Math.min(470, handset.workspace.width - 32)
-        height: Math.min(540, handset.workspace.height - 36)
+        height: Math.min(540, handset.workspace.workHeight)
         property string filterKey: ""
         readonly property var filtered: filterKey ? handset.tasks.filter(g => g.key === filterKey) : handset.tasks
         readonly property var choice: filterKey && filtered.length ? filtered[0] : null
@@ -222,8 +226,8 @@ Preview {
     onRequestNotes: activateEditor()
     onHideNotes: workspace.minimized = true
     onResizeNotes: {
-        if (app.visibility === Window.FullScreen) app.showNormal()
-        else app.showFullScreen()
+        if (app.visibility === Window.Maximized) app.showNormal()
+        else app.showMaximized()
     }
 
     property Preview desktopWindow: Preview {
@@ -280,7 +284,7 @@ Preview {
         } }
         Shortcut { sequence: "Escape"; onActivated: {
             if (handset.notebook.browsing) handset.notebook.resume()
-            else if (app.visibility === Window.FullScreen) app.showNormal()
+            else if (app.visibility === Window.Maximized) app.showNormal()
             else if (handset.workspace.opened) handset.workspace.dismiss()
         } }
         Shortcut { sequence: "Ctrl+Shift+Q"; onActivated: { state.flush(); Qt.quit() } }

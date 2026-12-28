@@ -12,7 +12,7 @@ Surface {
     required property bool maximized
     readonly property bool compact: mobile && height < 370
     property alias editor: editor
-    property int checkedItems: 1
+    property int checkedItems: 0
     property var exporter: null
     property bool browsing: false
     property bool importing: false
@@ -20,18 +20,35 @@ Surface {
     property var records: []
     readonly property string currentTitle: titleField.text.trim() || "Untitled"
     property alias title: titleField.text
-    property string dateLabel: "Saturday, October 10"
+    property string dateLabel: Qt.formatDate(new Date(), "dddd, MMMM d")
     property string storageWarning: ""
-    readonly property var tasks: ["Charge camera batteries", "Pack the 35 mm lens", "Bring the trail map"]
+    readonly property bool hasNote: current < records.length || title.length > 0 || editor.text.length > 0
+    signal deleted()
+    function blank() {
+        return {title:"", body:"", cursor:0, checks:0, date:Qt.formatDate(new Date(), "dddd, MMMM d")}
+    }
+    function removeCurrent() {
+        if (!hasNote || storageWarning) return
+        const remaining = snapshot()
+        remaining.splice(current, 1)
+        records = remaining
+        titleField.clear()
+        editor.clear()
+        load(Math.max(0, Math.min(current, remaining.length - 1)))
+        notice.stop()
+        deleted()
+        if (!remaining.length) browse()
+    }
 
     function snapshot() {
         const result = records.slice()
+        if (!hasNote) return result
         result[current] = {title: title, body: editor.text, cursor: editor.cursorPosition,
                            checks: checkedItems, date: dateLabel}
         return result
     }
     function load(index) {
-        const saved = records[index]
+        const saved = records[index] || blank()
         if (index !== current) { titleField.clear(); editor.clear() }
         current = index
         title = saved.title
@@ -59,21 +76,16 @@ Surface {
     }
     function create(heading = "", text = "") {
         const next = snapshot()
-        next.push({title:heading, body:text, cursor:0, checks:0,
-                   date:Qt.formatDate(new Date(), "dddd, MMMM d")})
+        if (heading || text) next.push(Object.assign(blank(), {title:heading, body:text}))
         records = next
-        load(next.length - 1)
+        load(heading || text ? next.length - 1 : next.length)
         browsing = false
         importing = false
         if (heading) editor.forceActiveFocus()
         else titleField.forceActiveFocus()
     }
     function exportCopy() {
-        let body = editor.text
-        if (current === 0)
-            body += "\n\nFor the photo walk\n" + tasks.map((label, i) =>
-                    (checkedItems & (1 << i) ? "[x] " : "[ ] ") + label).join("\n")
-        message.text = exporter.writeCopy(currentTitle, body)
+        message.text = exporter.writeCopy(currentTitle, editor.text)
         notice.restart()
     }
     onCurrentChanged: notice.stop()
@@ -84,6 +96,35 @@ Surface {
     floating: !mobile && !maximized
     color: Style.paper
 
+    Popup {
+        id: confirmation
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true; focus: true
+        padding: 18
+        width: Math.min(332, parent.width - 32)
+        background: Surface { color: Style.panel }
+        contentItem: ColumnLayout {
+            spacing: 12
+            MapleText { text: "Delete note?"; font.pixelSize: 21; emphasis: 600 }
+            MapleText {
+                text: notes.currentTitle; Layout.fillWidth: true
+                elide: Text.ElideRight; emphasis: 600; color: Style.accent
+            }
+            MapleText {
+                text: "This can’t be undone. Exported copies will stay in Documents."
+                color: Style.muted; Layout.fillWidth: true; wrapMode: Text.Wrap
+            }
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Tool { objectName: "keepNote"; text: "Cancel"; focus: true; onClicked: confirmation.close() }
+                Tool {
+                    objectName: "confirmDeleteNote"; text: "Delete"; selected: true
+                    onClicked: { confirmation.close(); notes.removeCurrent() }
+                }
+            }
+        }
+    }
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
@@ -141,6 +182,14 @@ Surface {
             }
             Item { Layout.fillWidth: true; visible: notes.browsing && notes.mobile && !!notes.exporter }
             Tool {
+                visible: !notes.browsing && notes.hasNote
+                enabled: !notes.storageWarning
+                objectName: "deleteNote"
+                text: "Delete"; hint: "Delete note"
+                tint: Style.accent
+                onClicked: confirmation.open()
+            }
+            Tool {
                 objectName: "newNote"
                 symbol: "notebook-pen"; text: "New note"
                 selected: true
@@ -196,7 +245,6 @@ Surface {
                     font.letterSpacing: -1.1
                     color: Style.ink; selectionColor: Style.selected
                     selectedTextColor: Style.ink
-                    text: "Field notes"
                     placeholderText: "Untitled"
                     placeholderTextColor: Style.muted
                     background: null
@@ -237,37 +285,6 @@ Surface {
                     font.family: Style.sans; font.pixelSize: notes.compact ? 15 : 17
                     textFormat: TextEdit.PlainText
                     background: null
-                    text: "The first maples are turning along the north trail. The colours are brightest just past the footbridge."
-                }
-                Item { visible: notes.current === 0; width: 1; height: 16 }
-                MapleText { visible: notes.current === 0; text: "For the photo walk"; leftPadding: parent.margin; font.pixelSize: 17; emphasis: 700 }
-                Item { width: 1; height: 6 }
-                Repeater {
-                    model: notes.current === 0 ? notes.tasks : []
-                    CheckBox {
-                        id: task
-                        required property int index
-                        required property string modelData
-                        x: parent.margin; height: notes.mobile ? 44 : 34
-                        width: parent.width - 2 * x
-                        checked: !!(notes.checkedItems & (1 << index))
-                        onToggled: notes.checkedItems ^= 1 << index
-                        text: modelData
-                        padding: 0
-                        indicator: null
-                        background: Rectangle { radius: 7; color: task.visualFocus ? notes.theme.line : "transparent" }
-                        contentItem: Row {
-                            spacing: 11
-                            Glyph { anchors.verticalCenter: parent.verticalCenter; size: 19; symbol: task.checked ? "circle-check" : "circle"; tint: task.checked ? notes.theme.sage : notes.theme.muted }
-                            MapleText {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: task.text
-                                font.pixelSize: 17
-                                font.strikeout: task.checked
-                                color: task.checked ? notes.theme.muted : notes.theme.ink
-                            }
-                        }
-                    }
                 }
                 Item { width: 1; height: 18 }
             }

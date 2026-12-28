@@ -33,7 +33,7 @@ if len(sys.argv) == 1:
         path = home / "MapleOS/notes.ini"
         path.parent.mkdir()
         path.write_text("[FieldNotes]\ntext=Original draft\ncursor=4\ncheckedItems=5\n")
-        for stage in ("mobile", "desktop", "damaged"):
+        for stage in ("mobile", "desktop", "empty", "damaged"):
             if stage == "damaged":
                 path.write_text("[FieldNotes]\ntext=Original draft\nlibraryV1=broken\n")
                 original = path.read_bytes()
@@ -172,6 +172,22 @@ elif stage == "desktop":
     QTest.qWait(70)
     click("savedNote-0")
     assert editor.property("text") == "Revised draft"
+    click("deleteNote")
+    click("keepNote")
+    assert editor.property("text") == "Revised draft"
+    for _ in range(3):
+        click("deleteNote")
+        click("confirmDeleteNote")
+    assert item("notesList").property("count") == 0
+elif stage == "empty":
+    assert editor.property("text") == heading.property("text") == ""
+    click("browseNotes")
+    assert item("notesList").property("count") == 0
+    click("newNote")
+    editor.setProperty("text", "First after deletion")
+    QTest.qWait(120)
+    click("browseNotes")
+    assert item("notesList").property("count") == 1
 else:
     editor.setProperty("text", "Do not save over the damaged library")
     QTest.qWait(650)
