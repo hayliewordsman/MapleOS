@@ -1,6 +1,6 @@
 # maplOS 1.0 Beta 2 installer checks
 
-This branch is for testing. It does not publish an ISO, an update or a GitHub release.
+Use the [Beta 2 downloads](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.2) and [verification instructions](../release.md). Public OTA delivery remains disabled.
 
 > [!CAUTION]
 > The released 0.8 alpha, 1.0 alpha and 1.0 Beta 1 media can erase disks without
@@ -12,7 +12,7 @@ This branch is for testing. It does not publish an ISO, an update or a GitHub re
 
 A maplOS banner and a `fedora login` prompt mean the system reached the text
 greeter. There is no shared password. On a disposable Contabo test VPS you
-can leave the machine off and wait for a verified replacement. There is no
+can reinstall with the verified Beta 2 ISO. There is no
 need to recover an empty test installation first.
 
 If anything matters on that disk, stop and use the provider’s rescue
@@ -38,7 +38,7 @@ Select a picture for the full resolution.
 | **First login** | **Desktop after sign-in** |
 | [![Local sign-in at the maplos prompt](login.png)](login.png) | [![Hub and Notes open on the desktop](desktop.png)](desktop.png) |
 
-## What to check on future test media
+## What to check on Beta 2
 
 Use a disposable VM with a single new virtual disk. Keep a console open.
 

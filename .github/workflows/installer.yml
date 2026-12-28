@@ -8,6 +8,7 @@ on:
       - 'image/atomic/**'
       - 'image/session/SessionState.qml'
       - 'docs/brand/**'
+      - 'docs/release.md'
       - 'shell/**'
       - 'tests/installer_boot.py'
       - 'tests/installer_ui.py'
@@ -93,7 +94,7 @@ jobs:
           mkdir -p media
           cp --reflink=auto out/installer-*/bootiso/install.iso "media/${{ steps.shell.outputs.file }}"
           cd media
-          sha256sum *.iso
+          sha256sum *.iso | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: startsWith(github.ref, 'refs/heads/release/')
         with:

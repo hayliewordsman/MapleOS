@@ -10,7 +10,7 @@ VMs and VPSs. Future first-party hardware targets ARM64. See the [hardware roadm
 The v2 continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-**[1.0 Beta 2 installer testing](docs/beta2/README.md)** covers branding, disk confirmation and first sign-in. No Beta 2 ISO is published from this branch.
+**[1.0 Beta 2](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.2)** adds interactive disk confirmation, local administrator setup and a branded installer. See the [installation guide](docs/release.md) and [screenshots](docs/beta2/README.md).
 
 **[1.0 Beta 1](docs/beta1.md)** focuses on desktop testing, recovery and
 [installing signed updates](docs/updates.md). Public OTA delivery remains disabled.
@@ -51,7 +51,7 @@ Android tests and hardware requirements.
 ## Try maplOS
 
 > [!CAUTION]
-> **Data loss risk on x86-64 and ARM64. Do not boot this ISO on a computer or VPS with disks you need.**
+> **Older media only — 0.8 Alpha, 1.0 Alpha and 1.0 Beta 1. Do not boot these ISOs on a computer or VPS with disks you need.**
 > The installer can automatically erase and partition attached disks without asking, then reboot. Its configuration locks root and does not create a user. You may be unable to sign in. Earlier instructions describing interactive disk selection and account setup were incorrect.
 >
 > Use only a disposable VM with one new blank virtual disk, no physical disk passthrough and no other disks attached. Detach the ISO before the next boot. If installation has already started, do not run it again. Use your provider’s rescue console and backups for recovery.
