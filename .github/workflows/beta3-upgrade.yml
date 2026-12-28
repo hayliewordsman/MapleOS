@@ -9,7 +9,7 @@ permissions:
 jobs:
   upgrade:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
         with:
@@ -34,8 +34,34 @@ jobs:
           unlink part00
           unlink part01
           unlink part02
-      - name: Exercise local administrator and upgrade prerequisites
-        run: sudo python3 tests/upgrade_boot.py beta2.iso
+      - name: Locate the tested Beta 3 ISO
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/runs/52354274100"
+          test "$(gh api "$api" --jq .head_sha)" = b3e4820f030a38a3d856546c75e5fc3841490539
+          for i in {1..50}; do
+            result=$(gh api "$api/jobs" --jq '.jobs[] | select(.id==161929553581) | .conclusion')
+            case "$result" in
+              success) exit 0 ;;
+              cancelled|failure) exit 1 ;;
+            esac
+            sleep 30
+          done
+          exit 1
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52354274100
+          pattern: maplOS_v1.0.0_beta3_x86_64.iso
+          merge-multiple: true
+          path: media
+          digest-mismatch: error
+      - name: Test the installed upgrade and retained deployment
+        run: |
+          df -h /
+          sudo python3 tests/upgrade_boot.py beta2.iso media/maplOS_v1.0.0_beta3_x86_64.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:
