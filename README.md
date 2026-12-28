@@ -48,6 +48,13 @@ Android tests and hardware requirements.
 
 ## Try maplOS
 
+> [!CAUTION]
+> **Data loss risk on x86-64 and ARM64. Do not boot this ISO on a computer or VPS with disks you need.**
+> The installer can automatically erase and partition attached disks without asking, then reboot. Its configuration locks root and does not create a user. You may be unable to sign in. Earlier instructions describing interactive disk selection and account setup were incorrect.
+>
+> Use only a disposable VM with one new blank virtual disk, no physical disk passthrough and no other disks attached. Detach the ISO before the next boot. If installation has already started, do not run it again. Use your provider’s rescue console and backups for recovery.
+
+
 Get the [1.0 Beta 1 installers](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.1).
 Read the [media instructions](docs/release.md) before installing in a
 disposable VM. Back up important data. Public OTA delivery is disabled. See the [Contabo testing guide](docs/contabo.md) for local upgrades.

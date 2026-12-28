@@ -1,32 +1,15 @@
 # Contabo lab
 
-## Install once
+## Alpha and Beta 1 installation suspended
 
-Use a spare x86-64 VPS. The [Contabo Custom Images API](https://api.contabo.com/#tag/Images/operation/createCustomImage)
-accepts a direct URL for an ISO or QCOW2 image. Check your image quota, firmware,
-graphical console, networking details and rescue access first. The automated
-test reaches the installer menu with UEFI. It does not exercise Contabo's
-firmware, a disk install or the graphical session.
+> [!CAUTION]
+> **Data loss risk on x86-64 and ARM64. Do not boot this ISO on a computer or VPS with disks you need.**
+> The installer can automatically erase and partition attached disks without asking, then reboot. Its configuration locks root and does not create a user. You may be unable to sign in. Earlier instructions describing interactive disk selection and account setup were incorrect.
+>
+> Use only a disposable VM with one new blank virtual disk, no physical disk passthrough and no other disks attached. Detach the ISO before the next boot. If installation has already started, do not run it again. Use your provider’s rescue console and backups for recovery.
 
-1. Back up anything important off the VPS. An initial installation or
-   reprovisioning can overwrite the selected disk.
-2. Get the whole x86-64 ISO and verify its SHA-256 against the GitHub release.
-   Use the [release instructions](release.md) for split assets. A split part,
-   GitHub page or login-protected Actions link cannot serve as an ISO URL.
-3. If using Internet Archive, upload the verified ISO unchanged. Use the
-   original file's download URL, for example
-   `https://archive.org/download/ITEM_ID/maplOS_v1.0.0_beta1_x86_64.iso`.
-   Check it in a signed-out session and verify that the downloaded bytes
-   have the same checksum. Check whether Contabo follows the host's redirects.
-4. Choose Linux in Custom Images. After the import finishes, use the provider
-   console to run the installer, configure networking and create a local
-   administrator. No password or VPS access key is bundled. If using disk
-   encryption, confirm that the console can unlock it after a reboot.
-5. Boot from the installed disk. Verify networking, console login, the Sway
-   session and `sudo bootc status`. Keep a working rescue console and a tested
-   backup before changing deployments. Do not expose a password-only SSH
-   service. Set up your own authorized key and restrict access to your
-   administrative network. Verify a second SSH login before closing the console.
+Use the procedure below only for a working deployment with a known administrator,
+a backup and rescue access. Keep the ISO detached.
 
 ## Build a test update
 

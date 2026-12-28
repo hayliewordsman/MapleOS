@@ -1,6 +1,12 @@
-maplOS 1.0 Beta 1 is a desktop tester build. Start with the [tester guide](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.1/docs/beta1.md) and use a disposable VM. This build adds an update installer in Settings for future signed releases. Public OTA delivery remains disabled. Alpha users should use a new VM or the manual staging guide. Use the x86-64 ISO for a compatible Contabo VPS. The ARM64 image requires compatible UEFI firmware. Board-specific boot support is still experimental.
+> [!CAUTION]
+> **Data loss risk on x86-64 and ARM64. Do not boot this ISO on a computer or VPS with disks you need.**
+> The installer can automatically erase and partition attached disks without asking, then reboot. Its configuration locks root and does not create a user. You may be unable to sign in. Earlier instructions describing interactive disk selection and account setup were incorrect.
+>
+> Use only a disposable VM with one new blank virtual disk, no physical disk passthrough and no other disks attached. Detach the ISO before the next boot. If installation has already started, do not run it again. Use your provider’s rescue console and backups for recovery.
 
-**Back up first.** This is an interactive installer. Selecting a disk for installation can erase its contents. The automated boot check reaches the UEFI menu. A full Contabo installation, networking, graphical login and recovery still need testing. Keep the provider console available.
+maplOS 1.0 Beta 1 is a desktop tester build. Start with the [tester guide](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.1/docs/beta1.md) and use a disposable VM. This build adds an update installer in Settings for future signed releases. Public OTA delivery remains disabled. Alpha users should use a new VM or the manual staging guide. Keep this media off working VPSs. The ARM64 image requires compatible UEFI firmware. Board-specific boot support is still experimental.
+
+**Back up first.** The installer can automatically erase every attached disk. The automated boot check reaches the UEFI menu. A full Contabo installation, networking, graphical login and recovery still need testing. Keep the provider console available.
 
 - Choose `maplOS_v1.0.0_beta1_x86_64.iso` for x86-64 or `maplOS_v1.0.0_beta1_arm64.iso` for ARM64.
 - GitHub limits individual assets to less than 2 GiB. If the ISO is split, download every numbered part for your architecture and its matching checksum file into an empty folder. On Linux, run the following commands for x86-64. For ARM64, change the filename in the first line. For an unsplit ISO only the last check is needed.
