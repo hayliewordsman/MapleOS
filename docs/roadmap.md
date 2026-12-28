@@ -26,6 +26,22 @@ These are planned changes. Beta 4 remains the release baseline.
   narrow displays. Test launch, focus, restore, window selection and closing
   the last window with both pinned and unpinned apps.
 
+### mapl office
+
+- Restore a visible, draggable title bar with Minimize, Maximize or Restore,
+  and Close in Writer. Check each control with a mouse, including restoring
+  the window from the Dock and keeping both desktop bars accessible.
+- Replace the LibreOffice splash with the mapl office design on cold launch.
+  Check launches from All Apps, the suite home and document associations,
+  including when another module is already running.
+- Give Writer, Calc, Impress, Draw, Base and Math distinct mapl office icons.
+  Use the same icon for each module in All Apps, search, Overview and the
+  Dock. Keep existing documents, file associations and user preferences
+  intact. Retain LibreOffice credits and licence information in About.
+- Check all six modules on a fresh installation and an upgraded profile.
+  Verify that document windows have controls, dialogs stay usable and
+  upstream launchers do not appear as duplicates.
+
 ## Beta 3 development
 
 [mapl Fonts](beta3/README.md) adds local TTF and OTF preview and per-user
