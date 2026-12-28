@@ -1,4 +1,5 @@
 """Exercise real xdg-shell requests on the image compositor with no display."""
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -9,7 +10,9 @@ import time
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuick import QQuickWindow as QWindow
 from PySide6.QtTest import QTest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QObject
+from PySide6.QtQml import QQmlApplicationEngine
+from PIL import Image, ImageChops
 
 
 def sway(*args):
@@ -35,6 +38,24 @@ def check(name, zoom=False):
     assert area["y"] >= 48 and area["y"] + area["height"] <= 658
     if zoom:
         assert area["height"] == 610 and area["width"] == 1024
+
+
+def screen():
+    QTest.qWait(450)
+    return Image.open(BytesIO(subprocess.check_output(["grim", "-"]))).convert("RGB")
+
+
+def check_menu(name, launch):
+    before = screen()
+    launch()
+    after = screen()
+    box = ImageChops.difference(before, after).crop((0, 40, 1024, 665)).getbbox()
+    print(name, box, flush=True)
+    assert box and box[2] - box[0] >= 240
+    assert abs(box[0] + box[2] - 1024) < 8 and abs(box[1] + box[3] + 80 - 706) < 12
+    assert before.crop((0, 665, 1024, 768)) == after.crop((0, 665, 1024, 768))
+    subprocess.run(["wtype", "-k", "Escape"], check=True)
+    QTest.qWait(300)
 
 
 with tempfile.TemporaryDirectory() as base:
@@ -90,6 +111,25 @@ with tempfile.TemporaryDirectory() as base:
         subprocess.run(["wtype", "exit", "-k", "Return"], check=True)
         assert terminal.wait(timeout=4) == 0
         print("PASS Fedora Terminal, shell input and exit")
+        main.hide()
+        dialog.hide()
+        app.setDesktopFileName("org.mapleos.Session")
+        engine = QQmlApplicationEngine()
+        engine.setInitialProperties(dict(title="Maple Handset", liveSession=True,
+                                         shellOnly=True, minimized=True, overlayOpen=False))
+        engine.load(str(Path("shell/Preview.qml").resolve()))
+        desktop, = engine.rootObjects()
+        QTest.qWait(700)
+        assert desktop.width() == 1024
+        check_menu("Apps", lambda: desktop.runShortcut("apps"))
+        check_menu("System", lambda: desktop.findChild(QObject, "systemMenu").open())
+        desktop.openPersonal("App Market")
+        QTest.qWait(500)
+        field = desktop.findChild(QObject, "searchMarket")
+        subprocess.run(["wtype", "app"], check=True)
+        QTest.qWait(350)
+        assert field.property("text") == "app", "Market missed seat keyboard input"
+        print("PASS centred Wayland menus and keyboard input in App Market")
     finally:
         process.terminate()
         process.wait(timeout=8)

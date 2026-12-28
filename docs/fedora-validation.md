@@ -21,7 +21,6 @@ Beta 4 starts a dedicated graphical maplOS greeter on VT1. Enter your local
 username and then your password. The unprivileged greeter asks greetd to
 authenticate through PAM before launching the desktop. Ctrl+Alt+F3 opens a
 text console for recovery. Super+L in the desktop still uses swaylock.
-.
 
 To repeat the shell tests on a Linux host with [Sway and Qt](../image/atomic/README.md),
 run the following as an ordinary user.

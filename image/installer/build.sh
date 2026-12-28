@@ -38,6 +38,9 @@ cmp image/atomic/greetd.toml "$out/greetd.toml"
 podman run --rm --network none --entrypoint /bin/sh "$image" -ec '
     test -s /usr/share/applications/org.mapl.Fonts.desktop
     test -x /usr/bin/fc-list
+    test -x /usr/libexec/mapl-sway
+    test -f /usr/share/polkit-1/actions/org.mapl.android.policy
+    grep -Eh "(binder_linux|rust_binder)[.]ko" /usr/lib/modules/*/modules.dep /usr/lib/modules/*/modules.builtin || echo "No Binder module found"
     test -s /usr/share/waydroid-extra/images/system.img
     test -s /usr/share/waydroid-extra/images/vendor.img
     test -s /usr/share/mapleos/android/org.fdroid.fdroid.apk
