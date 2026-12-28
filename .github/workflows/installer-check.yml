@@ -2,7 +2,7 @@ name: Beta 2 installer checks
 on:
   push:
     branches: [qa/beta2-branding]
-    paths: ['image/installer/**', 'tests/installer_ui.py', '.github/workflows/installer-check.yml']
+    paths: ['image/installer/**', 'tests/installer_ui.py', 'tests/installed_boot.py', '.github/workflows/installer-check.yml']
 permissions:
   contents: read
 jobs:

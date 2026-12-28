@@ -1,4 +1,5 @@
 """Disposable x86-64 VM only. Never pass physical devices or publish the test seed."""
+import re
 import secrets
 import subprocess
 import sys
@@ -14,6 +15,15 @@ def type_line(send, line):
         send("sendkey " + key)
         time.sleep(.14)
     send("sendkey ret")
+
+
+def password_prompt(png):
+    # The 8px console font is easily misread at native resolution.
+    enlarged = subprocess.check_output(["convert", png, "-negate", "-resize", "250%",
+                                        "-bordercolor", "white", "-border", "20", "png:-"])
+    text = subprocess.check_output(["tesseract", "stdin", "stdout", "--psm", "6"],
+                                   input=enlarged, stderr=subprocess.DEVNULL).decode()
+    return re.search(r"(?im)^\s*password\s*:\s*\Z", text) is not None
 
 
 def install(iso, base, *, rehearsal=False):
@@ -70,7 +80,12 @@ poweroff
         type_line(send, "maplqa")
         time.sleep(2)
         # Only type the disposable password when the console actually prompts for it.
-        if "password:" not in shot(send, base, "prompt"):
+        for _ in range(5):
+            shot(send, base, "prompt")
+            if password_prompt(EVIDENCE / "prompt.png"):
+                break
+            time.sleep(1)
+        else:
             raise AssertionError("No password prompt")
         type_line(send, password)
         for _ in range(35):
