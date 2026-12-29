@@ -52,15 +52,45 @@ def latest(releases, channel, current):
     return max(candidates)[1] if candidates else None
 
 
-def browser():
+def managed_block(path, contents):
+    # Preserve user preferences, CSS and any unrelated profile files.
+    old = path.read_text() if path.exists() else ""
+    start, end = "/* maplOS begin */", "/* maplOS end */"
+    block = start + "\n" + contents.rstrip() + "\n" + end + "\n"
+    if start in old and end in old:
+        old = old.split(start, 1)[0] + old.split(end, 1)[1].lstrip("\n")
+    path.write_text(old.rstrip() + ("\n" if old.strip() else "") + block)
+
+
+def browser(light=False, url=None):
+    from base64 import b64encode
+    from urllib.parse import urlsplit
+    if url and urlsplit(url).scheme not in ("https", "http"):
+        raise ValueError("Unsupported link")
     profile = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "maplos/browser"
     chrome = profile / "chrome"
     chrome.mkdir(parents=True, exist_ok=True, mode=0o700)
-    (chrome / "userChrome.css").write_text((Path(__file__).parent / "themes/compact.css").read_text())
-    (profile / "user.js").write_text(
-        'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\nuser_pref("browser.startup.page", 3);\n'
-    )
-    os.execvp("firefox", ["firefox", "--profile", str(profile)])
+    here = Path(__file__).resolve().parent
+    theme = here / "themes"
+    leaf = here / "maple.svg"
+    if not leaf.is_file():
+        leaf = here.parents[1] / "shell/maple.svg"
+    palette = (["#f0e5db", "#fffaf4", "#f5ece4", "#30201c", "#f3d6c8", "#973f29"] if light else
+               ["#191617", "#211d1e", "#302829", "#f5eae0", "#5b3a34", "#e49b82"])
+    names = ("bg", "surface", "field", "ink", "selected", "accent")
+    variables = ":root {\n" + "".join(f"  --mapl-{k}: {v};\n" for k,v in zip(names, palette)) + "}\n"
+    compact = (theme / "compact.css").read_text()
+    user = chrome / "userChrome.css"
+    if user.exists() and user.read_text() == compact:
+        user.write_text("")
+    managed_block(user, variables + (theme / "browser.css").read_text() + compact)
+    logo = b64encode(leaf.read_bytes()).decode("ascii")
+    home = (theme / "newtab.css").read_text().replace("var(--mapl-leaf)", f"url(data:image/svg+xml;base64,{logo})")
+    managed_block(chrome / "userContent.css", home.replace("{\n", "{\n" + variables, 1))
+    managed_block(profile / "user.js",
+        'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
+        'user_pref("browser.startup.page", 3);\n')
+    os.execvp("firefox", ["firefox", "--profile", str(profile)] + ([url] if url else []))
 
 
 def flatpak_ids():
@@ -185,6 +215,12 @@ def work(action, key):
 
 if __name__ == "__main__":
     try:
-        print(work(*sys.argv[1:]))
+        if sys.argv[1] == "browser":
+            import configparser
+            prefs = configparser.ConfigParser(interpolation=None)
+            prefs.read(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "MapleOS/shell.ini")
+            browser(prefs.getboolean("Hub", "light", fallback=False), sys.argv[2] if len(sys.argv) == 3 else None)
+        else:
+            print(work(*sys.argv[1:]))
     except Exception:
         sys.exit(1)

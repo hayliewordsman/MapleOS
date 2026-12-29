@@ -1,0 +1,64 @@
+"""Launch the desktop apps in the disposable Fedora compositor test."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import time
+sys.path.insert(0, "image/atomic")
+import suite
+from tasks import records
+
+def windows():
+    tree = json.loads(subprocess.check_output(["swaymsg", "-rt", "get_tree"]))
+    return list(records(tree, -1))
+
+def launch(name, args, env):
+    print("Opening", name, flush=True)
+    job = subprocess.Popen(args, env=env)
+    try:
+        for _ in range(80):
+            if windows():
+                break
+            time.sleep(.25)
+        time.sleep(3)
+        rows = windows()
+        assert rows, name
+        print("WINDOWS", name, [(row["key"],row["title"]) for row in rows], flush=True)
+        subprocess.run(["grim", "/review/" + name + ".png"], check=True)
+    finally:
+        for row in windows():
+            subprocess.run(["swaymsg", f'[con_id={row["id"]}] kill'])
+        try:
+            job.wait(timeout=6)
+        except subprocess.TimeoutExpired:
+            job.terminate()
+        time.sleep(.6)
+
+with tempfile.TemporaryDirectory() as base:
+    runtime=Path(base)
+    os.environ.update(XDG_RUNTIME_DIR=base, WLR_BACKENDS="headless", WLR_RENDERER="pixman",
+                      WLR_LIBINPUT_NO_DEVICES="1", MOZ_ENABLE_WAYLAND="1", XDG_SESSION_TYPE="wayland")
+    config=runtime / "sway.conf"
+    config.write_text("output * mode 1280x900\n" + "\n".join(
+        line for line in Path("image/atomic/sway.conf").read_text().splitlines()
+        if not line.startswith("exec ")))
+    server=subprocess.Popen(["/out/mapl-sway","-c",str(config)])
+    try:
+        for _ in range(50):
+            time.sleep(.1)
+            sockets=list(runtime.glob("sway-ipc*.sock"))
+            if sockets:
+                break
+        os.environ["SWAYSOCK"]=str(sockets[0])
+        os.environ["WAYLAND_DISPLAY"]=next(p.name for p in runtime.glob("wayland-*") if p.is_socket())
+        keyboard=subprocess.Popen(["wtype","-s","130000"])
+        for module in suite.MODULES:
+            launch(module, *suite.command(module, False, False))
+        for light in (False, True):
+            launch("light" if light else "dark", ["python3", "-c",
+                f"import sys; sys.path.insert(0,'image/atomic'); import software; software.browser({light})"], os.environ)
+    finally:
+        server.terminate()
+        server.wait(timeout=10)

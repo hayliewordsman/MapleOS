@@ -10,6 +10,7 @@ echo '034ec4519326d6af5275814700dde46e852c5174614109affe4c86b2fbee062a  sway.tar
 tar -xzf sway.tar.gz
 cd sway-1.11
 patch -p1 < ../workarea.patch
+patch -p1 < ../minimize.patch
 cp ../workarea.c sway/tree/
 meson setup build --wrap-mode=nofallback --buildtype=release -Dswaybar=false -Dswaynag=false -Dman-pages=disabled -Dtray=disabled
 ninja -C build sway/sway

@@ -38,6 +38,14 @@ COPY shell/ /usr/share/mapleos/
 COPY image/atomic/themes/ /usr/share/mapleos/themes/
 COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/input_method.py image/atomic/typing_policy.py image/atomic/touch.py image/atomic/touch_panel.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py image/atomic/documents.py image/atomic/office.py image/atomic/suite.py image/atomic/devices.py image/atomic/ethernet.py image/atomic/services.py image/atomic/fileops.py image/atomic/fontviewer.py image/atomic/notifications.py image/atomic/communications.py image/atomic/bridge.py image/atomic/android.py image/atomic/updates.py image/atomic/software.py image/atomic/terminal.py /usr/share/mapleos/
 COPY image/atomic/greeter.py image/atomic/greeter.conf image/atomic/start-greeter image/atomic/run-greeter image/atomic/sway.conf image/atomic/start-session image/atomic/run-shell /usr/share/mapleos/
+COPY office/branding.py office/install.py /usr/libexec/mapl-office-art/
+COPY image/atomic/org.mapl.Browser.desktop /usr/share/applications/
+COPY image/atomic/mapleos-mimeapps.list /etc/xdg/
+RUN export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software && \
+    python3 /usr/libexec/mapl-office-art/branding.py /tmp/office-art /usr/share/mapleos && \
+    python3 /usr/libexec/mapl-office-art/install.py /tmp/office-art && \
+    test -s /usr/share/icons/hicolor/128x128/apps/thunderbird.png && \
+    install -Dm644 /usr/share/mapleos/MapleUI/fonts/mapl-Serif-SemiBold.ttf /usr/share/fonts/mapl/mapl-Serif-SemiBold.ttf
 COPY image/atomic/org.mapl.Fonts.desktop /usr/share/applications/org.mapl.Fonts.desktop
 RUN chmod 644 /usr/share/applications/org.mapl.Fonts.desktop && update-desktop-database /usr/share/applications
 COPY image/atomic/maple.desktop /usr/share/wayland-sessions/maple.desktop

@@ -1,0 +1,71 @@
+--- a/include/sway/tree/view.h
++++ b/include/sway/tree/view.h
+@@ -128,6 +128,7 @@
+ 	struct wl_listener request_move;
+ 	struct wl_listener request_resize;
+ 	struct wl_listener request_maximize;
++	struct wl_listener request_minimize;
+ 	struct wl_listener request_fullscreen;
+ 	struct wl_listener set_title;
+ 	struct wl_listener set_app_id;
+--- a/sway/desktop/xdg_shell.c
++++ b/sway/desktop/xdg_shell.c
+@@ -14,6 +14,7 @@
+ #include "sway/output.h"
+ #include "sway/tree/arrange.h"
+ #include "sway/tree/container.h"
++#include "sway/tree/root.h"
+ #include "sway/tree/view.h"
+ #include "sway/tree/workspace.h"
+ #include "sway/xdg_decoration.h"
+@@ -305,7 +306,8 @@
+ 		// XXX: https://github.com/swaywm/sway/issues/2176
+ 		wlr_xdg_surface_schedule_configure(xdg_surface);
+ 		wlr_xdg_toplevel_set_wm_capabilities(view->wlr_xdg_toplevel,
+-			XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN | XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE);
++			XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN | XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE |
++			XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE);
+ 		// TODO: wlr_xdg_toplevel_set_bounds()
+ 		return;
+ 	}
+@@ -384,6 +386,21 @@
+ 	wlr_scene_node_set_position(&popup->scene_tree->node, lx, ly);
+ }
+ 
++// Use the same scratchpad as the Dock so a client-side minimize is reversible.
++static void handle_request_minimize(struct wl_listener *listener, void *data) {
++	struct sway_xdg_shell_view *xdg = wl_container_of(listener, xdg, request_minimize);
++	struct sway_container *con = xdg->view.container;
++	if (!con || !con->pending.workspace || !container_is_floating(con)) {
++		return;
++	}
++	if (con->scratchpad) {
++		root_scratchpad_hide(con);
++	} else {
++		root_scratchpad_add_container(con, NULL);
++	}
++	transaction_commit_dirty();
++}
++
+ static void handle_request_maximize(struct wl_listener *listener, void *data) {
+ 	struct sway_xdg_shell_view *xdg_shell_view =
+ 		wl_container_of(listener, xdg_shell_view, request_maximize);
+@@ -473,6 +490,7 @@
+ 	view_unmap(view);
+ 
+ 	wl_list_remove(&xdg_shell_view->new_popup.link);
++	wl_list_remove(&xdg_shell_view->request_minimize.link);
+ 	wl_list_remove(&xdg_shell_view->request_maximize.link);
+ 	wl_list_remove(&xdg_shell_view->request_fullscreen.link);
+ 	wl_list_remove(&xdg_shell_view->request_move.link);
+@@ -523,6 +541,10 @@
+ 	wl_signal_add(&toplevel->base->events.new_popup,
+ 		&xdg_shell_view->new_popup);
+ 
++	xdg_shell_view->request_minimize.notify = handle_request_minimize;
++	wl_signal_add(&toplevel->events.request_minimize,
++			&xdg_shell_view->request_minimize);
++
+ 	xdg_shell_view->request_maximize.notify = handle_request_maximize;
+ 	wl_signal_add(&toplevel->events.request_maximize,
+ 			&xdg_shell_view->request_maximize);

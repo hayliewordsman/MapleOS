@@ -1,0 +1,46 @@
+/* Only the browser chrome. Leave the site's identity, permission and security controls intact. */
+:root:not([privatebrowsingmode]) {
+  --lwt-accent-color: var(--mapl-bg) !important;
+  --lwt-text-color: var(--mapl-ink) !important;
+  --toolbar-bgcolor: var(--mapl-surface) !important;
+  --toolbar-color: var(--mapl-ink) !important;
+  --toolbar-field-background-color: var(--mapl-field) !important;
+  --toolbar-field-color: var(--mapl-ink) !important;
+  --toolbar-field-focus-background-color: var(--mapl-field) !important;
+  --toolbar-field-focus-color: var(--mapl-ink) !important;
+  --toolbar-field-focus-border-color: var(--mapl-accent) !important;
+  --tab-selected-bgcolor: var(--mapl-selected) !important;
+  --tab-selected-textcolor: var(--mapl-ink) !important;
+  --toolbarbutton-hover-background: var(--mapl-selected) !important;
+  --toolbarbutton-border-radius: 10px !important;
+  --tab-border-radius: 11px !important;
+  --urlbarView-highlight-background: var(--mapl-selected) !important;
+  --urlbarView-highlight-color: var(--mapl-ink) !important;
+}
+:root:not([privatebrowsingmode]) :is(#navigator-toolbox, #TabsToolbar, #titlebar) {
+  font-family: "DM Sans", sans-serif !important;
+  background: var(--mapl-bg) !important;
+  color: var(--mapl-ink) !important;
+}
+:root:not([privatebrowsingmode]) :is(#nav-bar, #PersonalToolbar, #sidebar-box) {
+  background: var(--mapl-surface) !important;
+  color: var(--mapl-ink) !important;
+}
+:root:not([privatebrowsingmode]) .tab-background[selected] {
+  background: var(--mapl-selected) !important;
+  box-shadow: inset 0 -2px var(--mapl-accent) !important;
+}
+:root:not([privatebrowsingmode]) :is(#urlbar-background, #searchbar) {
+  background: var(--mapl-field) !important;
+  border-radius: 13px !important;
+}
+:root:not([privatebrowsingmode]) #urlbar[focused] > #urlbar-background {
+  outline: 2px solid var(--mapl-accent) !important;
+}
+:root:not([privatebrowsingmode]) :is(panel, menupopup, panelview) {
+  --panel-background: var(--mapl-surface) !important;
+  --panel-color: var(--mapl-ink) !important;
+  --panel-border-radius: 14px !important;
+  --panel-item-hover-bgcolor: var(--mapl-selected) !important;
+  font-family: "DM Sans", sans-serif !important;
+}

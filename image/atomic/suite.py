@@ -101,6 +101,6 @@ def command(module, compact, light):
     profile = config.absolute() / "mapl-office" / ("phone" if compact else "desktop") / theme
     configure(profile, install, compact, light)
     data_dirs = os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"
-    env = dict(os.environ, GTK_THEME=theme, SAL_USE_VCLPLUGIN="gtk3",
+    env = dict(os.environ, GTK_THEME=theme, GTK_CSD="1", SAL_USE_VCLPLUGIN="gtk3",
                XDG_DATA_DIRS=f"{Path(__file__).resolve().parent}:{data_dirs}")
     return [binary, "-env:UserInstallation=" + profile.as_uri(), "--" + module], env

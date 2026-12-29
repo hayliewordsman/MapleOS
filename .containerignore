@@ -30,3 +30,8 @@
 !image/atomic/sway/
 !image/atomic/sway/**
 !image/atomic/org.mapl.android.policy
+
+!image/atomic/org.mapl.Browser.desktop
+!image/atomic/mapleos-mimeapps.list
+!office/
+!office/*.py

@@ -9,7 +9,7 @@ from PySide6.QtQuick import QQuickItem
 from PySide6.QtSvg import QSvgGenerator, QSvgRenderer
 
 app = QGuiApplication([])
-shell = Path(__file__).resolve().parents[1] / "shell"
+shell = Path(sys.argv[2]) if len(sys.argv) > 2 else Path(__file__).resolve().parents[1] / "shell"
 out = Path(sys.argv[1])
 out.mkdir(parents=True, exist_ok=True)
 engine = QQmlApplicationEngine()

@@ -375,10 +375,10 @@ class Services(QObject):
             dict(name=v, key=k, group="Waydroid", issue=bundle_issue(k)) for k, v in STORES.items()
         ]
 
-    @Slot()
-    def browser(self):
+    @Slot(bool)
+    def browser(self, light):
         QProcess.startDetached(
-            "/usr/bin/python3", ["-c", "import software; software.browser()"], str(HERE)
+            "/usr/bin/python3", ["-c", "import software; software.browser(" + str(bool(light)) + ")"], str(HERE)
         )
 
     @Slot(str, str)

@@ -5,6 +5,8 @@ on:
       - 'image/atomic/sway/**'
       - 'image/atomic/sway.conf'
       - 'tests/workarea.py'
+      - 'tests/brand_session.py'
+      - 'office/*.py'
       - 'image/atomic/terminal.py'
       - '.github/workflows/workarea.yml'
   workflow_dispatch:
@@ -30,6 +32,18 @@ jobs:
             runuser -u tester -- dbus-run-session -- python3 tests/workarea.py
           '
 
+      - name: Check all six office modules and both browser themes
+        run: |
+          sudo podman run --rm -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
+            dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland qt6-qtsvg grim util-linux wtype dbus-daemon dejavu-sans-fonts firefox libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-base libreoffice-math libreoffice-gtk3 java-headless
+            useradd -m tester
+            chown tester /review
+            cd /code
+            ln -s /code/shell /usr/share/mapleos
+            QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 office/branding.py /tmp/art
+            QT_QPA_PLATFORM=offscreen python3 office/install.py /tmp/art
+            runuser -u tester -- dbus-run-session -- python3 tests/brand_session.py
+          '
       - uses: actions/upload-artifact@v4
         if: always()
         with:

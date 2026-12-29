@@ -1,0 +1,30 @@
+@-moz-document url("about:home"), url("about:newtab") {
+  body, #root {
+    --newtab-background-color: var(--mapl-bg) !important;
+    --newtab-text-primary-color: var(--mapl-ink) !important;
+    --newtab-background-color-secondary: var(--mapl-field) !important;
+    --newtab-primary-action-background: var(--mapl-accent) !important;
+    font-family: "DM Sans", sans-serif !important;
+    color: var(--mapl-ink) !important;
+    background-color: var(--mapl-bg) !important;
+  }
+  .logo-and-wordmark .logo {
+    background: var(--mapl-leaf) center / contain no-repeat !important;
+  }
+  .logo-and-wordmark .wordmark {
+    background: none !important;
+    width: auto !important;
+    height: auto !important;
+  }
+  .logo-and-wordmark .wordmark::after {
+    content: "mapl";
+    font: 600 52px "Fraunces", serif;
+    letter-spacing: -.025em;
+    color: var(--mapl-ink);
+  }
+  .search-wrapper .search-handoff-button, .top-site-outer .tile {
+    background-color: var(--mapl-field) !important;
+    color: var(--mapl-ink) !important;
+    border-radius: 18px !important;
+  }
+}

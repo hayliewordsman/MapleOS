@@ -444,7 +444,7 @@ ApplicationWindow {
     function openPersonal(name) {
         if (name === "Thunderbird") { services?.thunderbird(); return }
         if (name !== "App Market" && name !== "Browser") return
-        if (name === "Browser") { services?.browser(); return }
+        if (name === "Browser") { services?.browser(Style.light); return }
         scanApps()
         if (tablet) tabletPages.navigate(1)
         if (mobile) { phone.navigate(1); phone.activeApp = name }
