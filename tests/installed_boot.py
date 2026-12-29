@@ -46,18 +46,32 @@ def greeter_text(name):
 
 def desktop_checks(send, base):
     def expect(name, *words, missing=()):
+        def matches(text):
+            # OCR sometimes joins adjacent words, e.g. "All apps" → "Allapps".
+            compact = "".join(text.split())
+            return (all(word.replace(" ", "") in compact for word in words)
+                    and not any(word.replace(" ", "") in compact for word in missing))
+
         for _ in range(12):
             time.sleep(1)
             text = shot(send, base, name)
             text += subprocess.check_output([
                 "tesseract", EVIDENCE / (name + ".png"), "stdout", "--psm", "11"
             ], stderr=subprocess.DEVNULL, text=True).lower()
-            if all(word in text for word in words) and not any(word in text for word in missing):
+            if not matches(text):
+                enlarged = subprocess.check_output([
+                    "convert", EVIDENCE / (name + ".png"), "-negate", "-resize", "200%",
+                    "-colorspace", "Gray", "-threshold", "53%", "png:-"])
+                text += subprocess.check_output([
+                    "tesseract", "stdin", "stdout", "--psm", "11"
+                ], input=enlarged, stderr=subprocess.DEVNULL).decode().lower()
+            if matches(text):
+                print("PASS desktop", name, flush=True)
                 return
         raise AssertionError("Missing " + name)
 
     send("sendkey alt-f3")
-    expect("apps", "all apps")
+    expect("apps", "all apps", "app market")
     type_line(send, "market")
     expect("market", "app market", "aurora")
     type_text(send, "aurora")

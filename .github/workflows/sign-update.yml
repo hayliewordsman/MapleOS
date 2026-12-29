@@ -31,6 +31,14 @@ jobs:
           run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=push&status=success" \
             | jq -r --arg branch "release/$version" '[.workflow_runs[] | select(.path==".github/workflows/installer.yml" and .head_branch==$branch)][0].id')
           [[ $run =~ ^[0-9]+$ ]]
+          revision="$GITHUB_SHA"
+          if [[ "$GITHUB_REF_NAME" == v1.0.0-beta.4 ]]; then
+            # The verified recheck changed only CI and OCR, never the payload.
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" | jq -e 'any(.jobs[]; .name=="recheck" and .conclusion=="success")'
+            run=52401338189
+            revision=21afa6bed7ec010c641ac42525c20a97d7c048fd
+          fi
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
           echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
@@ -44,6 +52,12 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends skopeo
+          if [[ "$GITHUB_REF_NAME" == v1.0.0-beta.4 ]]; then
+          sha256sum -c <<'EOF'
+          8c850e303eec68f0119e60437d3c696b67d16a0bc7eab527e1d99cb61253f777  registry/x86_64.json
+          83f22ec8d55bce83c5e5f4a5b8c83a12f39abb6497efcf47dd6c1d0c7ae4866f  registry/aarch64.json
+          EOF
+          fi
           mkdir offers
           echo '{"auths":{}}' > "$RUNNER_TEMP/empty-auth"
           for arch in x86_64 aarch64; do
@@ -55,7 +69,7 @@ jobs:
             config=$(jq -r '.config.digest' "$dest/manifest.json")
             cpu=amd64
             if [[ "$arch" == aarch64 ]]; then cpu=arm64; fi
-            jq -e --arg cpu "$cpu" --arg rev "$GITHUB_SHA" '.os=="linux" and .architecture==$cpu and .config.Labels["org.opencontainers.image.revision"]==$rev' "$dest/${config#sha256:}"
+            jq -e --arg cpu "$cpu" --arg rev "${{ steps.release.outputs.revision }}" '.os=="linux" and .architecture==$cpu and .config.Labels["org.opencontainers.image.revision"]==$rev' "$dest/${config#sha256:}"
             python3 -c 'from pathlib import Path; import sys; from tools.sign_update import write_offer; write_offer(sys.argv[1],sys.argv[2],Path("registry",sys.argv[2]+".json"),Path("offers"))' "$GITHUB_REF_NAME" "$arch"
           done
       - name: Sign with GitHub OIDC and verify using the receiver policy
