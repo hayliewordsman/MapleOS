@@ -25,14 +25,14 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
-          run-id: 52574637353
+          run-id: 52626260786
           pattern: 'maplOS_v*beta5_x86_64.iso'
           path: media
           merge-multiple: true
           digest-mismatch: error
       - name: Test browser restarts on the actual installed Beta 5 image
         run: |
-          echo '8ff082aaf9421a49e4ed6e70346a3a0a824e51d1cb3dd225d5ce77593e13b1f2  media/maplOS_v1.0.0_beta5_x86_64.iso' | sha256sum -c -
+          echo 'bfad6c95c3f96a10e1c63d27bc3f38db99fa0259596a0f6c897929938377351c  media/maplOS_v1.0.0_beta5_x86_64.iso' | sha256sum -c -
           sudo python3 tests/installed_boot.py media/*iso
       - uses: actions/upload-artifact@v4
         if: always()

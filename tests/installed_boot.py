@@ -97,14 +97,17 @@ def desktop_checks(send, base):
         time.sleep(17)
         result = shot(send, base, label)
         print(label, result[:390], flush=True)
-        if "crash" in result or "gah." in result:
+        if any(word in result for word in ("crash", "gah.", "command not found", "administrator@", "maplqa@")):
             failed.append(label)
         send("sendkey ctrl-t")
         time.sleep(4)
         shot(send, base, label+"-newtab")
         send("sendkey ctrl-q")
+        time.sleep(2)
+        send("sendkey ret")
         time.sleep(5)
         shot(send, base, label+"-closed")
+        expect(label+"-shell", "copy", "paste")
     assert not failed, failed
     print("PASS installed browser restart checks", flush=True)
 
