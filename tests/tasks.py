@@ -48,6 +48,11 @@ class Tasks(unittest.TestCase):
                          ["thunderbird","thunderbird","libreoffice-writer","libreoffice-calc"])
         self.assertEqual(len(groups(rows,[],[])), 3)
 
+    def test_fedora_app_ids(self):
+        rows = list(records(dict(nodes=[client(1, "org.mozilla.firefox"),
+                       dict(client(2, "soffice.bin"), name="Select database")]), 99))
+        self.assertEqual([r["key"] for r in rows], ["firefox", "libreoffice-base"])
+
     def test_application_menu(self):
         with tempfile.TemporaryDirectory() as tmp:
             top, fallback = Path(tmp, "user"), Path(tmp, "system")

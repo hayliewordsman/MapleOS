@@ -22,7 +22,7 @@ KNOWN = {
     "org.gnome.snapshot": ("Camera", "photo", 4),
     "thunderbird": ("Thunderbird", "mail", 3),
     "org.mozilla.thunderbird": ("Thunderbird", "mail", 3),
-    "firefox": ("Firefox", "globe", 0),
+    "firefox": ("Browser", "globe", 3),
 }
 
 
@@ -36,6 +36,8 @@ def app_key(app, title):
     if key in MAIL_IDS:
         return "thunderbird"
     if re.fullmatch(r"(org\.)?libreoffice[.a-z-]*|soffice(?:\.bin)?", key):
+        if title == "Select database":
+            return "libreoffice-base"
         module = re.search(r"(?:^|[. -])(writer|calc|impress|draw|base|math)$", key)
         if not module:
             module = re.search(r"(?:libreoffice|mapl office) (writer|calc|impress|draw|base|math)$", title.lower())

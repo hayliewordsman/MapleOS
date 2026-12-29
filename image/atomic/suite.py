@@ -68,6 +68,7 @@ def configure(profile, install, compact, light):
         ET.SubElement(prop, "value").text = value
 
     set_value("Setup/Product", "ooName", "mapl office")
+    set_value("Office.Common/Misc", "FirstRun", "false")
     set_value("Office.Common/Misc", "ShowTipOfTheDay", "false")
     set_value("Office.Common/Appearance", "ApplicationAppearance", "1" if light else "2")
     icons = "colibre" if light else "colibre_dark"

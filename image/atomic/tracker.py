@@ -201,5 +201,7 @@ class Tracker(QObject):
         path = launcher(key, self.dirs)
         if key in self.pins and path and key in SUITE:
             self.launch_module(key)
+        elif key in self.pins and key == "firefox" and shutil.which("mapl-browser"):
+            QProcess.startDetached("mapl-browser", [])
         elif key in self.pins and path and shutil.which("gio"):
             QProcess.startDetached("gio", ["launch", path])
