@@ -1,0 +1,47 @@
+name: Exercise Beta 5 static Ethernet on installed Fedora
+on:
+  push:
+    branches: [qa/beta5-ethernet]
+    paths: ['tests/upgrade_boot.py', '.github/workflows/console.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable runner
+        run: |
+          if [[ "${{ runner.environment }}" == github-hosted ]]; then
+            sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc
+          fi
+          df -h /
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-gui ovmf tesseract-ocr tesseract-ocr-eng imagemagick xorriso
+      - name: Use the published Beta 4 media
+        run: |
+          set -euo pipefail
+          for part in 00 01 02; do
+            curl -fLsS --retry 3 "https://github.com/hayliewordsman/MapleOS/releases/download/v1.0.0-beta.4/maplOS_v1.0.0_beta4_x86_64.iso.part$part" -o "part$part" &
+          done
+          wait
+          cat part00 part01 part02 > beta4.iso
+          echo "e94ff4f1ad4caaeec3da10364e893663f3f94df1df8021194893442b7f8b9e6b  beta4.iso" | sha256sum -c -
+          unlink part00
+          unlink part01
+          unlink part02
+      - name: Test static address, DNS and reboot persistence
+        run: |
+          df -h /
+          sudo python3 tests/upgrade_boot.py beta4.iso
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upgrade-evidence
+          path: evidence/*.png
+          if-no-files-found: ignore
+          retention-days: 3
