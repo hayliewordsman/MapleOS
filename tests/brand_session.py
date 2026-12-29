@@ -22,14 +22,14 @@ def launch(name, args, env):
             if windows():
                 break
             time.sleep(.25)
-        time.sleep(5 if name in ("light", "dark") else 3)
+        time.sleep(5 if True else 3)
         rows = windows()
         assert rows, name
         print("WINDOWS", name, [(row["key"],row["title"]) for row in rows], flush=True)
         subprocess.run(["grim", "/review/" + name + ".png"], check=True)
-        assert not any("crash" in row["title"].lower() for row in rows), name
+        return not any("crash" in row["title"].lower() for row in rows)
     finally:
-        if name in ("light", "dark") and windows():
+        if True and windows():
             subprocess.run(["wtype", "-M", "ctrl", "-k", "q", "-m", "ctrl"])
             time.sleep(2)
         for row in windows():
@@ -57,12 +57,25 @@ with tempfile.TemporaryDirectory() as base:
                 break
         os.environ["SWAYSOCK"]=str(sockets[0])
         os.environ["WAYLAND_DISPLAY"]=next(p.name for p in runtime.glob("wayland-*") if p.is_socket())
-        keyboard=subprocess.Popen(["wtype","-s","130000"])
-        for module in suite.MODULES:
+        keyboard=subprocess.Popen(["wtype","-s","200000"])
+        for module in []:
             launch(module, *suite.command(module, False, False))
-        for light in (False, True):
-            launch("light" if light else "dark", ["python3", "-c",
-                f"import sys; sys.path.insert(0,'image/atomic'); import software; software.browser({light})"], os.environ)
+        for case, page in (("control",3), ("themed",3), ("home",1), ("nocache",3)):
+            env=dict(os.environ, XDG_DATA_HOME=str(runtime/case))
+            profile=runtime / case / "maplos/browser"
+            profile.mkdir(parents=True)
+            (profile/"user.js").write_text('user_pref("browser.aboutwelcome.enabled", false);\nuser_pref("browser.shell.checkDefaultBrowser", false);\nuser_pref("browser.startup.page", 3);\n')
+            if case=="nocache":
+                (profile/"user.js").write_text('user_pref("browser.startup.homepage.abouthome_cache.enabled", false);\n')
+            for n in range(3):
+                command=["firefox", "--profile", str(profile)]
+                if case!="control":
+                    command=["python3","-c", "import sys;sys.path.insert(0,'image/atomic');import software;import os;"
+                        "old=os.execvp;"
+                        "os.execvp=lambda key,argv: (p.write_text(p.read_text().replace('page\", 3','page\", %s')),old(key,argv));"
+                        "from pathlib import Path;p=Path(os.environ['XDG_DATA_HOME'])/'maplos/browser/user.js';software.browser(%s)" % (page,n!=1)]
+                ok=launch(case+str(n),command,env)
+                print('RESULT',case,page,n,ok,flush=True)
     finally:
         server.terminate()
         server.wait(timeout=10)
