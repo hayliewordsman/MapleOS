@@ -1,0 +1,66 @@
+name: Public Beta 4 downloads and receivers
+on:
+  push:
+    branches: [qa/beta4-public]
+    paths: ['.github/workflows/check-public.yml']
+permissions:
+  contents: read
+jobs:
+  public:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dfed2585400399f4f421ac438873d37b62e2bc1d
+          path: beta2
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: b3e4820f030a38a3d856546c75e5fc3841490539
+          path: beta3
+          persist-credentials: false
+      - name: Install the same pinned verifier as the published images
+        run: |
+          case "$(uname -m)" in
+            x86_64) abi=amd64; sha=51c91de4d1a42872db0067b48518175e8cb08f6c1d53c21bdc8cb1c552f53afe ;;
+            aarch64) abi=arm64; sha=c84ae4e7cf6e53144927a255cc74f160d737d916332d2e78eec681ec33b90977 ;;
+            *) exit 1 ;;
+          esac
+          curl -fsSL --retry 3 -o cosign "https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-$abi"
+          echo "$sha  cosign" | sha256sum -c -
+          sudo install -Dm755 cosign /usr/libexec/maplos-cosign
+      - name: Accept the public offer from both receivers
+        run: |
+          set -eu
+          for v in 2 3; do
+            PYTHONPATH="beta$v/image/atomic" python3 - "$v" <<'PY'
+          import sys, updates, platform
+          digest = {
+            'x86_64':'8c850e303eec68f0119e60437d3c696b67d16a0bc7eab527e1d99cb61253f777',
+            'aarch64':'83f22ec8d55bce83c5e5f4a5b8c83a12f39abb6497efcf47dd6c1d0c7ae4866f'
+          }
+          data=updates.offer('v1.0.0-beta.4',1,'1.0.0-beta.'+sys.argv[1])
+          assert data['digest']=='sha256:'+digest[platform.machine()]
+          print('PASS Beta',sys.argv[1],data['arch'],data['tag'],data['digest'])
+          PY
+          done
+      - name: Reassemble and hash the public media on each architecture
+        if: always()
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            x86_64) arch=x86_64; digest=e94ff4f1ad4caaeec3da10364e893663f3f94df1df8021194893442b7f8b9e6b ;;
+            aarch64) arch=arm64; digest=90a279353e318ab9bae6cbbc75dd30f1410b436eb3973f1acab7724e1e001c6c ;;
+          esac
+          base="https://github.com/hayliewordsman/MapleOS/releases/download/v1.0.0-beta.4"
+          iso="maplOS_v1.0.0_beta4_${arch}.iso"
+          for suffix in sha256 part00 part01 part02; do
+            curl -fLsS --retry 4 "$base/$iso.$suffix" -o "$iso.$suffix"
+          done
+          tail -n+2 "$iso.sha256" | sha256sum -c -
+          test "$(head -1 "$iso.sha256")" = "$digest  $iso"
+          cat "$iso".part0{0,1,2} | sha256sum | grep -F "$digest  -"
