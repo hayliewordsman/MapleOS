@@ -26,6 +26,12 @@ These are planned changes. Beta 4 remains the release baseline.
   narrow displays. Test launch, focus, restore, window selection and closing
   the last window with both pinned and unpinned apps.
 
+- **Text console** — Investigate the failed `systemd-vconsole-setup` unit
+  shown in the [Beta 4 VM test](https://github.com/hayliewordsman/MapleOS/actions/runs/52510023134).
+  Capture the unit journal and check installed keymaps, fonts and the
+  initramfs on a clean installation and an upgrade. Verify keyboard input
+  on a separate virtual console and keep the graphical login test.
+
 ### mapl office
 
 - Restore a visible, draggable title bar with Minimize, Maximize or Restore,
