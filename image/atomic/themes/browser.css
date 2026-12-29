@@ -47,3 +47,20 @@
 :root:not([privatebrowsingmode]) :is(.tab-label, #urlbar-input, .urlbarView-row:not([selected]) .urlbarView-title) {
   color: var(--mapl-ink) !important;
 }
+/* Firefox 162 uses a class for the expanding field. Keep its foreground,
+   background and search suggestions together when the OS theme changes. */
+:root:not([privatebrowsingmode]) #urlbar {
+  --urlbar-background-color: var(--mapl-field) !important;
+  --urlbar-background-color-focus: var(--mapl-field) !important;
+  --toolbar-field-border-color-focus: var(--mapl-accent) !important;
+  --toolbar-field-color-focus: var(--mapl-ink) !important;
+  --urlbarview-background-color: var(--mapl-field) !important;
+  color: var(--mapl-ink) !important;
+}
+:root:not([privatebrowsingmode]) #urlbar :is(.urlbar-background, .urlbar-input-container) {
+  background-color: var(--mapl-field) !important;
+  color: var(--mapl-ink) !important;
+}
+:root:not([privatebrowsingmode]) #urlbar .urlbarView-row:not([selected]) {
+  color: var(--mapl-ink) !important;
+}

@@ -4,6 +4,8 @@ on:
     paths:
       - 'image/atomic/sway/**'
       - 'image/atomic/sway.conf'
+      - 'image/atomic/themes/browser.css'
+      - 'image/atomic/themes/newtab.css'
       - 'tests/workarea.py'
       - 'tests/brand_session.py'
       - 'office/*.py'
