@@ -20,8 +20,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-        with:
-          persist-credentials: false
       - name: Build and test the image compositor with Wayland clients
         run: |
           sudo podman build --target compositor -t localhost/mapl-sway -f image/atomic/Containerfile .
