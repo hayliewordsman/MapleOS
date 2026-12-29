@@ -21,7 +21,7 @@ final class Store extends SQLiteOpenHelper {
     }
 
     private Store(Context c) {
-        super(c, "localtalk.db", null, 1);
+        super(c, "localtalk.db", null, 2);
         context = c;
         prefs = c.getSharedPreferences("profile", 0);
         self = prefs.getString("id", UUID.randomUUID().toString());
@@ -38,9 +38,27 @@ final class Store extends SQLiteOpenHelper {
             "body TEXT, label TEXT, mime TEXT, path TEXT, stamp INTEGER, UNIQUE(peer,mine,mid))");
         d.execSQL("CREATE INDEX threads ON msg(peer)");
         d.execSQL("CREATE INDEX queue ON msg(mine,state,peer)");
+        onUpgrade(d,1,2);
     }
 
-    public void onUpgrade(SQLiteDatabase d, int oldVersion, int newVersion) {}
+    public void onUpgrade(SQLiteDatabase d, int oldVersion, int newVersion) {
+        if (oldVersion < 2) {
+            d.execSQL("ALTER TABLE msg ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0");
+            // Keep only IDs so an acknowledgement lost before a local delete cannot restore the message.
+            d.execSQL("CREATE TABLE removed(peer TEXT, mid TEXT, PRIMARY KEY(peer,mid))");
+        }
+    }
+
+    void remove(String peer, String mid, boolean mine, String path) {
+        db.beginTransaction();
+        try {
+            if (!mine) db.execSQL("INSERT OR IGNORE INTO removed VALUES(?,?)",new Object[]{peer,mid});
+            db.execSQL("DELETE FROM msg WHERE peer=? AND mid=? AND mine=?",new Object[]{peer,mid,mine?1:0});
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        if (!path.isEmpty()) new File(context.getFilesDir(),path).delete();
+        Alerts.update(this,false);
+    }
 
     Cursor query(String sql, String... args) { return db.rawQuery(sql, args); }
 
@@ -49,7 +67,7 @@ final class Store extends SQLiteOpenHelper {
     }
 
     void add(String peer, String mid, boolean mine, String body, String label, String mime, String path) {
-        db.execSQL("INSERT INTO msg VALUES(?,?,?,?,?,?,?,?,?)", new Object[]{
+        db.execSQL("INSERT INTO msg(mid,peer,mine,state,body,label,mime,path,stamp) VALUES(?,?,?,?,?,?,?,?,?)", new Object[]{
             mid,peer,mine ? 1 : 0,mine ? 0 : 1,body,label,mime,path,System.currentTimeMillis()});
     }
 
@@ -62,8 +80,12 @@ final class Store extends SQLiteOpenHelper {
     void attach(String peer, Uri uri) throws IOException {
         ContentResolver r = context.getContentResolver();
         String label = uri.getLastPathSegment(), mime = r.getType(uri);
+        if (mime == null) mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(
+                android.webkit.MimeTypeMap.getFileExtensionFromUrl(uri.toString()).toLowerCase(Locale.ROOT));
         if ("content".equals(uri.getScheme())) {
-            Cursor c = r.query(uri, new String[]{OpenableColumns.DISPLAY_NAME},null,null,null);
+            Cursor c = null;
+            try { c = r.query(uri, new String[]{OpenableColumns.DISPLAY_NAME},null,null,null); }
+            catch (RuntimeException unsupported) { /* Some file managers only support streams. */ }
             if (c != null) {
                 try { if (c.moveToFirst()) label = c.getString(0); } finally { c.close(); }
             }
@@ -105,7 +127,7 @@ final class Store extends SQLiteOpenHelper {
         int size = in.readInt();
         Relay.check(body.length() <= 4096 && label.length() <= 160 && mime.length() <= 120
                 && (label.length() > 0 || (body.length() > 0 && size == 0)));
-        Cursor c = query("SELECT state FROM msg WHERE mine=0 AND peer=? AND mid=?",peer,mid);
+        Cursor c = query("SELECT state FROM msg WHERE mine=0 AND peer=? AND mid=? UNION ALL SELECT 1 FROM removed WHERE peer=? AND mid=?",peer,mid,peer,mid);
         try {
             if (c.moveToFirst()) {
                 Relay.copy(in,null,size);
@@ -122,6 +144,9 @@ final class Store extends SQLiteOpenHelper {
             person(peer,name);
             add(peer,mid,false,body,label,mime,file == null ? "" : file.getName());
             saved = true;
+            if (!peer.equals(Session.visiblePeer)) {
+                try { Alerts.update(this,true); } catch (RuntimeException unavailable) { /* Delivery still succeeded. */ }
+            }
             return 1;
         } finally { if (!saved && file != null) file.delete(); }
     }

@@ -20,16 +20,22 @@ import java.util.regex.*;
 public class Main extends Activity {
     static final int PAPER=0xfffffaf4, INK=0xff30201c, MUTED=0xff644f48,
         ROSE=0xffe49b82, CLAY=0xffa76756, CREAM=0xfff5eae0, PALE=0xfff0e5db, ACCENT=0xff762e1e;
-    static final int HOME=1, PEOPLE=2, CHAT=3, MEDIA=4, SETTINGS=5, PAGE=40;
+    static final int HOME=1, PEOPLE=2, CHAT=3, MEDIA=4, SETTINGS=5, OPTIONS=6, PINS=7;
     static final Pattern MARK=Pattern.compile("(\\*\\*|__|\\*)(.+?)\\1",Pattern.DOTALL);
-    static String clipboard="";
+    FrameLayout surface, overlay;
+    Cursor data;
+    TextView down;
+    boolean locked, verifying;
+    final ArrayList<Uri> shares=new ArrayList<Uri>();
+    Uri picked;
+    final Runnable launch=()->route(HOME);
     final Typeface[] fonts=new Typeface[7];
     Store store;
     LinearLayout root;
     ListView list;
     TextView connection;
     EditText draft;
-    int screen, page;
+    int screen;
     String peer="", contact="", picking="";
     boolean resumed;
     final Handler handler=new Handler();
@@ -90,15 +96,20 @@ public class Main extends Activity {
 
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Keep software surface buffers small on low-memory Jelly Bean tablets.
+        getWindow().setFormat(PixelFormat.RGB_565);
         store=Store.get(this);
         for (int i=3;i<=6;i++) fonts[i]=Typeface.createFromAsset(getAssets(),i+"00.ttf");
         if (state!=null) {
             peer=state.getString("peer","");
             contact=state.getString("contact","");
             picking=state.getString("picking","");
-            open(state.getInt("screen",HOME));
-            return;
-        }
+            screen=state.getInt("screen",HOME);
+            ArrayList<Uri> saved=state.getParcelableArrayList("shares");
+            if (saved!=null) shares.addAll(saved);
+        } else readIntent(getIntent());
+        if (Pin.enabled(store.prefs)) { lock(); return; }
+        if (screen!=0 || !shares.isEmpty()) { route(screen==0 ? HOME : screen); return; }
         FrameLayout splash=new FrameLayout(this);
         splash.setBackgroundColor(PAPER);
         splash.addView(text("localtalk for inmates",5,27,INK),new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
@@ -115,7 +126,7 @@ public class Main extends Activity {
         pad(brand,0,18);
         splash.addView(brand,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
         setContentView(splash);
-        handler.postDelayed(new Runnable(){ public void run(){ open(HOME); } },1050);
+        handler.postDelayed(launch,1050);
     }
     protected void onSaveInstanceState(Bundle b) {
         saveDraft();
@@ -123,6 +134,7 @@ public class Main extends Activity {
         b.putString("peer",peer);
         b.putString("contact",contact);
         b.putString("picking",picking);
+        b.putParcelableArrayList("shares",shares);
         super.onSaveInstanceState(b);
     }
     protected void onResume() {
@@ -130,15 +142,19 @@ public class Main extends Activity {
         resumed=true;
         Session.refresh=update;
         if (configured() && !store.prefs.getBoolean("paused",false)) startService(new Intent(this,Session.class));
-        refresh();
+        if (!locked) { refresh(); finishPick(); }
     }
     protected void onPause() {
+        epoch++;
         resumed=false;
         Session.refresh=null;
+        Session.visiblePeer=null;
         saveDraft();
+        if (Pin.enabled(store.prefs)) lock();
         super.onPause();
     }
     protected void onDestroy() {
+        closeList();
         handler.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
@@ -147,24 +163,46 @@ public class Main extends Activity {
         if (draft!=null) store.prefs.edit().putString("draft."+peer,draft.getText().toString()).apply();
     }
     public void onBackPressed() {
-        if (screen==MEDIA) open(CHAT);
+        if (locked) { moveTaskToBack(true); return; }
+        if (overlay!=null) { dismiss(); return; }
+        if (screen==MEDIA || screen==PINS) open(CHAT);
         else if (screen==HOME || !configured() || screen==0) super.onBackPressed();
-        else open(HOME);
+        else { shares.clear(); open(HOME); }
+    }
+
+    void closeList() {
+        Session.visiblePeer=null;
+        if (list!=null) { list.setOnScrollListener(null); list.setAdapter(null); }
+        if (data!=null) data.close();
+        data=null;
+        list=null;
+        connection=null;
+        down=null;
+    }
+
+    void route(int next) {
+        handler.removeCallbacks(launch);
+        if (locked) return;
+        open(shares.isEmpty() ? next : PEOPLE);
+        finishPick();
     }
 
     void open(int next) {
+        if (locked) return;
+        dismiss();
         saveDraft();
         draft=null;
-        page=0;
-        list=null;
-        connection=null;
+        closeList();
         screen=configured() ? next : SETTINGS;
         root=box(true);
         root.setBackgroundColor(PAPER);
         root.setFocusableInTouchMode(true);
-        setContentView(root);
+        surface=new FrameLayout(this);
+        surface.addView(root,-1,-1);
+        setContentView(surface);
         root.requestFocus();
         ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
+        if (screen==OPTIONS) { options(); return; }
         if (screen==SETTINGS) { setup(); return; }
         LinearLayout bar=box(false);
         pad(bar,12,9);
@@ -193,7 +231,8 @@ public class Main extends Activity {
         bar.addView(nav,dp(44),dp(44));
         gap(bar,10);
         LinearLayout heading=box(true);
-        TextView title=text(screen==HOME ? "conversations" : screen==PEOPLE ? "new chat" :
+        TextView title=text(screen==HOME ? "conversations" : screen==PEOPLE ? (shares.isEmpty() ? "new chat" : "send to") :
+                screen==PINS ? "pinned messages" :
                 screen==MEDIA ? "attachments" : contact.toLowerCase(Locale.ROOT),6,getResources().getConfiguration().screenWidthDp < 370 ? 19 : 23,INK);
         title.setSingleLine();
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -203,55 +242,291 @@ public class Main extends Activity {
         if (screen==CHAT) heading.setOnClickListener(v->open(MEDIA));
         stretch(bar,heading);
         if (screen==HOME) bar.addView(primary("new chat",v->open(PEOPLE)));
+        if (screen==CHAT) bar.addView(button("pins",v->open(PINS)));
         root.addView(bar);
         line(root);
-        list=new ListView(this);
+        list=new ListView(this) {
+            final Paint edge=new Paint();
+            float glow;
+            boolean atTop;
+            float lastY;
+            @Override public boolean dispatchTouchEvent(MotionEvent event) {
+                float y=event.getY();
+                if (event.getActionMasked()==MotionEvent.ACTION_MOVE && Math.abs(y-lastY)>1 &&
+                        !canScrollVertically(y>lastY ? -1 : 1)) {
+                    atTop=y>lastY;
+                    glow=1f;
+                    invalidate();
+                }
+                lastY=y;
+                return super.dispatchTouchEvent(event);
+            }
+            @Override protected boolean overScrollBy(int x,int y,int sx,int sy,int rx,int ry,
+                                                     int mx,int my,boolean touch) {
+                if (y!=0) {
+                    atTop=y<0;
+                    glow=1f;
+                    invalidate();
+                }
+                return super.overScrollBy(x,y,sx,sy,rx,ry,mx,my,touch);
+            }
+            @Override protected void dispatchDraw(Canvas canvas) {
+                super.dispatchDraw(canvas);
+                if (glow<.03f) return;
+                edge.setColor(ROSE);
+                edge.setAlpha((int)(190*glow));
+                float height=dp(5)*glow;
+                float y=atTop ? 0 : getHeight()-height;
+                canvas.drawRect(0,y,getWidth(),y+height,edge);
+                glow*=.87f;
+                postInvalidateDelayed(24);
+            }
+        };
+        list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        list.setScrollingCacheEnabled(false);
         list.setDivider(null);
         list.setCacheColorHint(Color.TRANSPARENT);
         list.setSelector(android.R.color.transparent);
         list.setStackFromBottom(screen==CHAT);
-        root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
-        if (screen==CHAT) composer();
+        FrameLayout content=new FrameLayout(this);
+        content.addView(list,-1,-1);
+        root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        if (screen==CHAT) {
+            down=primary("↓",v->latest());
+            down.setTypeface(Typeface.DEFAULT);
+            down.setTextSize(24);
+            down.setContentDescription("most recent message");
+            down.setVisibility(View.GONE);
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.BOTTOM|Gravity.RIGHT);
+            lp.setMargins(0,0,dp(10),dp(10));
+            content.addView(down,lp);
+            composer();
+        }
         refresh();
     }
 
-    void menu() {
-        Dialog d=new Dialog(this);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+    void dismiss() {
+        if (overlay!=null) {
+            surface.removeView(overlay);
+            overlay=null;
+            visible();
+        }
+    }
+
+    LinearLayout panel(String title,boolean drawer) {
+        dismiss();
+        ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
+        Session.visiblePeer=null;
+        overlay=new FrameLayout(this);
+        overlay.setBackgroundColor(0x74000000);
+        overlay.setOnClickListener(v->dismiss());
+        ScrollView scroll=new ScrollView(this);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setBackgroundColor(PAPER);
+        scroll.setClickable(true);
         LinearLayout body=box(true);
-        body.setBackgroundColor(PAPER);
-        pad(body,20,20);
-        body.addView(text("localtalk for inmates",6,23,INK));
-        gap(body,14);
-        body.addView(button("profile & network",v->{ d.dismiss(); open(SETTINGS); }),-1,-2);
-        gap(body,8);
+        pad(body,20,18);
+        body.addView(text(title,6,22,INK));
+        gap(body,12);
+        scroll.addView(body,new FrameLayout.LayoutParams(-1,-2));
+        int width=drawer ? Math.min(dp(310),getResources().getDisplayMetrics().widthPixels-dp(34)) : -1;
+        overlay.addView(scroll,new FrameLayout.LayoutParams(width,drawer ? -1 : -2,drawer ? Gravity.LEFT : Gravity.BOTTOM));
+        surface.addView(overlay,-1,-1);
+        if (drawer) scroll.setTranslationX(-width); else scroll.setTranslationY(dp(100));
+        scroll.animate().translationX(0).translationY(0).setDuration(180).start();
+        return body;
+    }
+
+    void option(LinearLayout body,String title,Runnable action) {
+        body.addView(button(title,v->{ dismiss(); action.run(); }),-1,-2);
+        gap(body,7);
+    }
+
+    void menu() {
+        LinearLayout body=panel("localtalk for inmates",true);
+        option(body,"profile & network",()->open(SETTINGS));
+        option(body,"app settings",()->open(OPTIONS));
         boolean paused=store.prefs.getBoolean("paused",false);
-        body.addView(button(paused ? "connect" : "go offline",v->{
-            d.dismiss();
+        option(body,paused ? "connect" : "go offline",()->{
             store.prefs.edit().putBoolean("paused",!paused).commit();
             Intent i=new Intent(this,Session.class);
             if (paused) startService(i); else stopService(i);
-        }),-1,-2);
-        d.setContentView(body);
-        d.show();
+        });
     }
 
+    void options() {
+        ScrollView scroll=new ScrollView(this);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        root.addView(scroll,-1,-1);
+        LinearLayout form=box(true);
+        scroll.addView(form);
+        pad(form,20,16);
+        form.addView(button("back",v->open(HOME)),-2,-2);
+        gap(form,14);
+        form.addView(text("app settings",6,26,INK));
+        CheckBox alerts=new CheckBox(this);
+        alerts.setTypeface(fonts[5]);
+        alerts.setTextColor(INK);
+        alerts.setText("message notifications");
+        alerts.setChecked(store.prefs.getBoolean("alerts",true));
+        alerts.setOnCheckedChangeListener((b,on)->{
+            store.prefs.edit().putBoolean("alerts",on).apply();
+            Alerts.update(store,false);
+        });
+        form.addView(alerts);
+        gap(form,12);
+        form.addView(text("app lock",6,22,INK));
+        form.addView(text("lock every time you leave localtalk, including when picking a file. use 4 to 6 digits.",4,15,MUTED));
+        gap(form,12);
+        EditText pin=digits("new pin"), repeat=digits("confirm pin");
+        form.addView(pin);
+        gap(form,8);
+        form.addView(repeat);
+        gap(form,10);
+        boolean enabled=Pin.enabled(store.prefs);
+        form.addView(primary(enabled ? "change pin" : "enable pin",v->{
+            String value=pin.getText().toString();
+            if (!value.matches("[0-9]{4,6}") || !value.equals(repeat.getText().toString())) {
+                toast("enter the same 4 to 6 digits twice"); return;
+            }
+            checkPin(value,true);
+        }));
+        if (enabled) {
+            gap(form,10);
+            form.addView(button("disable pin",v->{
+                if (verifying) return;
+                store.prefs.edit().remove("pinHash").remove("pinSalt").commit();
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                open(OPTIONS);
+            }));
+        }
+    }
+
+    EditText digits(String hint) {
+        EditText input=field(hint,"",6);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        input.setSaveEnabled(false);
+        return input;
+    }
+
+    void lock() {
+        handler.removeCallbacks(launch);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        if (locked) { if (lockField!=null) lockField.setText(""); return; }
+        locked=true;
+        dismiss();
+        closeList();
+        draft=null;
+        surface=null;
+        root=box(true);
+        root.setBackgroundColor(PAPER);
+        pad(root,24,14);
+        root.addView(text("unlock localtalk",6,25,INK));
+        gap(root,12);
+        EditText pin=lockField=digits("pin");
+        root.addView(pin);
+        gap(root,10);
+        root.addView(primary("unlock",v->{
+            String code=pin.getText().toString();
+            pin.setText("");
+            checkPin(code,false);
+        }));
+        ScrollView scroll=new ScrollView(this);
+        scroll.setBackgroundColor(PAPER);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.addView(root);
+        setContentView(scroll);
+    }
+
+    void checkPin(String code,boolean save) {
+        if (verifying) return;
+        if (store.prefs.getLong("again",0)>System.currentTimeMillis()) {
+            toast("try again in 30 seconds"); return;
+        }
+        if (!code.matches("[0-9]{4,6}")) { toast("enter 4 to 6 digits"); return; }
+        verifying=true;
+        final int attempt=epoch;
+        new Thread(()->{
+            boolean result=false;
+            try { result=save ? Pin.save(store.prefs,code) : Pin.verify(store.prefs,code); }
+            catch (Exception unavailable) { /* Stay locked if the provider is unavailable. */ }
+            final boolean ok=result;
+            runOnUiThread(()->{
+                verifying=false;
+                if (isFinishing() || isDestroyed()) return;
+                if (save && ok) {
+                    getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                    if (!resumed || attempt!=epoch) { lock(); return; }
+                    toast("pin saved");
+                    open(HOME);
+                } else if (!ok) toast(save ? "could not save pin" : "incorrect pin");
+                else if (resumed && attempt==epoch) {
+                    lockField=null;
+                    locked=false;
+                    route(screen==0 ? HOME : screen);
+                }
+            });
+        }).start();
+    }
+
+    int epoch;
+    EditText lockField;
     // Avoid the JP5S framework selection popup, including double-tap and long-press.
     EditText field(String hint,String value,int limit) {
         EditText e=new EditText(this) {
             public boolean onTextContextMenuItem(int id) { return false; }
             public boolean performLongClick() { return true; }
+            int anchor;
+            float x,y;
+            boolean dragging;
+            final Runnable word=()->{
+                if (this!=draft || !isFocused()) return;
+                String value=getText().toString();
+                int start=Math.min(anchor,value.length()),end=start;
+                while (start>0 && !Character.isWhitespace(value.charAt(start-1))) start--;
+                while (end<value.length() && !Character.isWhitespace(value.charAt(end))) end++;
+                setSelection(start,end);
+                dragging=true;
+                anchor=start;
+            };
             public boolean onTouchEvent(MotionEvent event) {
-                if (event.getAction()==MotionEvent.ACTION_UP) {
+                int offset=Math.max(0,getOffsetForPosition(event.getX(),event.getY()));
+                switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
                     requestFocus();
-                    int offset=getOffsetForPosition(event.getX(),event.getY());
-                    if (offset>=0) setSelection(offset);
+                    x=event.getX(); y=event.getY();
+                    anchor=offset;
+                    dragging=false;
+                    setSelection(anchor);
+                    if (this==draft) postDelayed(word,ViewConfiguration.getLongPressTimeout());
+                    break;
+                case MotionEvent.ACTION_MOVE:
+                    if (this==draft && Math.hypot(event.getX()-x,event.getY()-y)>dp(6)) {
+                        removeCallbacks(word);
+                        dragging=true;
+                        setSelection(Math.min(anchor,offset),Math.max(anchor,offset));
+                    }
+                    break;
+                case MotionEvent.ACTION_UP:
+                    removeCallbacks(word);
+                    if (!dragging) setSelection(offset);
                     ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(this,0);
+                    break;
+                case MotionEvent.ACTION_CANCEL:
+                    removeCallbacks(word);
                 }
                 return true;
             }
         };
+        e.setOverScrollMode(View.OVER_SCROLL_NEVER);
         e.setLongClickable(false);
+        e.setHighlightColor(ROSE);
+        e.setCustomSelectionActionModeCallback(new ActionMode.Callback() {
+            public boolean onCreateActionMode(ActionMode m,Menu menu) { return false; }
+            public boolean onPrepareActionMode(ActionMode m,Menu menu) { return false; }
+            public boolean onActionItemClicked(ActionMode m,MenuItem item) { return false; }
+            public void onDestroyActionMode(ActionMode m) {}
+        });
         e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         e.setTypeface(fonts[4]);
         e.setTextSize(16);
@@ -286,6 +561,7 @@ public class Main extends Activity {
     }
     void setup() {
         ScrollView scroll=new ScrollView(this);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         root.addView(scroll,-1,-1);
         LinearLayout form=box(true);
         scroll.addView(form);
@@ -334,27 +610,42 @@ public class Main extends Activity {
             (ip.startsWith("172.") && Integer.parseInt(parts[1])>=16 && Integer.parseInt(parts[1])<=31);
     }
     void copy(String value) {
-        clipboard=value;
-        toast("copied in localtalk");
+        try {
+            ((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE))
+                    .setPrimaryClip(ClipData.newPlainText("localtalk",value));
+            toast("copied");
+        } catch (RuntimeException e) { toast("clipboard unavailable"); }
     }
+
     void composer() {
         line(root);
         LinearLayout tools=box(false);
         pad(tools,8,2);
-        tools.addView(button("copy",v->copy(draft.getText().toString())));
+        tools.addView(button("copy",v->{
+            int a=draft.getSelectionStart(),b=draft.getSelectionEnd();
+            String body=draft.getText().toString();
+            copy(a==b ? body : body.substring(Math.min(a,b),Math.max(a,b)));
+        }));
         gap(tools,5);
         tools.addView(button("paste",v->{
-            if (clipboard.isEmpty()) toast("copy a message or draft first");
-            else draft.getText().insert(Math.max(0,draft.getSelectionStart()),clipboard);
+            try {
+                ClipData clip=((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+                CharSequence value=clip==null ? null : clip.getItemAt(0).getText();
+                if (value==null) { toast("no text to paste"); return; }
+                int a=draft.getSelectionStart(),b=draft.getSelectionEnd();
+                draft.getText().replace(Math.min(a,b),Math.max(a,b),value.toString());
+            } catch (RuntimeException unavailable) { toast("clipboard unavailable"); }
         }));
         for (String marker:new String[]{"**","*","__"}) {
             gap(tools,5);
             TextView b=button(marker.equals("**") ? "b" : marker.equals("*") ? "i" : "u",v->{
-                int pos=Math.max(0,draft.getSelectionStart());
+                int a=draft.getSelectionStart(),last=draft.getSelectionEnd();
+                int start=Math.min(a,last), end=Math.max(a,last);
                 if (draft.length()+2*marker.length()>4096) return;
-                draft.getText().insert(pos,marker+marker);
+                draft.getText().insert(end,marker);
+                draft.getText().insert(start,marker);
                 draft.requestFocus();
-                draft.setSelection(pos+marker.length());
+                draft.setSelection(start+marker.length(),end+marker.length());
                 ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(draft,0);
             });
             b.setText(format(marker+b.getText()+marker));
@@ -380,14 +671,14 @@ public class Main extends Activity {
                 store.send(peer,body);
                 draft.setText("");
                 saveDraft();
-                page=0;
                 refresh();
-                list.setSelection(list.getCount()-1);
+                latest();
             } catch (RuntimeException e) { toast("could not save message"); }
         }));
         root.addView(row);
     }
     static CharSequence format(String body) {
+        if (body.indexOf('*')<0 && body.indexOf("__")<0) return body;
         Matcher m=MARK.matcher(body);
         SpannableStringBuilder result=new SpannableStringBuilder();
         int offset=0;
@@ -404,39 +695,105 @@ public class Main extends Activity {
     }
 
     void choose() {
-        Dialog d=new Dialog(this);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout body=box(true);
-        pad(body,18,18);
-        body.setBackgroundColor(PAPER);
-        body.addView(text("attach up to 32 MB",6,22,INK));
+        LinearLayout body=panel("attach up to 32 MB",false);
         for (String type:new String[]{"image/*","video/*","*/*"}) {
-            gap(body,8);
-            body.addView(button(type.startsWith("image") ? "picture" : type.startsWith("video") ? "video" : "document",v->{
-                d.dismiss();
+            option(body,type.startsWith("image") ? "picture" : type.startsWith("video") ? "video" : "document",()->{
                 picking=peer;
                 try {
                     startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType(type)
                             .addCategory(Intent.CATEGORY_OPENABLE),1);
                 } catch (ActivityNotFoundException e) { toast("no file picker installed"); }
-            }),-1,-2);
+            });
         }
-        d.setContentView(body);
-        d.show();
     }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String action=intent.getAction();
+        if (Intent.ACTION_MAIN.equals(action)) return;
+        readIntent(intent);
+        screen=shares.isEmpty() ? HOME : PEOPLE;
+        if (!locked) route(screen);
+    }
+
+    void readIntent(Intent intent) {
+        shares.clear();
+        try {
+            if (Intent.ACTION_SEND.equals(intent.getAction())) {
+                Uri one=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (one!=null) shares.add(one);
+            } else if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+                ArrayList<Uri> many=intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                if (many!=null) shares.addAll(many);
+            } else return;
+            if (shares.isEmpty() && intent.getClipData()!=null) {
+                ClipData clip=intent.getClipData();
+                for (int i=0;i<clip.getItemCount();i++) shares.add(clip.getItemAt(i).getUri());
+            }
+            if (shares.isEmpty() || shares.size()>32) throw new IllegalArgumentException();
+            for (Uri uri:shares) validate(uri);
+        } catch (Exception bad) { shares.clear(); toast("select up to 32 accessible files"); }
+    }
+
+    void validate(Uri uri) throws java.io.IOException {
+        if ("content".equals(uri.getScheme()) && !"org.mapl.localtalk.files".equals(uri.getAuthority())) return;
+        if ("file".equals(uri.getScheme())) {
+            String path=new java.io.File(uri.getPath()).getCanonicalPath();
+            String storage=Environment.getExternalStorageDirectory().getCanonicalPath()+"/";
+            if (path.startsWith(storage) || path.startsWith("/storage/") ||
+                    path.startsWith("/mnt/sdcard/") || path.startsWith("/mnt/extsd/")) return;
+        }
+        throw new java.io.IOException("unsupported file source");
+    }
+
+    void confirm(Item person) {
+        LinearLayout body=panel("send to "+person.name.toLowerCase(Locale.ROOT),false);
+        for (Uri uri:shares) body.addView(text(uri.getLastPathSegment(),4,15,MUTED));
+        gap(body,10);
+        option(body,"send",()->{
+            ArrayList<Uri> files=new ArrayList<Uri>(shares);
+            shares.clear();
+            peer=person.id;
+            contact=person.name;
+            open(CHAT);
+            transfer(peer,files);
+        });
+        option(body,"cancel",()->{});
+    }
+
     protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
-        if (request!=1 || result!=RESULT_OK || data==null || data.getData()==null || picking.isEmpty()) return;
-        final String target=picking;
-        final Uri uri=data.getData();
-        toast("saving attachment");
+        if (request==1 && result==RESULT_OK && data!=null) {
+            picked=data.getData();
+            finishPick();
+        }
+    }
+
+    void finishPick() {
+        if (!resumed || locked || picked==null || picking.isEmpty()) return;
+        transfer(picking,Collections.singletonList(picked));
+        picked=null;
+        picking="";
+    }
+
+    void transfer(String target,List<Uri> files) {
+        toast("saving attachments");
         new Thread(()->{
-            try {
-                store.attach(target,uri);
-                Session.changed();
-            } catch (Exception e) { runOnUiThread(()->toast("could not save file · check storage and 32 MB limit")); }
+            int failed=0;
+            for (Uri uri:files) {
+                try { validate(uri); store.attach(target,uri); }
+                catch (Exception e) { failed++; }
+            }
+            final int errors=failed;
+            Session.changed();
+            runOnUiThread(()->{
+                if (screen==CHAT && target.equals(peer)) latest();
+                if (errors>0) toast("could not save "+errors+" · check storage and 32 MB limit");
+            });
         }).start();
     }
+
     void viewFile(Item item) {
         Uri uri=new Uri.Builder().scheme("content").authority("org.mapl.localtalk.files")
             .appendPath(item.path).appendQueryParameter("mime",item.mime)
@@ -448,111 +805,164 @@ public class Main extends Activity {
     }
 
     static class Item {
-        String id,name,body,label,mime,path,mid,action;
-        boolean mine,latest;
+        String id,name,body,label,mime,path,mid;
+        boolean mine,latest,pinned;
         int state;
         long stamp;
-        Item(String action) { this.action=action; }
         Item(Cursor c) {
             id=c.getString(0); name=c.getString(1);
             if (c.getColumnCount()==2) return;
             body=c.getString(2); label=c.getString(3); mime=c.getString(4);
             path=c.getString(5); mid=c.getString(6); mine=c.getInt(7)!=0;
-            state=c.getInt(8); stamp=c.getLong(9); latest=c.getInt(10)!=0;
+            state=c.getInt(8); stamp=c.getLong(9); latest=c.getInt(10)!=0; pinned=c.getInt(11)!=0;
         }
     }
 
-    ArrayList<Item> rows() {
+    Cursor rows() {
         String fields="SELECT p.id,p.name,m.body,m.label,m.mime,m.path,m.mid,m.mine,m.state,m.stamp,";
-        String join=" FROM msg m JOIN people p ON p.id=m.peer ";
-        String limit=" LIMIT "+(PAGE+1)+" OFFSET "+page*PAGE;
-        Cursor c;
+        String join=",m.pinned FROM msg m JOIN people p ON p.id=m.peer ";
         if (screen==PEOPLE) {
+            List<String> ids=new ArrayList<String>(Session.online.keySet());
             StringBuilder order=new StringBuilder("NULL");
-            for (String id:Session.online.keySet()) {
-                order.append(",");
-                order.append("'").append(id).append("'");
-            }
-            c=store.query("SELECT id,name FROM people ORDER BY id IN ("+order+") DESC,name COLLATE NOCASE"+limit);
-        } else if (screen==HOME) {
-            c=store.query(fields+"EXISTS(SELECT 1 FROM msg u WHERE u.peer=m.peer AND u.mine=0 AND u.state=1)"+
-                join+"WHERE m.rowid IN (SELECT max(rowid) FROM msg GROUP BY peer) ORDER BY m.rowid DESC"+limit);
-        } else {
-            c=store.query(fields+"m.rowid=(SELECT max(rowid) FROM msg WHERE peer=? AND mine=1)"+
-                join+"WHERE m.peer=?"+(screen==MEDIA ? " AND m.path<>''" : "")+" ORDER BY m.rowid DESC"+limit,peer,peer);
+            for (int i=0;i<ids.size();i++) order.append(",?");
+            return store.query("SELECT id,name FROM people ORDER BY id IN ("+order+") DESC,name COLLATE NOCASE",
+                    ids.toArray(new String[ids.size()]));
         }
-        ArrayList<Item> data=new ArrayList<Item>();
-        try { while (c.moveToNext()) data.add(new Item(c)); } finally { c.close(); }
-        if (data.size()>PAGE) data.set(PAGE,new Item(screen==CHAT ? "older messages" : "more"));
-        if (page>0) data.add(0,new Item("back"));
-        if (screen==CHAT) Collections.reverse(data);
-        if (data.isEmpty()) data.add(new Item(screen==HOME ? "start your first chat" :
-                screen==PEOPLE ? "waiting for people" : screen==MEDIA ? "no attachments yet" : "say hello"));
-        return data;
+        if (screen==HOME) {
+            return store.query(fields+"EXISTS(SELECT 1 FROM msg u WHERE u.peer=m.peer AND u.mine=0 AND u.state=1)"+
+                join+"WHERE m.rowid IN (SELECT max(rowid) FROM msg GROUP BY peer) ORDER BY m.rowid DESC");
+        }
+        String filter=screen==MEDIA ? " AND m.path<>''" : screen==PINS ? " AND m.pinned=1" : "";
+        return store.query(fields+"m.rowid=(SELECT max(rowid) FROM msg WHERE peer=? AND mine=1)"+
+                join+"WHERE m.peer=?"+filter+" ORDER BY m.rowid "+(screen==CHAT ? "ASC" : "DESC"),peer,peer);
+    }
+
+    boolean atBottom() {
+        if (list==null || list.getChildCount()==0) return true;
+        return list.getLastVisiblePosition()==list.getCount()-1 &&
+            list.getChildAt(list.getChildCount()-1).getBottom()<=list.getHeight()+1;
+    }
+
+    void latest() {
+        if (down==null) return;
+        list.setSelection(list.getCount()-1);
+        down.setVisibility(View.GONE);
+    }
+
+    void visible() {
+        if (down==null || data==null) return;
+        boolean bottom=atBottom();
+        down.setVisibility(bottom ? View.GONE : View.VISIBLE);
+        boolean focused=resumed && hasWindowFocus() && overlay==null;
+        Session.visiblePeer=focused && bottom ? peer : null;
+        if (!focused || data.getCount()==0) return;
+        boolean changed=false;
+        for (int i=0;i<list.getChildCount();i++) {
+            Object tag=list.getChildAt(i).getTag();
+            if (!(tag instanceof Item)) continue;
+            Item item=(Item)tag;
+            if (!item.mine && item.state==1) {
+                store.db.execSQL("UPDATE msg SET state=2 WHERE peer=? AND mid=? AND mine=0 AND state=1",
+                        new Object[]{item.id,item.mid});
+                item.state=2;
+                changed=true;
+            }
+        }
+        if (changed) Alerts.update(store,false);
     }
 
     void refresh() {
-        if (!resumed || list==null) return;
+        if (!resumed || locked || list==null) return;
         connection.setText(screen==CHAT ? (Session.online.containsKey(peer) ? "active" : "offline")+"  ·  view attachments" :
-            screen==MEDIA ? contact : Session.status);
+            (screen==MEDIA || screen==PINS) ? contact : Session.status);
         int first=list.getFirstVisiblePosition(), top=list.getChildCount()>0 ? list.getChildAt(0).getTop() : 0;
-        boolean bottom=screen==CHAT && list.getLastVisiblePosition()>=list.getCount()-1;
-        final ArrayList<Item> data=rows();
-        list.setAdapter(new BaseAdapter() {
-            public int getCount() { return data.size(); }
-            public Object getItem(int i) { return data.get(i); }
+        boolean bottom=screen==CHAT && atBottom();
+        list.setOnScrollListener(null);
+        Cursor old=data;
+        data=rows();
+        if (old!=null) old.close();
+        // CursorWindow bounds history storage independently of conversation length.
+        if (list.getAdapter()!=null) {
+            ((BaseAdapter)list.getAdapter()).notifyDataSetChanged();
+        } else list.setAdapter(new BaseAdapter() {
+            public int getCount() { return Math.max(1,data.getCount()); }
+            public Object getItem(int i) {
+                if (data.moveToPosition(i)) return new Item(data);
+                return null;
+            }
             public long getItemId(int i) { return i; }
             public View getView(int i,View recycled,ViewGroup parent) {
-                Item item=data.get(i);
-                if (item.action!=null) return action(item.action);
-                return screen==CHAT ? bubble(item) : entry(item);
+                Item item=(Item)getItem(i);
+                if (item==null) return empty();
+                View view;
+                if (screen==CHAT || screen==PINS) {
+                    Bubble bubble=recycled instanceof Bubble ? (Bubble)recycled : new Bubble();
+                    bubble.bind(item);
+                    view=bubble;
+                } else view=entry(item);
+                view.setTag(item);
+                return view;
             }
         });
-        if (bottom) list.setSelection(data.size()-1);
-        else if (first<data.size()) list.setSelectionFromTop(first,top);
+        if (bottom) latest();
+        else if (first<data.getCount()) list.setSelectionFromTop(first,top);
         if (screen==CHAT) {
             list.setOnScrollListener(new AbsListView.OnScrollListener() {
-                public void onScrollStateChanged(AbsListView v,int state) {}
-                public void onScroll(AbsListView v,int start,int visible,int total) {
-                    if (!resumed || v!=list || !hasWindowFocus()) return;
-                    for (int i=start;i<Math.min(data.size(),start+visible);i++) {
-                        Item item=data.get(i);
-                        if (item.action==null && !item.mine && item.state==1) {
-                            store.db.execSQL("UPDATE msg SET state=2 WHERE peer=? AND mid=? AND mine=0 AND state=1",
-                                    new Object[]{item.id,item.mid});
-                            item.state=2;
-                        }
-                    }
-                }
+                public void onScrollStateChanged(AbsListView v,int state) { visible(); }
+                public void onScroll(AbsListView v,int start,int count,int total) { visible(); }
             });
         }
     }
+
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
-        if (focus && screen==CHAT) refresh();
+        visible();
     }
-    View action(String label) {
+
+    View empty() {
         LinearLayout wrap=box(true);
         wrap.setGravity(Gravity.CENTER);
         pad(wrap,16,22);
-        if (label.equals("more") || label.equals("older messages") || label.equals("back")) {
-            wrap.addView(button(label,v->{
-                page+=label.equals("back") ? -1 : 1;
-                refresh();
-                list.setSelection(screen==CHAT ? list.getCount()-1 : 0);
-            }));
-        } else {
-            wrap.addView(text(label,6,22,INK),-2,-2);
-            gap(wrap,10);
-            if (screen==HOME) wrap.addView(text("tap new chat to find people nearby",4,15,MUTED),-2,-2);
-            if (screen==PEOPLE) wrap.addView(button("profile & network",v->open(SETTINGS)));
-        }
+        String label=screen==HOME ? "start your first chat" : screen==PEOPLE ? "waiting for people" :
+                screen==PINS ? "no pinned messages" : screen==MEDIA ? "no attachments yet" : "say hello";
+        wrap.addView(text(label,6,22,INK),-2,-2);
+        gap(wrap,10);
+        if (screen==HOME) wrap.addView(text("tap new chat to find people nearby",4,15,MUTED),-2,-2);
+        if (screen==PEOPLE) wrap.addView(button("profile & network",v->open(SETTINGS)));
         return wrap;
     }
+
+    void actions(Item item) {
+        LinearLayout body=panel("message",false);
+        TextView preview=text(item.path.isEmpty() ? item.body : item.label,4,15,MUTED);
+        preview.setMaxLines(2);
+        body.addView(preview);
+        gap(body,10);
+        option(body,"copy",()->copy(item.path.isEmpty() ? item.body : item.label));
+        option(body,item.pinned ? "unpin" : "pin",()->{
+            store.db.execSQL("UPDATE msg SET pinned=? WHERE peer=? AND mid=? AND mine=?",
+                    new Object[]{item.pinned?0:1,item.id,item.mid,item.mine?1:0});
+            refresh();
+        });
+        option(body,"delete",()->{
+            LinearLayout confirm=panel("delete on this tablet?",false);
+            confirm.addView(text(item.mine && item.state==0 ?
+                    "this will also remove the pending send from your queue." :
+                    "the other person’s copy will stay on their tablet.",4,16,MUTED));
+            gap(confirm,12);
+            option(confirm,"delete for me",()->{
+                store.remove(item.id,item.mid,item.mine,item.path);
+                refresh();
+            });
+            option(confirm,"cancel",()->{});
+        });
+    }
+
     String time(Item item) {
         return android.text.format.DateUtils.formatDateTime(this,item.stamp,
             android.text.format.DateUtils.FORMAT_SHOW_TIME|android.text.format.DateUtils.FORMAT_SHOW_DATE);
     }
+
     View entry(Item item) {
         LinearLayout row=box(false);
         pad(row,16,13);
@@ -580,30 +990,52 @@ public class Main extends Activity {
         if (screen==HOME && item.latest) row.addView(text("new",5,14,ACCENT));
         row.setOnClickListener(v->{
             if (screen==MEDIA) viewFile(item);
+            else if (!shares.isEmpty()) confirm(item);
             else { peer=item.id; contact=item.name; open(CHAT); }
         });
+        if (screen==MEDIA) row.setOnLongClickListener(v->{ actions(item); return true; });
         return row;
     }
     String kind(Item item) {
         return item.mime.startsWith("image/") ? "photo" : item.mime.startsWith("video/") ? "video" : "file";
     }
-    View bubble(Item item) {
-        LinearLayout wrap=box(true);
-        wrap.setGravity(item.mine ? Gravity.RIGHT : Gravity.LEFT);
-        pad(wrap,14,4);
-        boolean file=!item.path.isEmpty();
-        TextView message=text(file ? kind(item)+"  ·  "+item.label : format(item.body),4,17,item.mine ? CREAM : INK);
-        message.setMaxWidth(Math.max(dp(180),list.getWidth()*4/5));
-        message.setBackground(shape(item.mine ? CLAY : ROSE,18));
-        pad(message,14,9);
-        message.setOnClickListener(v->{ if (file) viewFile(item); else copy(item.body); });
-        message.setContentDescription(file ? "open "+item.label : item.body+" · tap to copy");
-        wrap.addView(message,-2,-2);
-        if (item.mine && item.latest) {
-            TextView state=text(new String[]{"pending","delivered","seen"}[item.state],3,13,MUTED);
+    final class Bubble extends LinearLayout {
+        final TextView message, pinned, state;
+        final GradientDrawable background=shape(ROSE,18);
+        Item item;
+
+        Bubble() {
+            super(Main.this);
+            setOrientation(VERTICAL);
+            pad(this,14,4);
+            pinned=text("pinned",5,12,ACCENT);
+            message=text("",4,17,INK);
+            message.setBackground(background);
+            pad(message,14,9);
+            message.setOnClickListener(v->{
+                if (item.path.isEmpty()) copy(item.body); else viewFile(item);
+            });
+            message.setOnLongClickListener(v->{ actions(item); return true; });
+            state=text("",3,13,MUTED);
             pad(state,6,2);
-            wrap.addView(state,-2,-2);
+            addView(pinned,-2,-2);
+            addView(message,-2,-2);
+            addView(state,-2,-2);
         }
-        return wrap;
+
+        void bind(Item row) {
+            item=row;
+            setGravity(row.mine ? Gravity.RIGHT : Gravity.LEFT);
+            boolean file=!row.path.isEmpty();
+            message.setMaxWidth(Math.max(dp(180),list.getWidth()*4/5));
+            message.setText(file ? kind(row)+"  ·  "+row.label : format(row.body));
+            message.setTextColor(row.mine ? CREAM : INK);
+            background.setColor(row.mine ? CLAY : ROSE);
+            message.setContentDescription(file ? "open "+row.label : null);
+            pinned.setVisibility(row.pinned ? VISIBLE : GONE);
+            boolean show=screen==CHAT && row.mine && row.latest;
+            state.setVisibility(show ? VISIBLE : GONE);
+            if (show) state.setText(row.state==0 ? "pending" : row.state==1 ? "delivered" : "seen");
+        }
     }
 }

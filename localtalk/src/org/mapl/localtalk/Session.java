@@ -10,6 +10,7 @@ public class Session extends Service {
     static volatile Map<String,String> online = Collections.emptyMap();
     static volatile String status = "offline";
     static volatile Runnable refresh;
+    static volatile String visiblePeer;
     private Store store;
     private volatile int generation;
     private volatile Relay relay;
