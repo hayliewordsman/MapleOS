@@ -14,7 +14,7 @@ permissions:
   contents: read
 jobs:
   desktop:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +44,7 @@ jobs:
             ln -s /code/shell /usr/share/mapleos
             QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 office/branding.py /tmp/art
             QT_QPA_PLATFORM=offscreen python3 office/install.py /tmp/art
+            runuser -u tester -- bwrap --unshare-all --ro-bind /usr /usr --symlink usr/lib64 /lib64 --dev /dev /usr/bin/true
             runuser -u tester -- dbus-run-session -- python3 tests/brand_session.py
           '
       - uses: actions/upload-artifact@v4
