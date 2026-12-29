@@ -18,7 +18,7 @@
   }
   .logo-and-wordmark .wordmark::after {
     content: "mapl";
-    font: 600 52px "Fraunces", serif;
+    font: 600 52px "mapl Serif", "Fraunces", serif;
     letter-spacing: -.025em;
     color: var(--mapl-ink);
   }

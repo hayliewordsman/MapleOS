@@ -89,6 +89,8 @@ def browser(light=False, url=None):
     managed_block(chrome / "userContent.css", home.replace("{\n", "{\n" + variables, 1))
     managed_block(profile / "user.js",
         'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
+        'user_pref("browser.aboutwelcome.enabled", false);\n'
+        'user_pref("browser.shell.checkDefaultBrowser", false);\n'
         'user_pref("browser.startup.page", 3);\n')
     os.execvp("firefox", ["firefox", "--profile", str(profile)] + ([url] if url else []))
 

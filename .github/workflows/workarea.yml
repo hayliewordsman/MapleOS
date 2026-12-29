@@ -22,9 +22,9 @@ jobs:
           persist-credentials: false
       - name: Build and test the image compositor with Wayland clients
         run: |
-          sudo podman build --target compositor -t localhost/mapl-sway -f image/atomic/Containerfile .
+          sudo podman --runtime=runc --cgroup-manager=cgroupfs build --target compositor -t localhost/mapl-sway -f image/atomic/Containerfile .
           mkdir review
-          sudo podman run --rm -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
+          sudo podman --runtime=runc --cgroup-manager=cgroupfs run --rm -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
             dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland qt6-qtsvg grim python3-pillow util-linux vte291 gobject-introspection python3-gobject gtk3 wtype dbus-daemon dejavu-sans-fonts
             useradd -m tester
             chown tester /review
@@ -36,12 +36,13 @@ jobs:
         run: |
           # GTK's glycin loader and Firefox start their own user namespaces.
           # Allow nesting only in this disposable CI container, with no host credentials.
-          sudo podman run --rm --security-opt=seccomp=unconfined --security-opt=apparmor=unconfined -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
+          sudo podman --runtime=runc --cgroup-manager=cgroupfs run --rm --security-opt=seccomp=unconfined --security-opt=apparmor=unconfined -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
             dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland qt6-qtsvg grim util-linux wtype dbus-daemon dejavu-sans-fonts firefox libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-base libreoffice-math libreoffice-gtk3 java-headless
             useradd -m tester
             chown tester /review
             cd /code
             ln -s /code/shell /usr/share/mapleos
+            install -Dm644 shell/MapleUI/fonts/mapl-Serif-SemiBold.ttf /usr/share/fonts/mapl/mapl-Serif-SemiBold.ttf
             QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 office/branding.py /tmp/art
             QT_QPA_PLATFORM=offscreen python3 office/install.py /tmp/art
             runuser -u tester -- bwrap --unshare-all --ro-bind /usr /usr --symlink usr/lib64 /lib64 --dev /dev /usr/bin/true
