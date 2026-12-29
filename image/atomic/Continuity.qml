@@ -258,6 +258,7 @@ Preview {
         title: "Maple Desktop"
         visible: handset.docked
         shellOnly: true
+        notesRunning: handset.notesRunning
         onRequestNotes: handset.activateEditor()
         onHideNotes: minimized = true
         onClosing: event => { event.accepted = false }
@@ -277,6 +278,7 @@ Preview {
         onVisibleChanged: if (visible) handset.layoutRequested()
         onClosing: event => {
             event.accepted = false
+            handset.notesRunning = false
             handset.workspace.minimized = true
         }
         Shortcut { sequence: "Ctrl+Shift+H"; onActivated: {

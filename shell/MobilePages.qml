@@ -157,6 +157,7 @@ SwipeView {
                         Tile {
                             visible: !launcher.modelData.themeIcon
                             anchors.horizontalCenter: parent.horizontalCenter
+                            appKey: launcher.modelData.key || (launcher.modelData.name === "Thunderbird" ? "email" : "")
                             symbol: launcher.modelData.icon; tone: launcher.modelData.tone
                             raised: true; size: launcher.height > 90 ? 56 : 40
                         }

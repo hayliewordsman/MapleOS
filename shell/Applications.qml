@@ -167,7 +167,7 @@ Popup {
                         spacing: 12
                         Tile {
                             visible: !result.modelData.themeIcon
-                            size: 34; symbol: result.modelData.icon; tone: result.modelData.tone
+                            appKey: result.modelData.key; size: 34; symbol: result.modelData.icon; tone: result.modelData.tone
                         }
                         Button {
                             visible: !!result.modelData.themeIcon

@@ -63,17 +63,11 @@ Item {
                         contentItem: GridLayout {
                             columns: home.compact ? 2 : 1
                             columnSpacing: 9; rowSpacing: 2
-                            Rectangle {
-                                implicitWidth: home.compact ? 28 : 36
-                                implicitHeight: implicitWidth
-                                radius: 10
-                                color: Style.backgrounds[tile.modelData[3]]
-                                Glyph {
-                                    anchors.centerIn: parent
-                                    symbol: tile.modelData[2]
-                                    size: home.compact ? 16 : 21
-                                    tint: Style.tints[tile.modelData[3]]
-                                }
+                            Tile {
+                                size: home.compact ? 28 : 36
+                                appKey: "libreoffice-" + tile.modelData[0].toLowerCase()
+                                symbol: tile.modelData[2]
+                                tone: tile.modelData[3]
                             }
                             MapleText {
                                 Layout.fillWidth: true; elide: Text.ElideRight

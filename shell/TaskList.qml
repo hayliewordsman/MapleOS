@@ -76,6 +76,7 @@ ListView {
                 spacing: 10
                 Tile {
                     Layout.leftMargin: 5
+                    appKey: item.task.key || (item.task.label === "Office" ? "office" : "")
                     symbol: item.task.icon
                     tone: item.task.tone
                     size: 38

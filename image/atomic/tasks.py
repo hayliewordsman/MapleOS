@@ -7,6 +7,7 @@ from pathlib import Path
 
 KNOWN = {
     "org.maplos.terminal": ("Terminal", "square-terminal", 4),
+    "libreoffice-startcenter": ("mapl office", "file", 1),
     "libreoffice-writer": ("Writer", "file", 3),
     "libreoffice-calc": ("Calc", "layout-grid", 2),
     "libreoffice-impress": ("Impress", "panels-top-left", 0),
@@ -25,6 +26,21 @@ KNOWN = {
 }
 
 
+MAIL_IDS = {"thunderbird", "org.mozilla.thunderbird", "net.thunderbird.thunderbird"}
+
+
+def app_key(app, title):
+    key = app.lower()
+    if key in MAIL_IDS:
+        return "thunderbird"
+    if re.fullmatch(r"(org\.)?libreoffice[.a-z-]*|soffice(?:\.bin)?", key):
+        module = re.search(r"(?:^|[. -])(writer|calc|impress|draw|base|math)$", key)
+        if not module:
+            module = re.search(r"(?:libreoffice|mapl office) (writer|calc|impress|draw|base|math)$", title.lower())
+        return "libreoffice-" + module[1] if module else "libreoffice-startcenter"
+    return app
+
+
 def records(node, owner, hidden=False, output="", workspace=""):
     """Walk tiled, floating and scratchpad branches, including Wayland clients with PID 0."""
     if node.get("type") == "output":
@@ -35,7 +51,7 @@ def records(node, owner, hidden=False, output="", workspace=""):
     if node.get("shell") and node.get("pid") != owner:
         ident = node["id"]
         app = node.get("app_id") or (node.get("window_properties") or {}).get("class")
-        key = app or f"window-{ident}"
+        key = app_key(app, node.get("name") or "") if app else f"window-{ident}"
         label = (
             key.removeprefix("waydroid.").removeprefix("waydroid-").removesuffix(".exe")
         )

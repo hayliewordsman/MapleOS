@@ -39,6 +39,15 @@ class Tasks(unittest.TestCase):
         self.assertEqual(action(rows[0], "hide"), "[con_id=2] move scratchpad")
         self.assertIsNone(action(rows[-1], "hide"))
 
+    def test_office_and_thunderbird(self):
+        entries = [client(1, "net.thunderbird.Thunderbird"), client(2, "thunderbird"),
+                   client(3, "libreoffice"), client(4, "libreoffice-calc")]
+        entries[2]["name"] = "Test.odt — mapl office Writer"
+        rows = list(records(dict(nodes=entries),99))
+        self.assertEqual([r["key"] for r in rows],
+                         ["thunderbird","thunderbird","libreoffice-writer","libreoffice-calc"])
+        self.assertEqual(len(groups(rows,[],[])), 3)
+
     def test_application_menu(self):
         with tempfile.TemporaryDirectory() as tmp:
             top, fallback = Path(tmp, "user"), Path(tmp, "system")

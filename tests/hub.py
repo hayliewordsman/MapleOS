@@ -71,6 +71,33 @@ def centred(name):
                + popup.property("height") - window.property("workHeight")) <= 1
     assert popup.property("y") >= window.property("workTop")
 
+def check_dock():
+    ids = ["thunderbird", "libreoffice-writer", "waydroid.org.example.chat", "wine.exe"]
+    ids.extend("org.test.App" + str(i) for i in range(32))
+    tasks = [dict(key=key,label=key,icon="file",tone=1,windows=[dict(id=n+1,key=key,icon="file",tone=1,label=key,title=key,focused=False,hidden=True)])
+             for n,key in enumerate(ids)]
+    tasks[0]["label"] = "Thunderbird"
+    window.setProperty("tasks", tasks)
+    QTest.qWait(180)
+    assert item("dockNext").isVisible() and item("dock").width() <= window.width()
+    assert item("dockthunderbird") and not item("dockThunderbird")
+    assert all(item("dock" + key) for key in ids)
+    assert item("docklibreoffice-writer").property("contentItem").property("artwork").endswith("writer.svg")
+    click("dockNext")
+    assert item("dockViewport").property("contentX") > 0
+    click("dockPrevious")
+    actions = []
+    window.taskAction.connect(lambda ident,verb: actions.append((ident,verb)))
+    click("dockwine.exe")
+    assert actions == [(4, "focus")], actions
+    window.setProperty("tasks", [])
+    QTest.qWait(120)
+    assert not item("dockNext").isVisible() and item("dockThunderbird")
+    assert item("dockViewport").property("contentX") == 0
+    print("PASS Dock overflow, hidden app restore, module artwork and Thunderbird grouping")
+
+
+check_dock()
 assert not item("dockMessages") and not item("hubInbox").property("showTexts")
 check_mark("headerWordmark")
 overview, hub = item("desktopOverview"), item("hub")

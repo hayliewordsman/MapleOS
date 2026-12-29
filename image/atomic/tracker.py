@@ -10,7 +10,7 @@ from PySide6.QtCore import QObject, QProcess, QSettings, QStandardPaths, QTimer,
 from PySide6.QtGui import QIcon
 from suite import MODULES
 from software import FLATPAKS, flatpak_ids
-from tasks import action, applications, groups, launcher, records, snap_commands
+from tasks import MAIL_IDS, action, applications, groups, launcher, records, snap_commands
 
 
 SUITE = {"libreoffice-" + name: name for name in MODULES}
@@ -167,11 +167,11 @@ class Tracker(QObject):
 
     def scan(self):
         entries = [entry for entry in applications(self.dirs)
-                   if entry["key"].lower() not in {"thunderbird", "org.mozilla.thunderbird"}] if shutil.which("gio") else []
+                   if entry["key"].lower() not in MAIL_IDS | {"libreoffice-startcenter"}] if shutil.which("gio") else []
         for entry in entries:
             if entry["key"] in SUITE:
                 entry["name"] = "mapl office " + SUITE[entry["key"]].capitalize()
-            if not QIcon.hasThemeIcon(entry["themeIcon"]):
+            if entry["key"] in SUITE or not QIcon.hasThemeIcon(entry["themeIcon"]):
                 entry["themeIcon"] = ""
         if shutil.which("flatpak"):
             local=flatpak_ids()

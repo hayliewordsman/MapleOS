@@ -62,6 +62,7 @@ ApplicationWindow {
     signal requestMusic()
     signal requestNotes()
     signal hideNotes()
+    property bool notesRunning: false
     signal resizeNotes()
     function showOverview() { if (tablet) tabletPages.navigate(1); else phone.navigate(1) }
     function editNote() { runShortcut("notes") }
@@ -805,8 +806,8 @@ ApplicationWindow {
                 root.deltaY = y + dy - (parent.height - height) * .52
             }
             onMaximize: { if (nativeWindow) root.resizeNotes(); else root.maximized = !root.maximized }
-            onMinimize: { if (nativeWindow) root.hideNotes(); else root.minimized = true }
-            onCloseNote: { if (nativeWindow) root.hideNotes(); else if (root.mobile) phone.navigate(1); else root.minimized = true }
+            onMinimize: { root.notesRunning = true; if (nativeWindow) root.hideNotes(); else root.minimized = true }
+            onCloseNote: { root.notesRunning = false; if (nativeWindow) root.hideNotes(); else if (root.mobile) phone.navigate(1); else root.minimized = true }
         }
     }
     Dock {
@@ -814,7 +815,7 @@ ApplicationWindow {
         objectName: "dock"
         z: 2
         visible: root.desktopMode
-        notesVisible: !root.minimized
+        notesVisible: root.notesRunning || !root.minimized
         tasks: root.tasks
         musicEnabled: root.musicEnabled
         officeVisible: root.officeVisible
@@ -995,7 +996,7 @@ ApplicationWindow {
                         Layout.preferredWidth: 52; Layout.fillHeight: true
                         onClicked: { root.setControls(false); root.tabletLaunch(modelData.key, false) }
                         background: Tile {
-                            size: 46; symbol: modelData.icon; tone: modelData.tone
+                            size: 46; appKey: modelData.key; symbol: modelData.icon; tone: modelData.tone
                             anchors.centerIn: parent
                             width: size; height: size
                             border.color: parent.visualFocus ? Style.focus : Style.rule

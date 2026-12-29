@@ -29,7 +29,7 @@ Surface {
         const available = backend?.catalogue || []
         result = catalog.filter(a => a.key !== "market").map(a => {
             const match = available.find(b => a.key === b.key)
-            return {name:a.name, key:a.key, external:!!a.external, installed:true,
+            return {name:a.name, key:a.key, icon:a.icon, tone:a.tone, external:!!a.external, installed:true,
                     flat:!!a.flatpak && match?.group === "Flathub", caption:!a.external ? "maplOS" :
                     a.key.startsWith("waydroid") ? "Android" : a.key.startsWith("wine") ? "Wine" : a.group}
         })
@@ -104,6 +104,11 @@ Surface {
                     anchors.centerIn: parent; width: parent.width - 20
                     RowLayout {
                         Layout.fillWidth: true
+                        Tile {
+                            visible: !!row.entry.installed && app.width > 350
+                            size: 36; appKey: row.entry.key
+                            symbol: row.entry.icon || "layout-grid"; tone: row.entry.tone ?? 0
+                        }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 3
                             MapleText { text: row.entry.name; Layout.fillWidth: true; emphasis: 600; elide: Text.ElideRight }

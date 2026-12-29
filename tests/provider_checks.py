@@ -52,7 +52,21 @@ class Software(unittest.TestCase):
             patch.object(os, "execvp") as launch,
         ):
             software.browser()
-            self.assertTrue((Path(launch.call_args.args[1][-1]) / "chrome/userChrome.css").exists())
+            root = Path(launch.call_args.args[1][-1])
+            style = root / "chrome/userChrome.css"
+            self.assertIn("#211d1e", style.read_text())
+            style.write_text(style.read_text() + "/* Custom */")
+            (root / "user.js").write_text('user_pref("test.keep", true);')
+            software.browser(True)
+            software.browser(True)
+            self.assertIn("test.keep", (root / "user.js").read_text())
+            self.assertIn("/* Custom */", style.read_text())
+            self.assertIn("#fffaf4", style.read_text())
+            self.assertEqual(style.read_text().count("/* maplOS begin */"),1)
+            self.assertIn('@-moz-document url("about:home"), url("about:newtab")',
+                          (root / "chrome/userContent.css").read_text())
+            with self.assertRaises(ValueError):
+                software.browser(False, "--unsafe")
 
     def test_english(self):
         for file in (ROOT / "shell").rglob("*.qml"):

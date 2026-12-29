@@ -99,7 +99,7 @@ assert item("lightMode").property("chosen")
 click("darkMode")
 assert item("darkMode").property("chosen")
 click("settingsAbout")
-assert item("aboutVersion").property("text") == "Version 1.0.0-beta.4"
+assert item("aboutVersion").property("text") == "Version 1.0.0-beta.5"
 click("closeSettings")
 QTest.qWait(250)
 QTest.mouseClick(window, Qt.RightButton, pos=QPoint(1070, 252))
