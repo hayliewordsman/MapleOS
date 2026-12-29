@@ -27,6 +27,11 @@ def launch(name, args, env):
         assert rows, name
         print("WINDOWS", name, [(row["key"],row["title"]) for row in rows], flush=True)
         subprocess.run(["grim", "/review/" + name + ".png"], check=True)
+        if name in ("dark", "light", "reopened"):
+            subprocess.run(["wtype", "-M", "ctrl", "-k", "l", "-m", "ctrl", "-s", "250", "https://example.org"], check=True)
+            time.sleep(1)
+            subprocess.run(["grim", "/review/" + name + "-address.png"], check=True)
+            subprocess.run(["wtype", "-k", "Escape"], check=True)
         assert not any("crash" in row["title"].lower() for row in rows), name
     finally:
         if name in ("light", "dark", "reopened") and windows():
