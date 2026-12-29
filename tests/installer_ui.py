@@ -16,7 +16,7 @@ def run(*args, **kwargs):
 
 
 @contextmanager
-def vm(base, name, options):
+def vm(base, name, options, *, network=False):
     monitor = base / "monitor"
     monitor.unlink(missing_ok=True)
     args = ["qemu-system-x86_64", "-machine", "q35", "-m", "4096", "-smp", "2",
@@ -26,7 +26,7 @@ def vm(base, name, options):
             "-drive", f"if=pflash,format=raw,file={base}/vars.fd",
             "-drive", f"file={base}/test.raw,format=raw,if=virtio",
             "-device", "virtio-gpu-pci", "-vga", "none",
-            "-display", "none", "-nic", "none", "-no-reboot",
+            "-display", "none", "-nic", "user,model=virtio-net-pci" if network else "none", "-no-reboot",
             "-monitor", f"unix:{monitor},server,nowait",
             "-serial", f"file:{base}/{name}.log", *options]
     guest = subprocess.Popen(args)

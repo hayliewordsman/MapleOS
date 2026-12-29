@@ -181,7 +181,7 @@ def install(iso, base, *, rehearsal=False):
                 if not rehearsal:
                     assert "footbridge" not in text and "field notes" not in text
                     desktop_checks(send, base)
-                return
+                return password
         raise AssertionError("No desktop after sign-in")
 
 
