@@ -11,6 +11,33 @@
 Use the procedure below only for a working deployment with a known administrator,
 a backup and rescue access. Keep the ISO detached.
 
+## Beta 5 Ethernet setup
+
+This is a development feature. Before a fresh installation, export your data,
+take a snapshot and keep VNC recovery access. Reinstalling can erase the disk.
+NetworkManager tries automatic configuration first. If the installer has
+already saved a working connection, leave it in place.
+
+On a desktop with one unconfigured Ethernet link and no default route,
+choose **Set up Ethernet** in the top bar or **Settings → Connections**.
+For a static IPv4 assignment, find your primary address under
+[Contabo → Network Services → IP Assignment → Included IPs](https://help.contabo.com/en/support/solutions/articles/103000342389-how-can-i-check-the-ip-address-of-my-server-and-configuration-details-in-the-customer-control-panel-).
+Use the information icon for the netmask and gateway.
+
+1. Enter the address, netmask and gateway separately. A dotted mask such as
+   `255.255.248.0` and its prefix `/21` are equivalent.
+2. Review the suggested Cloudflare DNS addresses or enter your provider’s
+   IPv4 DNS servers. Choose **Test and save** to activate the settings.
+3. maplOS checks for a default route and looks up `api.github.com`.
+   It saves the new profile for automatic connection only on success.
+   The lookup checks name resolution. Use **System Update** to test HTTPS
+   and update verification separately.
+
+This form handles a single offline interface with an on-subnet gateway.
+For multiple interfaces, routed /32 assignments or existing connections,
+use NetworkManager's `nmtui` or the provider's specific configuration.
+Never embed a VPS address, gateway or account credentials in public images.
+
 ## Build a test update
 
 The test build has no release step, registry push, public update feed or

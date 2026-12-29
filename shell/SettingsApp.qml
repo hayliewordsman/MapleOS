@@ -23,7 +23,7 @@ Surface {
     signal refreshApps()
     readonly property var categories: [
         ["Appearance", "sun", 0, "theme colour dark light"],
-        ["Connections", "wifi", 3, "network internet wi-fi wifi bluetooth"],
+        ["Connections", "wifi", 3, "network internet wi-fi wifi bluetooth ethernet vps dns gateway netmask ipv4"],
         ["Sound & display", "volume-2", 2, "volume mute audio brightness screen"],
         ["Hub", "inbox", 1, "notifications badges previews messages do not disturb quiet thunderbird email calendar contacts sms texts"],
         ...(hasShortcutKeys ? [["Keyboard shortcuts", "keyboard", 4, "keys buttons back recents"]] : []),
@@ -397,20 +397,36 @@ Surface {
                     Layout.fillWidth: true; wrapMode: Text.Wrap; color: Style.muted; font.pixelSize: 13
                 }
             }
-            ColumnLayout {
+            ScrollView {
+                id: connectionsPane
                 visible: app.page === "Connections"
                 Layout.fillWidth: true
-                Repeater {
-                    model: ["wifi", "bluetooth"]
-                    Setting {
-                        required property string modelData
-                        objectName: "radio-" + modelData
-                        text: (modelData === "wifi" ? "Wi-Fi" : "Bluetooth") + (enabled ? "" : " unavailable")
-                        symbol: modelData; tone: 3
-                        enabled: app.status[modelData] !== undefined
-                        checkable: true
-                        checked: !!app.status[modelData]
-                        onToggled: app.control(modelData, checked ? 1 : 0)
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+                clip: true
+                contentWidth: availableWidth
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ScrollBar.vertical.policy: contentHeight > availableHeight ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                ColumnLayout {
+                    width: connectionsPane.availableWidth - 10
+                    spacing: 8
+                    EthernetSetup {
+                        Layout.fillWidth: true
+                        backend: app.backend
+                        device: app.live ? app.status.offlineEthernet || "" : ""
+                    }
+                    Repeater {
+                        model: ["wifi", "bluetooth"]
+                        Setting {
+                            required property string modelData
+                            objectName: "radio-" + modelData
+                            text: (modelData === "wifi" ? "Wi-Fi" : "Bluetooth") + (enabled ? "" : " unavailable")
+                            symbol: modelData; tone: 3
+                            enabled: app.status[modelData] !== undefined
+                            checkable: true
+                            checked: !!app.status[modelData]
+                            onToggled: app.control(modelData, checked ? 1 : 0)
+                        }
                     }
                 }
             }
@@ -477,13 +493,22 @@ Surface {
                 }
             }
             MapleText {
-                visible: ["Sound & display","Connections"].includes(app.page)
+                objectName: "wiredResult"
+                visible: app.page === "Connections" && !!text
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                color: Style.accentText
+                font.pixelSize: 14
+                text: app.backend?.ethernetMessage || ""
+            }
+            MapleText {
+                visible: ["Sound & display","Connections"].includes(app.page) && !!text
                 color: Style.muted
                 font.pixelSize: 13
                 text: !app.live ? "Preview controls only" : app.status.error || (app.status.battery !== undefined ? "Battery  " + app.status.battery + "%" : "")
             }
             Item {
-                visible: !details.visible
+                visible: !details.visible && !connectionsPane.visible
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 Column {

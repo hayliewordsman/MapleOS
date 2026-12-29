@@ -81,6 +81,11 @@ def snapshot():
         connected = set(devices.splitlines())
         result["network"] = next((kind for kind in ("wifi","ethernet")
                                   if kind + ":connected" in connected), "offline")
+    if result.get("network") == "offline":
+        from ethernet import offline_link
+        link = offline_link()
+        if link:
+            result["offlineEthernet"] = link
     power = re.search(r"Powered: (yes|no)", run("bluetoothctl", "show") or "")
     if power:
         result["bluetooth"] = power[1] == "yes"

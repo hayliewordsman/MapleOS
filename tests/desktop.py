@@ -116,3 +116,31 @@ click("parentFolder")
 QTest.qWait(150)
 assert item("file-Journals").isVisible()
 print("PASS both themes, desktop menu, folder navigation and filtering")
+
+# Test the desktop shortcut and the actual helper through its validation-only path.
+import sys
+sys.path.insert(0, str(root / "image/atomic"))
+from services import Services
+os.environ["XDG_DATA_HOME"] = config.name
+backend = Services(window)
+window.setProperty("services", backend)
+window.setProperty("liveSession", True)
+window.setProperty("deviceState", {"network": "offline", "offlineEthernet": "ens18"})
+QTest.qWait(200)
+click("setupEthernet")
+assert item("wiredAddress").isVisible()
+assert item("wiredDNS").property("text") == "1.1.1.1, 1.0.0.1"
+assert not item("testEthernet").isEnabled()
+for field, value in [("wiredAddress","192.0.2.34"),("wiredMask","255.255.248.0"),("wiredGateway","invalid")]:
+    item(field).setProperty("text", value)
+click("testEthernet")
+for _ in range(50):
+    if not backend.ethernetBusy:
+        break
+    QTest.qWait(50)
+assert "gateway" in item("wiredResult").property("text"), backend.ethernetMessage
+window.setProperty("deviceState", {"network":"ethernet"})
+QTest.qWait(100)
+assert not item("setupEthernet").isVisible() and not item("wiredAddress").isVisible()
+backend.stop()
+print("PASS desktop Ethernet setup, editable DNS defaults and invalid input handling")

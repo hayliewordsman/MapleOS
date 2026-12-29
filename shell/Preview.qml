@@ -609,6 +609,14 @@ ApplicationWindow {
             }
             Item { Layout.fillWidth: true }
             Tool {
+                objectName: "setupEthernet"
+                visible: root.desktopMode && root.liveSession && !!root.status.offlineEthernet
+                symbol: "globe"
+                hint: "Set up Ethernet"
+                text: root.width >= 940 ? hint : ""
+                onClicked: root.openSettings("Connections")
+            }
+            Tool {
                 objectName: "toggleKeyboard"
                 visible: root.keyboardAvailable && !root.symbolsOnly && !root.desktopMode && !root.externalWorkspace
                 symbol: "keyboard"; hint: root.keyboardOpen ? "Hide keyboard" : "Show keyboard"

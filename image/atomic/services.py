@@ -46,6 +46,8 @@ class Services(QObject):
         self.status = ""
         self.bus = None
         self.worker = None
+        self.networkJob = None
+        self.networkNote = ""
         self.softwareJob = None
         self.softwareNote = ""
         self.offer = {}
@@ -327,6 +329,33 @@ class Services(QObject):
         )
 
     softwareChanged = Signal()
+    ethernetChanged = Signal()
+    ethernetBusy = Property(bool, lambda self: self.networkJob is not None, notify=ethernetChanged)
+    ethernetMessage = Property(str, lambda self: self.networkNote, notify=ethernetChanged)
+
+    @Slot(str, str, str, str, str)
+    def connectEthernet(self, device, address, mask, gateway, dns):
+        if self.networkJob:
+            return
+        job = self.networkJob = QProcess(self)
+        self.networkNote = "Testing the route and GitHub DNS lookup…"
+        self.ethernetChanged.emit()
+
+        def finished(code, *_):
+            if self.networkJob != job:
+                return
+            self.networkJob = None
+            message = bytes(job.readAllStandardOutput()).decode(errors="replace").strip()
+            self.networkNote = message if code == 0 and message else "Could not run Ethernet setup."
+            self.ethernetChanged.emit()
+            job.deleteLater()
+
+        job.finished.connect(finished)
+        job.errorOccurred.connect(lambda err: finished(1) if err == QProcess.FailedToStart else None)
+        job.start("/usr/bin/python3", [str(HERE / "ethernet.py")])
+        job.write(json.dumps([device, address, mask, gateway, dns]).encode())
+        job.closeWriteChannel()
+
     softwareBusy = Property(bool, lambda self: self.softwareJob is not None, notify=softwareChanged)
     updateOffer = Property("QVariantMap", lambda self: self.offer, notify=softwareChanged)
     restartReady = Property(bool, lambda self: self.restartPending, notify=softwareChanged)

@@ -24,10 +24,10 @@ podman build --format oci --label "org.opencontainers.image.revision=${MAPL_REVI
     sha256sum MapleUI/Wordmark.qml MapleUI/Style.qml MapleUI/fonts/mapl-Serif-SemiBold.ttf \
         MapleUI/fonts/mapl-Sans-Medium.ttf maple.svg Greeter.qml Preview.qml SessionReview.qml \
         SuiteHome.qml Office.qml TabletHome.qml Notes.qml NoteLibrary.qml NoteImport.qml MobilePages.qml \
-        Files.qml FontViewer.qml Music.qml HubInbox.qml HubReply.qml AppMarket.qml UpdateChannels.qml Dock.qml SettingsApp.qml SettingsDetails.qml ControlCenter.qml MapleUI/Preferences.qml TaskList.qml
+        Files.qml FontViewer.qml Music.qml HubInbox.qml HubReply.qml AppMarket.qml UpdateChannels.qml Dock.qml EthernetSetup.qml SettingsApp.qml SettingsDetails.qml ControlCenter.qml MapleUI/Preferences.qml TaskList.qml
     sha256sum ../image/atomic/input_method.py ../image/atomic/typing_policy.py ../image/atomic/touch.py ../image/atomic/touch_panel.py ../image/session/SessionState.qml ../image/atomic/documents.py ../image/atomic/office.py ../image/atomic/suite.py \
         ../image/atomic/Continuity.qml ../image/atomic/devices.py | sed 's|  .*/|  |'
-    (cd ../image/atomic && sha256sum session.py music.py services.py fileops.py fontviewer.py notifications.py communications.py bridge.py android.py updates.py software.py terminal.py start-session greeter.py start-greeter run-greeter greeter.conf)
+    (cd ../image/atomic && sha256sum session.py music.py ethernet.py services.py fileops.py fontviewer.py notifications.py communications.py bridge.py android.py updates.py software.py terminal.py start-session greeter.py start-greeter run-greeter greeter.conf)
     (cd ../image/atomic && sha256sum themes/*/gtk-3.0/gtk.css themes/authorisation.qss)
 ) >"$out/shell.sha256"
 podman run --rm -i --network none --workdir /usr/share/mapleos \
@@ -38,6 +38,7 @@ podman run --rm --network none --entrypoint /usr/bin/cat "$image" /etc/greetd/co
 cmp image/atomic/greetd.toml "$out/greetd.toml"
 podman run --rm --network none --entrypoint /bin/sh "$image" -ec '
     test -s /usr/share/applications/org.mapl.Fonts.desktop
+    for tool in nmcli ip getent; do command -v "$tool" >/dev/null || exit 1; done
     test -x /usr/bin/fc-list
     test -x /usr/libexec/mapl-sway
     test -f /usr/share/polkit-1/actions/org.mapl.android.policy

@@ -26,6 +26,10 @@ These are planned changes. Beta 4 remains the release baseline.
   narrow displays. Test launch, focus, restore, window selection and closing
   the last window with both pinned and unpinned apps.
 
+- **VPS networking** — Test [Ethernet setup](contabo.md#beta-5-ethernet-setup)
+  on a fresh Contabo Custom Image. Check DHCP and static addressing, editable
+  DNS, failed connection cleanup, persistence after reboot and the signed
+  update check. Confirm the public ISO contains no customer network details.
 - **Text console** — Investigate the failed `systemd-vconsole-setup` unit
   shown in the [Beta 4 VM test](https://github.com/hayliewordsman/MapleOS/actions/runs/52510023134).
   Capture the unit journal and check installed keymaps, fonts and the
