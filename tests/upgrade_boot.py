@@ -53,7 +53,7 @@ result = work("check", "1/1.0.0-beta.4")
 print(result, file=sys.stderr)
 data = json.loads(result)
 assert data == offer(tag, 1, "1.0.0-beta.4")
-assert data["digest"] == "sha256:31647bcb7ad28cb787f784e1d80f2a30973645c1a72ecdf3930ae43c072affa6"
+assert data["digest"] == "sha256:8ab14c2fff8ded651fb16455d6cd2cf09afee07e244e1b870e59f8a3cee2b7e9"
 print(data["token"])
 PYTHON
     /usr/libexec/maplos-admin stage 1 v1.0.0-beta.5 "$(cat /run/offer-token)"
