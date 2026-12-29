@@ -20,6 +20,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+        with:
+          persist-credentials: false
       - name: Build and test the image compositor with Wayland clients
         run: |
           sudo podman build --target compositor -t localhost/mapl-sway -f image/atomic/Containerfile .
@@ -34,7 +36,9 @@ jobs:
 
       - name: Check all six office modules and both browser themes
         run: |
-          sudo podman run --rm -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
+          # GTK's glycin loader and Firefox start their own user namespaces.
+          # Allow nesting only in this disposable CI container, with no host credentials.
+          sudo podman run --rm --security-opt=seccomp=unconfined --security-opt=apparmor=unconfined -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
             dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland qt6-qtsvg grim util-linux wtype dbus-daemon dejavu-sans-fonts firefox libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-base libreoffice-math libreoffice-gtk3 java-headless
             useradd -m tester
             chown tester /review
