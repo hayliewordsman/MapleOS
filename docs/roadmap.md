@@ -10,7 +10,7 @@ horizon is at least a year away. No launch date is set.
 
 ## Beta 5 desktop priorities
 
-These are planned changes. Beta 4 remains the release baseline.
+Use this checklist to qualify the [Beta 5 changes](release.md) on each target. Contabo and physical hardware still need field testing.
 
 - **Browser** — Make the Firefox-based browser match its mapl launcher.
   Apply dark mapl and light mapl to tabs, navigation, the address bar,

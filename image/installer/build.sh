@@ -28,7 +28,7 @@ podman build --format oci --label "org.opencontainers.image.revision=${MAPL_REVI
     sha256sum ../image/atomic/input_method.py ../image/atomic/typing_policy.py ../image/atomic/touch.py ../image/atomic/touch_panel.py ../image/session/SessionState.qml ../image/atomic/documents.py ../image/atomic/office.py ../image/atomic/suite.py \
         ../image/atomic/Continuity.qml ../image/atomic/devices.py | sed 's|  .*/|  |'
     (cd ../image/atomic && sha256sum session.py music.py ethernet.py services.py fileops.py fontviewer.py notifications.py communications.py bridge.py android.py updates.py software.py terminal.py start-session greeter.py start-greeter run-greeter greeter.conf)
-    (cd ../image/atomic && sha256sum themes/*/gtk-3.0/gtk.css themes/authorisation.qss)
+    (cd ../image/atomic && sha256sum themes/*/gtk-3.0/gtk.css themes/authorisation.qss themes/browser.css themes/newtab.css themes/compact.css)
 ) >"$out/shell.sha256"
 podman run --rm -i --network none --workdir /usr/share/mapleos \
     --entrypoint /usr/bin/sha256sum "$image" -c - <"$out/shell.sha256"
@@ -51,6 +51,15 @@ podman run --rm --network none --entrypoint /bin/sh "$image" -ec '
     test -x /usr/bin/thunderbird
     test -x /usr/share/mapleos/thunderbird/host.py
     test -s /usr/share/mapleos/thunderbird/hub.xpi
+    test -s /usr/share/applications/org.mapl.Browser.desktop
+    test -x /usr/bin/mapl-browser
+    test -s /usr/share/icons/hicolor/128x128/apps/thunderbird.png
+    for module in writer calc impress draw base math; do
+        test -s /usr/share/mapleos/MapleUI/office/$module.svg
+        grep -qx "Icon=mapl-office-$module" /usr/share/applications/libreoffice-$module.desktop
+    done
+    grep -q GTK_CSD=1 /usr/lib64/libreoffice/program/soffice
+    test -s /usr/lib64/libreoffice/program/intro.png
     test -s /usr/lib64/mozilla/native-messaging-hosts/org.maplos.hub.json
     test -s /usr/lib64/thunderbird/distribution/policies.json'
 podman pull "$builder"

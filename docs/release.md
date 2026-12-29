@@ -1,8 +1,10 @@
-maplOS 1.0 Beta 4 adds graphical sign-in, centred desktop menus and a protected work area for applications and dialogs. Notes now starts empty. Open a note and choose Delete to remove it after confirmation. Existing notes stay in place.
+maplOS 1.0 Beta 5 brings dark mapl and light mapl to the Firefox-based browser. Restart the browser after changing themes. Thunderbird uses its original icon again. Scroll the Dock to reach additional open and minimized applications.
 
-App Market now focuses search when it opens. Press Ctrl+F to select the field. Press Super+Enter for Terminal. Android setup reports which stage failed. Waydroid still requires kernel and display support.
+The six mapl office modules have new artwork, a branded splash and GTK window controls. LibreOffice remains the engine, with its credits and licence information preserved.
 
-**Upgrading an existing beta** — Back up your files, take a VM snapshot and keep a recovery console available. Choose **Settings → System Update → Stable and beta → Check GitHub for updates**. Check the offer says Beta 4 and matches your architecture. Select **Download and install**, approve the change, save your work and restart. If the offer cannot be verified, keep your current installation. Do not reinstall over a working VPS. [Update and recovery guide](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.4/docs/updates.md)
+**Offline on a VPS?** NetworkManager tries DHCP first. If one wired interface has a link but gets no address, open **Set up Ethernet** or **Settings → Connections**. Enter the IPv4 address, netmask and gateway supplied by your host. Check the editable DNS servers and connect. The system tests routing and name resolution before saving. Keep the provider console open. No customer addresses ship in the image.
+
+**Upgrading an existing beta** — Back up your files, take a VM snapshot and keep a recovery console available. Choose **Settings → System Update → Stable and beta → Check GitHub for updates**. Check the offer says Beta 5 and matches your architecture. Select **Download and install**, approve the change, save your work and restart. If the offer cannot be verified, keep your current installation. Do not reinstall over a working VPS. [Update and recovery guide](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.5/docs/updates.md)
 
 > [!WARNING]
 > **Back up before installing.** Use a disposable test machine or VM with one blank disk. A clean install can erase the selected disk. Disconnect other drives and keep recovery access available.
@@ -11,13 +13,13 @@ App Market now focuses search when it opens. Press Ctrl+F to select the field. P
 
 ## Choose your download
 
-- **x86-64** — `maplOS_v1.0.0_beta4_x86_64.iso` for Intel and AMD PCs or x86-64 VMs, including a matching Contabo VPS.
-- **ARM64** — `maplOS_v1.0.0_beta4_arm64.iso` for compatible ARM64 UEFI systems. Board-specific firmware and device support vary.
+- **x86-64** — `maplOS_v1.0.0_beta5_x86_64.iso` for Intel and AMD PCs or x86-64 VMs, including a matching Contabo VPS.
+- **ARM64** — `maplOS_v1.0.0_beta5_arm64.iso` for compatible ARM64 UEFI systems. Board-specific firmware and device support vary.
 
 GitHub limits release files to less than 2 GiB. Download all numbered parts and the matching `.iso.sha256` for one architecture into an empty folder. On Linux with GNU coreutils, run the following in that folder. For ARM64, change the filename in the first line.
 
 ```sh
-iso=maplOS_v1.0.0_beta4_x86_64.iso
+iso=maplOS_v1.0.0_beta5_x86_64.iso
 (
   set -eu
   if [ -f "$iso.part00" ]; then
@@ -39,4 +41,4 @@ Continue only if the **whole ISO** checks out. The checksums are unsigned. For C
 
 The x86-64 check covers an offline installation, reboot and desktop sign-in in QEMU. ARM64 testing covers the checksum and UEFI menu. Full ARM64 installation, Contabo networking and recovery still need testing. A signed OTA offer does not guarantee that every earlier installation can stage the update.
 
-[Contabo testing guide](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.4/docs/contabo.md) · [Android components and licences](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.4/docs/android.md)
+[Contabo testing guide](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.5/docs/contabo.md) · [Android components and licences](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.5/docs/android.md)

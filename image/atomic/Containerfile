@@ -41,6 +41,7 @@ COPY image/atomic/greeter.py image/atomic/greeter.conf image/atomic/start-greete
 COPY office/branding.py office/install.py /usr/libexec/mapl-office-art/
 COPY image/atomic/org.mapl.Browser.desktop /usr/share/applications/
 COPY image/atomic/mapleos-mimeapps.list /etc/xdg/
+RUN printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 /usr/share/mapleos/software.py browser "$@"' > /usr/bin/mapl-browser && chmod 755 /usr/bin/mapl-browser
 RUN export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software && \
     python3 /usr/libexec/mapl-office-art/branding.py /tmp/office-art /usr/share/mapleos && \
     python3 /usr/libexec/mapl-office-art/install.py /tmp/office-art && \
@@ -50,6 +51,7 @@ COPY image/atomic/org.mapl.Fonts.desktop /usr/share/applications/org.mapl.Fonts.
 RUN chmod 644 /usr/share/applications/org.mapl.Fonts.desktop && update-desktop-database /usr/share/applications
 COPY image/atomic/maple.desktop /usr/share/wayland-sessions/maple.desktop
 COPY image/atomic/greetd.toml /etc/greetd/config.toml
+RUN install -d /usr/lib/systemd/system/greetd.service.d && printf '%s\n' '[Unit]' 'Wants=systemd-vconsole-setup.service' 'After=systemd-vconsole-setup.service' > /usr/lib/systemd/system/greetd.service.d/10-maplos-vconsole.conf
 COPY image/atomic/issue /etc/issue
 COPY image/atomic/branding.py /usr/libexec/maplos-branding.py
 RUN python3 /usr/libexec/maplos-branding.py

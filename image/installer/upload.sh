@@ -3,7 +3,11 @@
 set -euo pipefail
 tag=$1
 api="repos/$GITHUB_REPOSITORY"
-rid=$(gh api "$api/releases" --jq ".[] | select(.tag_name==\"$tag\" and .draft and .target_commitish==\"$GITHUB_SHA\") | .id")
+for delay in 1 3 8 15 30; do
+    sleep "$delay"
+    rid=$(gh api "$api/releases" --jq ".[] | select(.tag_name==\"$tag\" and .draft and .target_commitish==\"$GITHUB_SHA\") | .id") || continue
+    if [[ $rid =~ ^[0-9]+$ ]]; then break; fi
+done
 [[ $rid =~ ^[0-9]+$ ]]
 upload() {
     local file=$1 name=${1##*/} hash info id
@@ -26,4 +30,16 @@ upload() {
     gh api "$api/releases/$rid/assets" | jq -e --arg n "$name" --arg d "$hash" '.[] | select(.name==$n and .state=="uploaded" and .digest==$d)' >/dev/null
     echo "Verified $name"
 }
-for asset in assets/*; do upload "$asset"; done
+pending=()
+finish_batch() {
+    local pid failed=0
+    for pid in "${pending[@]}"; do wait "$pid" || failed=1; done
+    pending=()
+    return "$failed"
+}
+for asset in assets/*; do
+    upload "$asset" &
+    pending+=("$!")
+    if (( ${#pending[@]} == 3 )); then finish_batch; fi
+done
+finish_batch

@@ -4,7 +4,7 @@ set -eu
 case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
     en|en_*|en.*) export LANGUAGE=en_CA:en ;;
 esac
-export BROWSER="${BROWSER:-firefox}"
+export BROWSER="${BROWSER:-mapl-browser}"
 export XDG_CURRENT_DESKTOP='MapleOS:sway' XDG_SESSION_DESKTOP=maple XDG_SESSION_TYPE=wayland
 # Virtual consoles can expose a scanout device without accelerated 3D.
 # Leave physical desktops and VMs with a render node on their normal backend.

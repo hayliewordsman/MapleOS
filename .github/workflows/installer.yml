@@ -10,6 +10,7 @@ on:
       - 'docs/brand/**'
       - 'docs/release.md'
       - 'shell/**'
+      - 'office/**'
       - 'tests/installer_boot.py'
       - 'tests/installer_ui.py'
       - 'tests/installed_boot.py'
@@ -19,7 +20,6 @@ permissions:
   contents: read
 jobs:
   build:
-    if: github.event_name != 'push' || github.ref_name != 'release/1.0.0-beta.4'
     permissions:
       contents: read
       packages: write
@@ -120,58 +120,9 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # Retest the exact Beta 4 media after correcting desktop screenshot OCR.
-  recheck:
-    if: github.event_name == 'push' && github.ref_name == 'release/1.0.0-beta.4'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    permissions:
-      contents: read
-      actions: read
-    outputs:
-      source: ${{ steps.inputs.outputs.source }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Require identical system and installer sources
-        id: inputs
-        run: |
-          git diff --exit-code 21afa6bed7ec010c641ac42525c20a97d7c048fd HEAD -- . \
-            ':(exclude)tests/installed_boot.py' ':(exclude).github/workflows/installer.yml' \
-            ':(exclude).github/workflows/sign-update.yml'
-          echo "source=52401338189" >> "$GITHUB_OUTPUT"
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-gui ovmf tesseract-ocr tesseract-ocr-eng imagemagick
-      - uses: actions/download-artifact@v8
-        with:
-          github-token: ${{ github.token }}
-          run-id: ${{ steps.inputs.outputs.source }}
-          pattern: 'maplOS_v*.iso'
-          path: media
-          merge-multiple: true
-          digest-mismatch: error
-      - name: Verify retained media and exercise installed system
-        run: |
-          sha256sum -c <<'EOF'
-          e94ff4f1ad4caaeec3da10364e893663f3f94df1df8021194893442b7f8b9e6b  media/maplOS_v1.0.0_beta4_x86_64.iso
-          90a279353e318ab9bae6cbbc75dd30f1410b436eb3973f1acab7724e1e001c6c  media/maplOS_v1.0.0_beta4_arm64.iso
-          EOF
-          sudo python3 tests/installed_boot.py media/*x86_64.iso
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: installer-ui
-          path: evidence/
-          retention-days: 7
-          if-no-files-found: ignore
-
   draft:
-    needs: [build, recheck]
-    if: >-
-      ${{ !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/') &&
-      (needs.build.result == 'success' || needs.recheck.result == 'success') }}
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -183,7 +134,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ needs.recheck.outputs.source || github.run_id }}
+          run-id: ${{ github.run_id }}
           pattern: 'maplOS_v*.iso'
           path: media
           merge-multiple: true

@@ -10,12 +10,16 @@ VMs and VPSs. Future first-party hardware targets ARM64. See the [hardware roadm
 The v2 continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
+**[1.0 Beta 5](docs/release.md)** adds a themed browser, mapl office branding and window controls, the original Thunderbird icon, a scrollable Dock and [Ethernet setup for offline VPSs](docs/contabo.md#beta-5-ethernet-setup).
+
+**[1.0 Beta 4](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.4)** adds graphical sign-in, protected desktop bars and signed updates.
+
 **[1.0 Beta 3](docs/beta3/README.md)** adds a native TTF and OTF installer. See the [Beta 2 upgrade guide](docs/beta3/upgrade.md).
 
 **[1.0 Beta 2](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.2)** adds interactive disk confirmation, local administrator setup and a branded installer. See the [installer screenshots](docs/beta2/README.md).
 
 **[1.0 Beta 1](docs/beta1.md)** focuses on desktop testing, recovery and
-[installing signed updates](docs/updates.md). Public OTA delivery remains disabled.
+[installing signed updates](docs/updates.md). Beta 1 shipped without public OTA delivery.
 
 **[1.0.0 alpha](docs/roadmap.md#10-alpha--installer-recovery-and-integration)** combines the planned 0.9 qualification work with [local recovery](docs/updates.md)
 and [Android stores](docs/android.md). These changes are separate from the 0.8 installer.
