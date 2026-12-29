@@ -82,7 +82,31 @@ def desktop_checks(send, base):
     expect("terminal", "copy", "paste")
     type_line(send, "uname")
     expect("terminal-output", "linux")
-    print("PASS installed Apps, App Market and Terminal", flush=True)
+    def run_line(command):
+        for c in command:
+            key = {' ': 'spc', '/': 'slash', '-': 'minus', '.': 'dot', "'": 'apostrophe',
+                   ';': 'semicolon', '(': 'shift-9', ')': 'shift-0'}.get(c, c)
+            send("sendkey " + key)
+            time.sleep(.15)
+        send("sendkey ret")
+        time.sleep(1)
+    run_line("cd /usr/share/mapleos")
+    failed = []
+    for label, cmd in [("dark", "mapl-browser"), ("light", "python3 -c 'import software;software.browser(1)'"), ("restored", "mapl-browser")]:
+        run_line(cmd)
+        time.sleep(17)
+        result = shot(send, base, label)
+        print(label, result[:390], flush=True)
+        if "crash" in result or "gah." in result:
+            failed.append(label)
+        send("sendkey ctrl-t")
+        time.sleep(4)
+        shot(send, base, label+"-newtab")
+        send("sendkey ctrl-q")
+        time.sleep(5)
+        shot(send, base, label+"-closed")
+    assert not failed, failed
+    print("PASS installed browser restart checks", flush=True)
 
 
 def install(iso, base, *, rehearsal=False):
