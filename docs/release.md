@@ -2,7 +2,7 @@ maplOS 1.0 Beta 5 brings dark mapl and light mapl to the Firefox-based browser. 
 
 The six mapl office modules have new artwork, a branded splash and GTK window controls. LibreOffice remains the engine, with its credits and licence information preserved.
 
-**Offline on a VPS?** NetworkManager tries DHCP first. If one wired interface has a link but gets no address, open **Set up Ethernet** or **Settings → Connections**. Enter the IPv4 address, netmask and gateway supplied by your host. Check the editable DNS servers and connect. The system tests routing and name resolution before saving. Keep the provider console open. No customer addresses ship in the image.
+**Offline on a VPS?** NetworkManager tries DHCP first. If one wired interface has a link but gets no address, open **Set up Ethernet** or **Settings → Connections**. Enter the IPv4 address, netmask and gateway supplied by your host. The default resolvers are Cloudflare (1.1.1.1 and 1.0.0.1). Replace these with provider DNS if needed, then connect. The system tests routing and name resolution before saving. Keep the provider console open. No customer addresses ship in the image.
 
 **Upgrading an existing beta** — Back up your files, take a VM snapshot and keep a recovery console available. Choose **Settings → System Update → Stable and beta → Check GitHub for updates**. Check the offer says Beta 5 and matches your architecture. Select **Download and install**, approve the change, save your work and restart. If the offer cannot be verified, keep your current installation. Do not reinstall over a working VPS. [Update and recovery guide](https://github.com/hayliewordsman/MapleOS/blob/v1.0.0-beta.5/docs/updates.md)
 
