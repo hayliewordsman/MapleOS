@@ -1,0 +1,24 @@
+name: Inspect Beta 4 installed branding and console files
+on:
+  push:
+    branches: [qa/beta5-baseline]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          sudo podman run --rm --entrypoint bash ghcr.io/hayliewordsman/maplos@sha256:8c850e303eec68f0119e60437d3c696b67d16a0bc7eab527e1d99cb61253f777 -c '
+            rpm -q libreoffice-core firefox thunderbird kbd kbd-misc
+            cat /etc/vconsole.conf
+            ls -l /usr/share/applications/*libre* /usr/share/applications/*thunder*
+            find /usr/share/icons -iname "*thunderbird*" | head
+            find /usr/share/kbd -iname "*lat*term*" | head
+            cd /usr/lib64/libreoffice
+            ls -l program/*png program/*svg share/config/*zip
+            cat program/sofficerc
+            find . -iname "*logo*" -o -iname "*brand*" -o -iname "*about*.svg" |head -55
+            python3 -c "import zipfile,glob,re; z=zipfile.ZipFile(glob.glob(\"share/config/images*.zip\")[0]);print([x for x in z.namelist() if re.search(r\"logo|brand|main*app|about|intro|startcenter|libreoffice|(^|/)res/(oasis|od|lx|sx|lc|sc)\",x,re.I)][:85])"
+            ls /usr/lib64/firefox
+          '
