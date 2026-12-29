@@ -53,6 +53,13 @@ class Software(unittest.TestCase):
         ):
             software.browser()
             root = Path(launch.call_args.args[1][-1])
+            prefs = root / "user.js"
+            self.assertIn('user_pref("browser.startup.homepage", "about:home")', prefs.read_text())
+            prefs.write_text('user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
+                             'user_pref("browser.startup.page", 3);\n')
+            software.browser()
+            self.assertNotIn('"browser.startup.page", 3', prefs.read_text())
+            self.assertIn('"browser.startup.page", 1', prefs.read_text())
             style = root / "chrome/userChrome.css"
             self.assertIn("#211d1e", style.read_text())
             style.write_text(style.read_text() + "/* Custom */")

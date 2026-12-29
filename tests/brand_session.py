@@ -22,14 +22,14 @@ def launch(name, args, env):
             if windows():
                 break
             time.sleep(.25)
-        time.sleep(5 if name in ("light", "dark") else 3)
+        time.sleep(5 if name in ("light", "dark", "reopened") else 3)
         rows = windows()
         assert rows, name
         print("WINDOWS", name, [(row["key"],row["title"]) for row in rows], flush=True)
         subprocess.run(["grim", "/review/" + name + ".png"], check=True)
         assert not any("crash" in row["title"].lower() for row in rows), name
     finally:
-        if name in ("light", "dark") and windows():
+        if name in ("light", "dark", "reopened") and windows():
             subprocess.run(["wtype", "-M", "ctrl", "-k", "q", "-m", "ctrl"])
             time.sleep(2)
         for row in windows():
@@ -60,8 +60,8 @@ with tempfile.TemporaryDirectory() as base:
         keyboard=subprocess.Popen(["wtype","-s","130000"])
         for module in suite.MODULES:
             launch(module, *suite.command(module, False, False))
-        for light in (False, True):
-            launch("light" if light else "dark", ["python3", "-c",
+        for name, light in (("dark", False), ("light", True), ("reopened", False)):
+            launch(name, ["python3", "-c",
                 f"import sys; sys.path.insert(0,'image/atomic'); import software; software.browser({light})"], os.environ)
     finally:
         server.terminate()

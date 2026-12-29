@@ -87,11 +87,19 @@ def browser(light=False, url=None):
     logo = b64encode(leaf.read_bytes()).decode("ascii")
     home = (theme / "newtab.css").read_text().replace("var(--mapl-leaf)", f"url(data:image/svg+xml;base64,{logo})")
     managed_block(chrome / "userContent.css", home.replace("{\n", "{\n" + variables, 1))
-    managed_block(profile / "user.js",
+    # Earlier releases always forced session restore, even for a blank new tab.
+    # Only retire the exact old file we wrote. Keep unrelated user preferences.
+    prefs = profile / "user.js"
+    legacy = ('user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
+              'user_pref("browser.startup.page", 3);\n')
+    if prefs.exists() and prefs.read_text() == legacy:
+        prefs.write_text("")
+    managed_block(prefs,
         'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
         'user_pref("browser.aboutwelcome.enabled", false);\n'
         'user_pref("browser.shell.checkDefaultBrowser", false);\n'
-        'user_pref("browser.startup.page", 3);\n')
+        'user_pref("browser.startup.page", 1);\n'
+        'user_pref("browser.startup.homepage", "about:home");\n')
     os.execvp("firefox", ["firefox", "--profile", str(profile)] + ([url] if url else []))
 
 

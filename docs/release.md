@@ -1,4 +1,4 @@
-maplOS 1.0 Beta 5 brings dark mapl and light mapl to the Firefox-based browser. Restart the browser after changing themes. Thunderbird uses its original icon again. Scroll the Dock to reach additional open and minimized applications.
+maplOS 1.0 Beta 5 brings dark mapl and light mapl to the Firefox-based browser. Restart the browser after changing themes. It opens the mapl home page on startup. To return to your last session, choose **History → Restore Previous Session** when available. Thunderbird uses its original icon again. Scroll the Dock to reach additional open and minimized applications.
 
 The six mapl office modules have new artwork, a branded splash and GTK window controls. LibreOffice remains the engine, with its credits and licence information preserved.
 
