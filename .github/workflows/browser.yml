@@ -1,7 +1,7 @@
-name: Beta 5 installed browser
+name: Beta 5 first boot console journal
 on:
   push:
-    branches: [qa/beta5-browser]
+    branches: [qa/beta5-firstboot]
     paths: ['tests/installed_boot.py', '.github/workflows/browser.yml']
 permissions:
   contents: read
@@ -30,7 +30,7 @@ jobs:
           path: media
           merge-multiple: true
           digest-mismatch: error
-      - name: Test browser restarts on the actual installed Beta 5 image
+      - name: Check virtual console setup on the actual installed Beta 5 image
         run: |
           echo 'bfad6c95c3f96a10e1c63d27bc3f38db99fa0259596a0f6c897929938377351c  media/maplOS_v1.0.0_beta5_x86_64.iso' | sha256sum -c -
           sudo python3 tests/installed_boot.py media/*iso

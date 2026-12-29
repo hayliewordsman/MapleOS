@@ -90,26 +90,15 @@ def desktop_checks(send, base):
             time.sleep(.15)
         send("sendkey ret")
         time.sleep(1)
-    run_line("cd /usr/share/mapleos")
-    failed = []
-    for label, cmd in [("dark", "mapl-browser"), ("light", "python3 -c 'import software;software.browser(1)'"), ("restored", "mapl-browser")]:
-        run_line(cmd)
-        time.sleep(17)
-        result = shot(send, base, label)
-        print(label, result[:390], flush=True)
-        if any(word in result for word in ("crash", "gah.", "command not found", "administrator@", "maplqa@")):
-            failed.append(label)
-        send("sendkey ctrl-t")
-        time.sleep(4)
-        shot(send, base, label+"-newtab")
-        send("sendkey ctrl-q")
-        time.sleep(2)
-        send("sendkey ret")
-        time.sleep(5)
-        shot(send, base, label+"-closed")
-        expect(label+"-shell", "copy", "paste")
-    assert not failed, failed
-    print("PASS installed browser restart checks", flush=True)
+    run_line("journalctl -b -u systemd-vconsole-setup -n 12 --no-pager")
+    time.sleep(2)
+    print(shot(send,base,"journal")[-1250:], flush=True)
+    run_line("systemctl --no-pager status systemd-vconsole-setup")
+    time.sleep(2)
+    print(shot(send,base,"unit")[-1250:], flush=True)
+    run_line("localectl")
+    time.sleep(2)
+    print(shot(send,base,"locale")[-600:], flush=True)
 
 
 def install(iso, base, *, rehearsal=False):
