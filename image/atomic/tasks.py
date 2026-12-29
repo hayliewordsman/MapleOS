@@ -31,6 +31,8 @@ MAIL_IDS = {"thunderbird", "org.mozilla.thunderbird", "net.thunderbird.thunderbi
 
 def app_key(app, title):
     key = app.lower()
+    if key == "org.mozilla.firefox":
+        return "firefox"
     if key in MAIL_IDS:
         return "thunderbird"
     if re.fullmatch(r"(org\.)?libreoffice[.a-z-]*|soffice(?:\.bin)?", key):

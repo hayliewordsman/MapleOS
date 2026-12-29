@@ -69,3 +69,13 @@
  	xdg_shell_view->request_maximize.notify = handle_request_maximize;
  	wl_signal_add(&toplevel->events.request_maximize,
  			&xdg_shell_view->request_maximize);
+--- a/sway/server.c
++++ b/sway/server.c
+@@ -320,6 +320,6 @@
+ 	wlr_server_decoration_manager_set_default_mode(
+ 		server->server_decoration_manager,
+-		WLR_SERVER_DECORATION_MANAGER_MODE_SERVER);
++		WLR_SERVER_DECORATION_MANAGER_MODE_CLIENT);
+ 	wl_signal_add(&server->server_decoration_manager->events.new_decoration,
+ 		&server->server_decoration);
+ 	server->server_decoration.notify = handle_server_decoration;

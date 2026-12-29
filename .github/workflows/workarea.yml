@@ -36,7 +36,7 @@ jobs:
         run: |
           # GTK's glycin loader and Firefox start their own user namespaces.
           # Allow nesting only in this disposable CI container, with no host credentials.
-          sudo podman --runtime=runc --cgroup-manager=cgroupfs run --rm --security-opt=seccomp=unconfined --security-opt=apparmor=unconfined -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
+          sudo podman --runtime=runc --cgroup-manager=cgroupfs run --rm --shm-size=1g --security-opt=seccomp=unconfined --security-opt=apparmor=unconfined -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
             dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland qt6-qtsvg grim util-linux wtype dbus-daemon dejavu-sans-fonts firefox libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-base libreoffice-math libreoffice-gtk3 java-headless
             useradd -m tester
             chown tester /review

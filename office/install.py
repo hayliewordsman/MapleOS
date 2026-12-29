@@ -3,6 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 from zipfile import ZipFile
 
@@ -75,6 +76,11 @@ def install(root, artwork):
                               else line for line in config.read_text().splitlines(True)))
     for path in (root / "share/config").glob("images*.zip"):
         theme_archive(path)
+    # GTK on Wayland reads the button layout from GSettings. Respect any user override.
+    schemas = Path("/usr/share/glib-2.0/schemas")
+    (schemas / "99-maplos.gschema.override").write_text(
+        "[org.gnome.desktop.wm.preferences]\nbutton-layout=':minimize,maximize,close'\n")
+    subprocess.run(["glib-compile-schemas", "--strict", str(schemas)], check=True)
     # GTK's standard draggable title bar also applies to file association launches.
     wrapper = program / "soffice"
     script = wrapper.read_text()

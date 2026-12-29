@@ -28,3 +28,8 @@
     border-radius: 18px !important;
   }
 }
+@-moz-document url("about:home"), url("about:newtab") {
+  .top-site-outer .title, .top-site-outer .title span {
+    color: var(--mapl-ink) !important;
+  }
+}

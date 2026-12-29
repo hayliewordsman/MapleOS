@@ -44,3 +44,6 @@
   --panel-item-hover-bgcolor: var(--mapl-selected) !important;
   font-family: "DM Sans", sans-serif !important;
 }
+:root:not([privatebrowsingmode]) :is(.tab-label, #urlbar-input, .urlbarView-row:not([selected]) .urlbarView-title) {
+  color: var(--mapl-ink) !important;
+}

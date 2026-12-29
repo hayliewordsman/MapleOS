@@ -22,12 +22,16 @@ def launch(name, args, env):
             if windows():
                 break
             time.sleep(.25)
-        time.sleep(3)
+        time.sleep(5 if name in ("light", "dark") else 3)
         rows = windows()
         assert rows, name
         print("WINDOWS", name, [(row["key"],row["title"]) for row in rows], flush=True)
         subprocess.run(["grim", "/review/" + name + ".png"], check=True)
+        assert not any("crash" in row["title"].lower() for row in rows), name
     finally:
+        if name in ("light", "dark") and windows():
+            subprocess.run(["wtype", "-M", "ctrl", "-k", "q", "-m", "ctrl"])
+            time.sleep(2)
         for row in windows():
             subprocess.run(["swaymsg", f'[con_id={row["id"]}] kill'])
         try:
