@@ -78,6 +78,8 @@ class Session:
             touch = any(d.get("type") == "touch" for d in sway("-t", "get_inputs"))
         except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired):
             touch = False
+        root.setProperty("phoneInstall", profile in ("phone", "mobile", "keys")
+                         or (profile == "auto" and touch and not compute_board()))
         root.setProperty("touchPrimary", profile == "tablet" or (profile == "auto" and touch and not compute_board()))
         self.layout = QTimer(app)
         self.layout.setSingleShot(True)

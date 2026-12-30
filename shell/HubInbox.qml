@@ -9,6 +9,9 @@ ColumnLayout {
     required property bool preview
     required property bool compact
     property bool showTexts: true
+    property bool showCalls: true
+    readonly property var categories: ["All categories", ...(showTexts ? ["Texts"] : []),
+        "Email", ...(showCalls ? ["Calls"] : []), "Calendar", "Apps"]
     property bool tablet: false
     property bool live: false
     property var backend: null
@@ -24,7 +27,10 @@ ColumnLayout {
     spacing: compact ? 4 : 10
 
     // A single record per event keeps flags and read state consistent across views.
-    property var events: backend ? backend.events : live ? [] : samples
+    // Retain VoIP alerts and their actions under Apps on a computer.
+    property var events: backend ? backend.events.map(e => !showCalls && e.type === "Calls"
+        ? Object.assign({}, e, {type: "Apps"}) : e)
+        : live ? [] : samples.filter(e => showCalls || e.type !== "Calls")
     property var samples: [
         {id: 1, day: "Today", time: "9:38", type: "Texts", title: "Sam Rivera", body: "See you at the trailhead at nine?", read: false, flagged: false},
         {id: 2, day: "Today", time: "9:24", type: "Email", title: "North Shore Park", body: "Your campsite reservation", detail: "We’ve held site 12 by the lake. Will you arrive before sunset?", read: false, flagged: true},
@@ -88,8 +94,7 @@ ColumnLayout {
             Accessible.name: "Notification category"
             Layout.fillWidth: true
             Layout.preferredHeight: hub.compact ? 36 : 44
-            model: hub.showTexts ? ["All categories", "Texts", "Email", "Calls", "Calendar", "Apps"]
-                                 : ["All categories", "Email", "Calls", "Calendar", "Apps"]
+            model: hub.categories
             onModelChanged: currentIndex = 0
             font.family: Style.sans
             font.pixelSize: 15

@@ -77,7 +77,7 @@ SwipeView {
                         id: categories
                         Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0
                         clip: true; spacing: 4
-                        model: ["All categories", "Texts", "Email", "Calls", "Calendar", "Apps"]
+                        model: pages.inbox.categories
                         delegate: AbstractButton {
                             id: group
                             required property int index

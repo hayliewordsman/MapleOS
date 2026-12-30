@@ -20,6 +20,7 @@ SwipeView {
     property alias musicPage: musicPage
     property bool musicOpen: false
     property alias notePage: notePage
+    property bool showCalls: true
     property bool liveSession: false
     property var installed: []
     signal refreshApps()
@@ -124,7 +125,7 @@ SwipeView {
                 cellHeight: height < 350 ? 77 : 105
                 ScrollBar.vertical: ScrollBar {}
                 readonly property var builtins: [0,9,8,1,2,10,3,11,6,7,4].filter(i =>
-                    (i !== 9 || pages.officeEnabled) && (i !== 8 || pages.musicEnabled)).map(i => pages.samples[i])
+                    (i !== 4 || pages.showCalls) && (i !== 9 || pages.officeEnabled) && (i !== 8 || pages.musicEnabled)).map(i => pages.samples[i])
                 model: !pages.liveSession ? [] : builtins.concat(pages.installed.slice().sort((a,b) => a.name.localeCompare(b.name))).filter(app =>
                     app.name.toLowerCase().includes(appSearch.text.trim().toLowerCase()))
                 function open(app) {
@@ -200,7 +201,7 @@ SwipeView {
             Repeater {
                 model: grid.overview ? [0, 5, 2, 1]
                     : pages.officeEnabled ? [0, 9, pages.musicEnabled ? 8 : 5, 1, 3, 10, 2, 6, 7]
-                    : [0, 1, 2, 3, 4, pages.musicEnabled ? 8 : 5, 6, 7]
+                    : [0, 1, 2, 3, 4, pages.musicEnabled ? 8 : 5, 6, 7].filter(i => i !== 4 || pages.showCalls)
                 Button {
                     id: card
                     required property int modelData

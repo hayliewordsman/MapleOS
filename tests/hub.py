@@ -99,6 +99,7 @@ def check_dock():
 
 check_dock()
 assert not item("dockMessages") and not item("hubInbox").property("showTexts")
+assert not item("dockCalls") and not item("hubInbox").property("showCalls")
 check_mark("headerWordmark")
 overview, hub = item("desktopOverview"), item("hub")
 assert overview.isVisible() and hub.isVisible()
@@ -302,6 +303,7 @@ click("sort")
 assert inbox.property("grouped")
 click("sort")
 category = item("category")
+assert inbox.property("showCalls")
 for index, count in enumerate([8, 2, 2, 1, 1, 2]):
     category.setProperty("currentIndex", index)
     QTest.qWait(30)

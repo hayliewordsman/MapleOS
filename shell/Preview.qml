@@ -88,6 +88,8 @@ ApplicationWindow {
     property bool keyboardAvailable: false
     property bool symbolsOnly: false
     property bool keyboardOpen: false
+    property bool phoneInstall: true
+    readonly property bool phoneCalls: mobile && phoneInstall
     property bool touchPrimary: Qt.application.arguments.includes("--tablet")
     readonly property bool mobile: Math.min(width, height) < 600 && !shellOnly
     readonly property bool tablet: touchPrimary && !mobile && (shellOnly || Math.min(width, height) >= 600)
@@ -142,6 +144,7 @@ ApplicationWindow {
             else if (liveSession) showTasks("")
             else previewOverview.open()
         } else {
+            if (name === "calls" && !phoneCalls) return
             const categories = {texts: "Texts", calls: "Calls"}
             if (categories[name]) inbox.selectCategory(categories[name])
             openHub()
@@ -738,14 +741,14 @@ ApplicationWindow {
         shell: root
         inbox: inbox
         catalog: applications.entries.concat([
-            {name:"Messages",key:"texts",icon:"message-circle",tone:0},
-            {name:"Calls",key:"calls",icon:"phone",tone:3}
+            {name:"Messages",key:"texts",icon:"message-circle",tone:0}
         ]).sort((a,b) => a.name.localeCompare(b.name))
         working: root.tabletWorking
         onLaunch: (key, external) => root.tabletLaunch(key, external)
     }
     MobilePages {
         id: phone
+        showCalls: root.phoneCalls
         installed: root.installedApps
         onRefreshApps: root.scanApps()
         onPersonalRequested: name => root.openPersonal(name)
@@ -837,8 +840,7 @@ ApplicationWindow {
             else if (destination === "Settings") root.openSettings()
             else if (destination === "Notes") root.runShortcut("notes")
             else {
-                const types = {"Calls":"Calls"}
-                inbox.selectCategory(types[destination] || "All categories")
+                inbox.selectCategory("All categories")
                 root.openHub()
             }
         }
@@ -909,6 +911,7 @@ ApplicationWindow {
             }
             HubInbox {
                 id: inbox
+                showCalls: root.phoneCalls
                 showTexts: !root.desktopMode || events.some(e => e.source === "sms")
                 backend: root.services
                 live: root.liveSession

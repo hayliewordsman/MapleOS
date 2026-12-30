@@ -20,8 +20,7 @@ Surface {
     signal startPinned(string key)
     readonly property var fixed: [
         ["Apps", "layout-grid", 5],
-        ["Thunderbird", "mail", 3], ["Files", "folder", 1], ["Notes", "notebook-pen", 0],
-        ["Calls", "phone-incoming", 4]
+        ["Thunderbird", "mail", 3], ["Files", "folder", 1], ["Notes", "notebook-pen", 0]
     ]
     // Keep delegates alive while a pointer press transfers focus to the Dock.
     readonly property string keys: JSON.stringify(tasks.map(g => g.key))
