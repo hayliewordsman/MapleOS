@@ -35,6 +35,8 @@ echo 'PASS TigerVNC Viewer'
 headless=$(rpm -ql chromium-headless | grep '/headless_shell$' | head -1)
 runuser -u birch -- "$headless" --disable-gpu --no-sandbox --window-size=1280,720 --timeout=9000 --screenshot=/tmp/browser.png http://127.0.0.1:6080/ >/tmp/browser.log 2>&1
 cp /tmp/browser.png /review/browser.png
+ssh -i /root/testkey -o BatchMode=yes spruce@127.0.0.1 dbus-run-session -- bash /tests/remote_dialog.sh
+cp /home/spruce/mapl-*.png /review/
 for f in /review/*.png; do
   test "$(identify -format '%k' "$f")" -gt 120
 done

@@ -2,14 +2,14 @@
 QDialog, QDialog QWidget {
     background-color: #211d1e;
     color: #f5eae0;
-    font-family: "DM Sans", sans-serif;
+    font-family: "DM Sans";
     font-size: 15px;
     selection-background-color: #5b3a34;
     selection-color: #ffd0bd;
 }
 QDialog { border: 1px solid #493a37; padding: 16px; }
 QLabel#messageLabel { font-size: 17px; font-weight: 600; }
-QLabel#iconLabel { image: url(/usr/share/mapleos/maple.svg); min-width: 48px; min-height: 48px; }
+QLabel#iconLabel { image: url(maple.svg); min-width: 48px; max-width: 48px; max-height: 48px; min-height: 48px; }
 QDialog QLineEdit, QDialog QComboBox, QDialog QPushButton {
     background-color: #302829;
     border: 1px solid #493a37;
@@ -24,3 +24,12 @@ QDialog QLineEdit:focus, QDialog QComboBox:focus, QDialog QPushButton:focus {
     border-color: #e49b82;
 }
 QDialog QPushButton:disabled { color: #cfbdb2; }
+QDialog QComboBox QAbstractItemView {
+    background: #302829;
+    color: #f5eae0;
+    selection-background-color: #5b3a34;
+    selection-color: #ffd0bd;
+}
+QDialog QDialogButtonBox { qproperty-centerButtons: false; }
+QDialog QPushButton { min-width: 68px; }
+QDialog QComboBox::drop-down { border: none; width: 24px; }

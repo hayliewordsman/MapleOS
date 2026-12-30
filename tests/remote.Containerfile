@@ -6,3 +6,6 @@ COPY image/atomic/*.py image/atomic/Continuity.qml image/session/SessionState.qm
 RUN chmod +x /usr/share/mapleos/{start-session,run-shell} && test -s /usr/share/novnc/vnc.html
 COPY image/atomic/remote_admin.py /usr/libexec/mapl-remote-admin
 RUN chmod 755 /usr/libexec/mapl-remote-admin
+COPY image/atomic/themes/ /usr/share/mapleos/themes/
+COPY image/atomic/org.mapl.android.policy /usr/share/polkit-1/actions/
+RUN python3 /usr/share/mapleos/dialog_themes.py && install -Dm644 /usr/share/mapleos/MapleUI/fonts/DMSans.ttf /usr/share/fonts/mapl/DMSans.ttf

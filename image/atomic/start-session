@@ -5,6 +5,11 @@ case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
     en|en_*|en.*) export LANGUAGE=en_CA:en ;;
 esac
 export BROWSER="${BROWSER:-mapl-browser}"
+# Session-local toolkit defaults leave other desktops and explicit user settings alone.
+mode=mapl-dark
+if grep -qx "light=true" "${XDG_CONFIG_HOME:-$HOME/.config}/MapleOS/shell.ini" 2>/dev/null; then mode=mapl-light; fi
+export XDG_CONFIG_DIRS="/usr/share/mapleos/defaults/$mode:${XDG_CONFIG_DIRS:-/etc/xdg}"
+export XDG_DATA_DIRS="/usr/share/mapleos:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export XDG_CURRENT_DESKTOP='MapleOS:sway' XDG_SESSION_DESKTOP=maple XDG_SESSION_TYPE=wayland
 # Virtual consoles can expose a scanout device without accelerated 3D.
 # Leave physical desktops and VMs with a render node on their normal backend.

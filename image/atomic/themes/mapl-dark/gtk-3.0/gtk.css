@@ -23,3 +23,10 @@ button:hover, menuitem:hover, menubar > menuitem:hover {
 }
 button:checked, selection { background: #5b3a34; color: #f5eae0; }
 button:focus, entry:focus { border-color: #e49b82; }
+dialog .dialog-action-area { padding: 8px; }
+dialog button, dialog entry { border-radius: 10px; padding: 7px 12px; }
+dialog button.suggested-action { background: @theme_selected_bg_color; color: @theme_selected_fg_color; }
+dialog, dialog .dialog-vbox, filechooser, filechooser placessidebar {
+    background-color: @theme_bg_color;
+    color: @theme_fg_color;
+}

@@ -5,7 +5,7 @@ RUN sh build.sh
 
 FROM registry.fedoraproject.org/fedora-bootc:44
 RUN dnf -y --setopt=install_weak_deps=False install \
-    firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird wayvnc novnc python3-aiohttp openssh-server podman openssl /usr/bin/curl waydroid kmod polkit lxqt-policykit ostree \
+    firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird wayvnc novnc python3-aiohttp openssh-server shadow-utils podman openssl /usr/bin/curl waydroid kmod polkit lxqt-policykit ostree \
     vte291 gobject-introspection libsecret gnome-keyring ModemManager python3-libs gtk-layer-shell python3-gobject gtk3 wtype google-noto-color-emoji-fonts \
     plymouth-theme-spinner plymouth-plugin-two-step librsvg2-tools dracut \
     fontconfig desktop-file-utils sway seatd swaylock greetd python3-pyside6 qt6-qtwayland qt6-qtsvg \
@@ -41,6 +41,8 @@ RUN set -eu; case "$(uname -m)" in \
 COPY image/atomic/trust/ /usr/share/mapleos/trust/
 COPY shell/ /usr/share/mapleos/
 COPY image/atomic/themes/ /usr/share/mapleos/themes/
+COPY image/atomic/dialog_themes.py /usr/share/mapleos/dialog_themes.py
+RUN python3 /usr/share/mapleos/dialog_themes.py
 COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/session.py image/atomic/input_method.py image/atomic/typing_policy.py image/atomic/touch.py image/atomic/touch_panel.py image/atomic/tasks.py image/atomic/tracker.py image/atomic/music.py image/atomic/documents.py image/atomic/office.py image/atomic/suite.py image/atomic/devices.py image/atomic/ethernet.py image/atomic/services.py image/atomic/fileops.py image/atomic/fontviewer.py image/atomic/notifications.py image/atomic/communications.py image/atomic/bridge.py image/atomic/android.py image/atomic/updates.py image/atomic/software.py image/atomic/terminal.py /usr/share/mapleos/
 COPY image/atomic/greeter.py image/atomic/greeter.conf image/atomic/start-greeter image/atomic/run-greeter image/atomic/sway.conf image/atomic/start-session image/atomic/run-shell /usr/share/mapleos/
 COPY office/branding.py office/install.py /usr/libexec/mapl-office-art/
