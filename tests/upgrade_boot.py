@@ -12,12 +12,15 @@ from installed_boot import EVIDENCE, greeter_text, install, password_prompt, sho
 CHECK = r"""#!/bin/bash
 set -euo pipefail
 exec >/dev/ttyS0 2>&1
-trap 'echo FAIL at line $LINENO; journalctl -b --no-pager -u "mapl-remote-*" -n 20' ERR
+trap 'echo FAIL at line $LINENO; journalctl -b --no-pager -u "mapl-remote-*" -n 100; journalctl -b --no-pager -g "avc:.*denied" -n 20 || true' ERR
 style=/usr/share/mapleos/MapleUI/Style.qml
 grep 'property string version:' "$style"
 grep -qF '1.0.0-beta.6"' "$style"
 systemctl status systemd-vconsole-setup --no-pager || true
 getenforce
+command -v dbus-run-session || echo missing-dbus-run-session
+rpm -q dbus-daemon dbus-broker dbus-tools wayvnc || true
+ls -lZ /usr/share/mapleos/start-session /usr/libexec/mapl-sway || true
 admin=/usr/libexec/mapl-remote-admin
 runuser -u maplqa -- "$admin" status
 python3 -c 'import json, secrets; print(json.dumps([secrets.token_hex(16)]))' | "$admin" create birch
@@ -83,7 +86,7 @@ def console(base, name, password):
                 shot(send, base, name+"-running")
             if _ == 15 and "property string version" not in log:
                 break
-        print(log[-3500:], flush=True)
+        print(log[-18000:], flush=True)
         assert "PASSED-"+name.upper() in log and guest.returncode == 0
 
 

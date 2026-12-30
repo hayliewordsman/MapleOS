@@ -2,7 +2,7 @@ name: Beta 6 installed remote desktop and console
 on:
   push:
     branches: [qa/beta6-installed]
-    paths: ['tests/installed_boot.py', '.github/workflows/beta6-installed.yml']
+    paths: ["tests/upgrade_boot.py", "tests/installed_boot.py", ".github/workflows/beta6-installed.yml"]
 permissions:
   contents: read
   actions: read
