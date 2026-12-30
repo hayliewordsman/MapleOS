@@ -5,7 +5,7 @@ RUN sh build.sh
 
 FROM registry.fedoraproject.org/fedora-bootc:44
 RUN dnf -y --setopt=install_weak_deps=False install \
-    firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird wayvnc novnc python3-aiohttp openssh-server shadow-utils podman openssl /usr/bin/curl waydroid kmod polkit lxqt-policykit ostree \
+    firefox flatpak glibc-langpack-en loupe snapshot xdg-utils thunderbird dbus-daemon dbus-tools wayvnc novnc python3-aiohttp openssh-server shadow-utils podman openssl /usr/bin/curl waydroid kmod polkit lxqt-policykit ostree \
     vte291 gobject-introspection libsecret gnome-keyring ModemManager python3-libs gtk-layer-shell python3-gobject gtk3 wtype google-noto-color-emoji-fonts \
     plymouth-theme-spinner plymouth-plugin-two-step librsvg2-tools dracut \
     fontconfig desktop-file-utils sway seatd swaylock greetd python3-pyside6 qt6-qtwayland qt6-qtsvg \
@@ -15,7 +15,9 @@ RUN dnf -y --setopt=install_weak_deps=False install \
     pipewire pipewire-pulseaudio brightnessctl && dnf clean all
 COPY --from=compositor /out/mapl-sway /usr/libexec/mapl-sway
 COPY --from=compositor /out/LICENSE /usr/share/licenses/mapl-sway/LICENSE
-RUN /usr/libexec/mapl-sway --version
+# Headless desktops have no login bus. Exercise the same private session
+# launcher used by start-session, including the daemon in the final image.
+RUN dbus-run-session -- /usr/libexec/mapl-sway --version
 COPY image/atomic/thunderbird/ /usr/libexec/mapl-thunderbird/
 RUN python3 /usr/libexec/mapl-thunderbird/package.py / && test -x /usr/bin/thunderbird
 COPY image/atomic/android_bundle.py /usr/libexec/maplos-android-bundle.py
