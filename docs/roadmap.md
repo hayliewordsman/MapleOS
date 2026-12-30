@@ -8,6 +8,18 @@ New phone and tablet work, touch-specific qualification and mobile app
 adaptation move to [v2](#v2--touch-tablets-and-phones). The expected hardware
 horizon is at least a year away. No launch date is set.
 
+## Beta 7 desktop priorities
+
+- **Power controls** — Add **Restart** and **Power Off** to the menu opened
+  by the top-left maplOS logo. Confirm the selected action, make it easy
+  to cancel and warn about unsaved work and other active sessions. Verify
+  mouse and keyboard access and respect system permissions.
+- **System Settings** — Give category rows consistent vertical padding and
+  align icons and labels with even horizontal insets. Check selected, hovered
+  and keyboard-focused rows, including long labels and larger text. Verify
+  that the first and last categories stay reachable without clipping at
+  1024×768 and 1280×720 on a VPS console.
+
 ## Beta 6 desktop qualification
 
 - Test [remote desktops](remote-desktop.md) on small VPSs. Check memory pressure,
