@@ -1,0 +1,35 @@
+name: Remote desktops
+on:
+  push:
+    branches: ['development/1.0-beta.6']
+    paths:
+      - 'image/atomic/remote*'
+      - 'image/atomic/Containerfile'
+      - 'tests/remote*'
+      - '.github/workflows/remote.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the actual compositor and install the Fedora 44 desktop dependencies
+        run: |
+          sudo podman build --target compositor -t localhost/mapl-sway -f image/atomic/Containerfile .
+          sudo podman build -t localhost/mapl-remote -f tests/remote.Containerfile .
+      - name: Exercise independent desktops and real VNC clients without a network
+        run: |
+          mkdir review
+          sudo podman run --rm --network none --shm-size=512m -v "$PWD/review:/review" -v "$PWD/tests:/tests:ro" localhost/mapl-remote bash /tests/remote.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remote-desktops
+          path: review/*.png
+          retention-days: 5
+          if-no-files-found: ignore
