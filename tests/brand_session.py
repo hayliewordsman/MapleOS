@@ -71,3 +71,11 @@ with tempfile.TemporaryDirectory() as base:
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+import sqlite3
+profile = Path.home() / ".local/share/maplos/browser"
+with sqlite3.connect(f"file:{profile}/places.sqlite?mode=ro", uri=True) as db:
+    for row in db.execute("""SELECT p.guid, p.title, b.position, b.title, u.url,
+                             b.dateAdded=b.lastModified, b.syncStatus FROM moz_bookmarks b
+                             JOIN moz_bookmarks p ON b.parent=p.id LEFT JOIN moz_places u ON u.id=b.fk"""):
+        print("PROFILE", row)
