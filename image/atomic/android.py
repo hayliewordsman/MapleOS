@@ -13,6 +13,8 @@ ADMIN = "/usr/libexec/maplos-admin"
 
 def bundle_issue(package):
     """Check local installation files only. Binder and graphics need a running session."""
+    if os.getenv("MAPL_REMOTE_SESSION") == "1":
+        return "Android stores are available on the local desktop only."
     if package not in STORES:
         raise ValueError
     if not Path(WAYDROID).is_file():

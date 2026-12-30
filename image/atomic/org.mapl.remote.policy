@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policyconfig>
+  <vendor>mapl technologies</vendor>
+  <action id="org.mapl.remote.manage">
+    <description>Manage maplOS accounts and remote desktops</description>
+    <message>Administrator approval is required to manage users or remote desktops</message>
+    <icon_name>system-lock-screen</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/mapl-remote-admin</annotate>
+  </action>
+</policyconfig>

@@ -35,3 +35,5 @@
 !image/atomic/mapleos-mimeapps.list
 !office/
 !office/*.py
+
+!image/atomic/org.mapl.remote.policy

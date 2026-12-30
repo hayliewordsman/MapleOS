@@ -32,7 +32,7 @@ viewer=$!
 sleep 4
 kill -0 "$viewer"
 DISPLAY=:20 import -window root /review/viewer.png
-grep -i 'desktop name\|using pixel format\|server pixel format' /tmp/viewer.log
+grep -i 'Enabling continuous updates' /tmp/viewer.log
 echo 'PASS TigerVNC Viewer'
 headless=$(rpm -ql chromium-headless | grep '/headless_shell$' | head -1)
 runuser -u birch -- "$headless" --disable-gpu --no-sandbox --window-size=1280,720 --timeout=9000 --screenshot=/tmp/browser.png http://127.0.0.1:6080/ >/tmp/browser.log 2>&1

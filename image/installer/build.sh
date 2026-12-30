@@ -48,6 +48,11 @@ podman run --rm --network none --entrypoint /bin/sh "$image" -ec '
     test -s /usr/share/mapleos/android/org.fdroid.fdroid.apk
     test -s /usr/share/mapleos/android/com.aurora.store.apk
     test -x /usr/libexec/maplos-admin
+    test -x /usr/libexec/mapl-remote-admin
+    test -s /usr/share/mapleos/remote_session.py
+    test -s /usr/share/novnc/vnc.html
+    test -x /usr/bin/wayvnc
+    ! systemctl is-enabled --quiet waydroid-container.service
     test -x /usr/bin/thunderbird
     test -x /usr/share/mapleos/thunderbird/host.py
     test -s /usr/share/mapleos/thunderbird/hub.xpi
