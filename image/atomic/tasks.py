@@ -45,6 +45,23 @@ def app_key(app, title):
     return app
 
 
+def display_title(key, title, label):
+    if key != "firefox":
+        return title or label
+    # Keep page names and private-window indicators. Only strip browser
+    # chrome from the task subtitle, never from the document or other apps.
+    suffix = re.compile(r"(?:^|\s+[—–-]\s+)(?:Mozilla )?Firefox"
+                        r"(?P<private> (?:Private Browsing|\(Private Browsing\)))?$", re.I)
+    text = (title or "").strip()
+    match = suffix.search(text)
+    if match:
+        page = text[:match.start()].strip()
+        if match["private"]:
+            return (page + " · " if page else "") + "Private Browsing"
+        return page or "New Tab"
+    return text or "New Tab"
+
+
 def records(node, owner, hidden=False, output="", workspace=""):
     """Walk tiled, floating and scratchpad branches, including Wayland clients with PID 0."""
     if node.get("type") == "output":
@@ -69,7 +86,7 @@ def records(node, owner, hidden=False, output="", workspace=""):
             label=label,
             icon=icon,
             tone=tone,
-            title=(node.get("name") or label)[:180],
+            title=display_title(key, node.get("name"), label)[:180],
             hidden=hidden,
             focused=bool(node.get("focused")),
             visible=bool(node.get("visible")),

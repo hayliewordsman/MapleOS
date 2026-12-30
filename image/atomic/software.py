@@ -89,8 +89,10 @@ def browser(light=False, url=None):
     user = chrome / "userChrome.css"
     if user.exists() and user.read_text() == compact:
         user.write_text("")
-    managed_block(user, variables + (theme / "browser.css").read_text() + compact)
     logo = b64encode(leaf.read_bytes()).decode("ascii")
+    tab = ('#tabbrowser-tabs .tab-icon-image[src^="chrome://branding/content/"] { '
+           f'content: url(data:image/svg+xml;base64,{logo}) !important; }}\n')
+    managed_block(user, variables + (theme / "browser.css").read_text() + compact + "\n" + tab)
     home = (theme / "newtab.css").read_text().replace("var(--mapl-leaf)", f"url(data:image/svg+xml;base64,{logo})")
     managed_block(chrome / "userContent.css", home.replace("{\n", "{\n" + variables, 1))
     # Earlier releases always forced session restore, even for a blank new tab.
@@ -100,7 +102,11 @@ def browser(light=False, url=None):
               'user_pref("browser.startup.page", 3);\n')
     if prefs.exists() and prefs.read_text() == legacy:
         prefs.write_text("")
-    managed_block(prefs,
+    # Set the new-tab shortcut preference once. Firefox saves it to
+    # prefs.js and the user can turn shortcuts on again in Home settings.
+    first = ('user_pref("browser.newtabpage.activity-stream.feeds.topsites", false);\n'
+             if not (profile / "prefs.js").exists() else "")
+    managed_block(prefs, first +
         'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
         'user_pref("browser.aboutwelcome.enabled", false);\n'
         'user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);\n'

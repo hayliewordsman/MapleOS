@@ -53,6 +53,17 @@ class Tasks(unittest.TestCase):
                        dict(client(2, "soffice.bin"), name="Select database")]), 99))
         self.assertEqual([r["key"] for r in rows], ["firefox", "libreoffice-base"])
 
+    def test_browser_subtitles(self):
+        for title, expected in (("Mozilla Firefox", "New Tab"),
+                ("A recipe — Mozilla Firefox", "A recipe"),
+                ("Inbox — Mozilla Firefox Private Browsing", "Inbox · Private Browsing"),
+                ("Firefox developer guide — Mozilla Firefox", "Firefox developer guide"),
+                ("Mozilla Firefox Private Browsing", "Private Browsing")):
+            row, = records(dict(client(1, "org.mozilla.firefox"), name=title), 99)
+            self.assertEqual((row["label"], row["title"]), ("mapl Browser", expected))
+        row, = records(dict(client(2, "editor"), name="Mozilla Firefox"), 99)
+        self.assertEqual(row["title"], "Mozilla Firefox")
+
     def test_application_menu(self):
         with tempfile.TemporaryDirectory() as tmp:
             top, fallback = Path(tmp, "user"), Path(tmp, "system")

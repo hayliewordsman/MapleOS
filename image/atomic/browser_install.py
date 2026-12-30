@@ -21,6 +21,10 @@ def install(root=Path("/")):
     policy = distribution / "policies.json"
     settings = json.loads(policy.read_text()) if policy.exists() else {}
     settings.setdefault("policies", {})["NoDefaultBookmarks"] = True
+    # Keep the first launch on mapl Home. Retain Firefox Help, privacy
+    # settings and licence information in the browser.
+    settings["policies"].setdefault("DisableTelemetry", True)
+    settings["policies"].setdefault("OverrideFirstRunPage", "")
     policy.write_text(json.dumps(settings, indent=2) + "\n")
 
 

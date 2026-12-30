@@ -36,6 +36,7 @@
 
 /* Firefox can suggest the Fedora site independently of its bookmarks. */
 @-moz-document url("about:home"), url("about:newtab") {
+  .top-site-outer:not(:has(.pinned)):has(a[href*="//addons.mozilla.org/" i]),
   .top-site-outer:not(:has(.pinned)):has(a[title^="Fedora Project" i]),
   .top-site-outer:not(:has(.pinned)):has(a[href*="fedoraproject.org" i]),
   .top-site-outer:not(:has(.pinned)):has(a[href*="//getfedora.org" i]) {

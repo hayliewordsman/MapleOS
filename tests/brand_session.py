@@ -28,6 +28,8 @@ def launch(name, args, env):
         print("WINDOWS", name, [(row["key"],row["title"]) for row in rows], flush=True)
         subprocess.run(["grim", "/review/" + name + ".png"], check=True)
         if name in ("dark", "light", "reopened"):
+            assert any(row["label"] == "mapl Browser" and row["title"] == "New Tab"
+                       for row in rows), rows
             subprocess.run(["wtype", "-M", "ctrl", "-k", "l", "-m", "ctrl", "-s", "250", "https://example.org"], check=True)
             time.sleep(1)
             subprocess.run(["grim", "/review/" + name + "-address.png"], check=True)
