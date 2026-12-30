@@ -47,6 +47,7 @@ Flickable {
         }
     }
     component Choice: RowLayout {
+        id: choice
         required property string label
         required property var options
         property int index: 0
@@ -58,7 +59,33 @@ Flickable {
             text: String(parent.value)
             hint: "Change " + parent.label
             symbol: "chevron-down"
-            onClicked: parent.index = (parent.index + 1) % parent.options.length
+            onClicked: choices.open()
+            Popup {
+                id: choices
+                width: Math.max(132, parent.width)
+                x: parent.width - width
+                y: parent.height
+                padding: 5
+                margins: 8
+                focus: true
+                background: Surface { color: Style.panel }
+                contentItem: ColumnLayout {
+                    spacing: 2
+                    Repeater {
+                        model: choice.options
+                        Tool {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            text: String(modelData)
+                            selected: choice.value === modelData
+                            onClicked: {
+                                choice.index = choice.options.indexOf(modelData)
+                                choices.close()
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -93,7 +120,7 @@ Flickable {
             visible: active
             sourceComponent: ColumnLayout {
                 spacing: 10
-                Hint { text: "Create a standard local account. Each tester needs a separate account." }
+                Hint { text: "Create a standard account for each tester. If SSH accepts passwords, this account may immediately allow remote login." }
                 Field {
                     id: username
                     objectName: "remoteUsername"
@@ -103,6 +130,7 @@ Flickable {
                 }
                 Field { id: password; placeholderText: "Password · at least 12 characters"; echoMode: TextInput.Password }
                 Field { id: repeat; placeholderText: "Confirm password"; echoMode: TextInput.Password }
+                Hint { text: "Choose a password without a colon."; visible: password.text.includes(":") }
                 Hint { text: "Passwords do not match."; visible: !!repeat.text && password.text !== repeat.text }
                 Tool {
                     text: "Create account"
@@ -180,6 +208,7 @@ Flickable {
                         text: "On a trusted client, replace HOST with the server address and keep the SSH tunnel open."
                     }
                     TextEdit {
+                        id: tunnel
                         Layout.fillWidth: true
                         readOnly: true
                         selectByMouse: true
@@ -194,6 +223,11 @@ Flickable {
                     }
                     Hint {
                         text: "TigerVNC  127.0.0.1::5901" + (account.user.web ? "    Browser  http://127.0.0.1:6080/" : "")
+                    }
+                    Tool {
+                        text: "Copy SSH command"
+                        symbol: "clipboard-copy"
+                        onClicked: { tunnel.selectAll(); tunnel.copy(); tunnel.deselect() }
                     }
                     Hint {
                         visible: pane.stopping === account.user.name

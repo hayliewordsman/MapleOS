@@ -8,6 +8,18 @@ New phone and tablet work, touch-specific qualification and mobile app
 adaptation move to [v2](#v2--touch-tablets-and-phones). The expected hardware
 horizon is at least a year away. No launch date is set.
 
+## Beta 6 desktop qualification
+
+- Test [remote desktops](remote-desktop.md) on small VPSs. Check memory pressure,
+  session isolation, SSH reconnects and clean sign-out on x86-64 and ARM64.
+- Verify native administrator prompts and GTK 3 dialogs after signing in
+  with each mapl theme. Check music folder selection using a keyboard and mouse.
+- Confirm one packaged mapl Browser launcher. Fresh profiles skip default
+  bookmarks. The complete Fedora toolbar group is hidden on older profiles.
+  Personal data and the Firefox Library are preserved.
+- Check [Waydroid startup](android.md), separate store windows and the full
+  Android desktop. Keep Wine and ARM64 x86 translation experimental.
+
 ## Beta 5 desktop priorities
 
 Use this checklist to qualify the [Beta 5 changes](release.md) on each target. Contabo and physical hardware still need field testing.

@@ -32,11 +32,11 @@ Surface {
         ["Apps", "layout-grid", 3, "applications installed android wine windows"],
         ["Power & storage", "battery-full", 2, "battery charging space disk free home"],
         ["System Update", "download", 0, "software upgrade bootc rollback recovery"],
-        ["About maplOS", "settings", 5, "version fedora linux resolution device open source acknowledgements contributors licences"],
         ...(layoutName === "Desktop" && !backend?.remoteSession ? [
             ["Users", "fingerprint", 4, "local accounts password"],
             ["Remote Desktop", "panels-top-left", 3, "users ssh vnc novnc remote access"]
-        ] : [])
+        ] : []),
+        ["About maplOS", "settings", 5, "version fedora linux resolution device open source acknowledgements contributors licences"]
     ]
     readonly property string query: search.text.trim().toLowerCase()
     readonly property var matches: categories.filter(c => query.split(/\s+/).every(
@@ -250,6 +250,9 @@ Surface {
                             text: modelData[0]; symbol: modelData[1]; tone: modelData[2]
                             objectName: text === "Keyboard shortcuts" ? "settingsKeys" : text === "About maplOS" ? "settingsAbout" : "settings" + text
                             side: app.split
+                            Layout.preferredHeight: side && app.layoutName === "Desktop"
+                                ? Math.max(32, Math.min(40, Math.floor((nav.height + links.spacing) /
+                                    app.categories.length) - links.spacing)) : implicitHeight
                             active: app.split && (text === app.page || (app.credits && text === "About maplOS"))
                             onClicked: app.select(text)
                             onActiveFocusChanged: if (activeFocus) {

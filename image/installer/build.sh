@@ -60,6 +60,9 @@ podman run --rm --network none --entrypoint /bin/sh "$image" -ec '
     test -s /usr/share/mapleos/thunderbird/hub.xpi
     test -s /usr/share/applications/org.mapl.Browser.desktop
     test -x /usr/bin/mapl-browser
+    test -s /usr/share/mapleos/lxqt/themes/mapl-dark/lxqt-policykit-agent.qss
+    test -s /usr/share/mapleos/lxqt/themes/mapl-light/lxqt-policykit-agent.qss
+    grep -q NoDefaultBookmarks /usr/lib64/firefox/distribution/policies.json
     test -s /usr/share/icons/hicolor/128x128/apps/thunderbird.png
     for module in writer calc impress draw base math; do
         test -s /usr/share/mapleos/MapleUI/office/$module.svg

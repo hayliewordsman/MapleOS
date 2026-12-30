@@ -1,7 +1,7 @@
 """Build the native LXQt Polkit and GTK 3 dialog themes for a mapl session."""
 from pathlib import Path
 
-BASE = Path("/usr/share/mapleos")
+BASE = Path(__file__).resolve().parent
 LIGHT = {"211d1e":"fffaf4", "f5eae0":"30201c", "302829":"f5ece4", "493a37":"eadace",
          "e49b82":"973f29", "5b3a34":"f3d6c8", "ffd0bd":"853520", "cfbdb2":"675953"}
 

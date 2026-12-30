@@ -97,7 +97,7 @@ def create(name, secret):
         command("/usr/sbin/chpasswd", data=name + ":" + secret + "\n")
     except (OSError, subprocess.SubprocessError):
         raise ValueError("Account created but password setup failed. Use sudo passwd for this user.") from None
-    return "Standard account created. Remote access is off."
+    return "Standard account created. Desktop stopped. SSH follows your server settings."
 
 
 def change(action, name, values):

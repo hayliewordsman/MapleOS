@@ -1,5 +1,27 @@
 # Android apps on maplOS
 
+## Beta 6 development
+
+App Market starts Waydroid on demand. The bundled APKs are offline
+installers. The first Android boot can take several minutes on a VM.
+App Market allows up to 150 seconds for app discovery when starting a
+session and retries individual timeouts. It checks for a visible window
+and offers **Open Android desktop** if it cannot detect a separate one.
+
+On Beta 5, open Terminal in the graphical session and run each line separately.
+
+```sh
+waydroid status
+waydroid app list | grep -i aurora
+```
+
+A running session with a frozen container can be idle. Listing apps wakes it
+temporarily. If the list includes `com.aurora.store`, try
+`waydroid app launch com.aurora.store`. If there is no window, run
+`waydroid show-full-ui` and drag up from the bottom of Android Home to
+see all apps. Test Files as a comparison. A visible Android desktop alone
+does not establish that the store launched or has network access.
+
 ## 1.0 alpha
 
 The Fedora build includes Waydroid, offline Vanilla Android system and vendor
