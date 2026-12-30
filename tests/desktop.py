@@ -100,6 +100,12 @@ click("darkMode")
 assert item("darkMode").property("chosen")
 click("settingsAbout")
 assert item("aboutVersion").property("text") == "Version 1.0.0-beta.6"
+item("settingsApp").select("Users")
+QTest.qWait(150)
+assert item("remoteUsername").isVisible()
+click("remoteNavigate")
+assert item("remoteSummary").isVisible() and item("remoteUsername") is None
+print("PASS desktop account and remote settings navigation")
 click("closeSettings")
 QTest.qWait(250)
 QTest.mouseClick(window, Qt.RightButton, pos=QPoint(1070, 252))

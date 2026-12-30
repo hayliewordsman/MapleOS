@@ -1,6 +1,7 @@
 #!/bin/bash
 # Run in the disposable SSH login's Polkit session. Never type or authorise anything.
 set -eu
+loginctl list-sessions
 export XDG_RUNTIME_DIR=/run/mapl-remote-$(id -u) WAYLAND_DISPLAY=wayland-1 QT_QPA_PLATFORM=wayland
 for sock in "$XDG_RUNTIME_DIR"/wayland-*; do
     if [[ -S $sock ]]; then export WAYLAND_DISPLAY=${sock##*/}; break; fi

@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 wayvnc --version
-trap 'journalctl --no-pager -u "mapl-remote-*" -u sshd -n 35; for file in /tmp/*.log; do tail -12 "$file" | cut -c1-160; done' EXIT
+trap 'journalctl --no-pager -u "mapl-remote-*" -u sshd -u polkit -u systemd-logind -n 35; for file in /tmp/*.log; do tail -12 "$file" | cut -c1-160; done' EXIT
 source /tests/remote_host.sh
 one=/run/mapl-remote-$(id -u birch)
 two=/run/mapl-remote-$(id -u cedar)
@@ -37,6 +37,9 @@ runuser -u birch -- "$headless" --disable-gpu --no-sandbox --window-size=1280,72
 cp /tmp/browser.png /review/browser.png
 ssh -i /root/testkey -o BatchMode=yes spruce@127.0.0.1 dbus-run-session -- bash /tests/remote_dialog.sh
 cp /home/spruce/mapl-*.png /review/
+for colour in "mapl-dark:211D1E" "mapl-light:FFFAF4"; do
+  convert /review/"${colour%:*}".png -crop 420x190+430+265 -format %c histogram:info:- | grep -i "#${colour#*:}" | awk '{if ($1+0>3000) found++} END{exit !found}'
+done
 for f in /review/*.png; do
   test "$(identify -format '%k' "$f")" -gt 120
 done

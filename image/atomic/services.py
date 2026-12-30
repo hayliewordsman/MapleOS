@@ -46,6 +46,10 @@ class Services(QObject):
         self.status = ""
         self.bus = None
         self.worker = None
+        self.remoteJob = None
+        self.remoteNote = ""
+        self.remoteState = {}
+        self.stopping = False
         self.networkJob = None
         self.networkNote = ""
         self.softwareJob = None
@@ -72,8 +76,9 @@ class Services(QObject):
             self.bus.start("/usr/bin/python3", [str(HERE / "notifications.py"), version])
 
     def stop(self):
+        self.stopping = True
         self.bridge.stop()
-        for job in (self.bus, self.worker, self.file_job, self.softwareJob):
+        for job in (self.bus, self.worker, self.file_job, self.softwareJob, self.remoteJob):
             if job and job.state() != QProcess.NotRunning:
                 job.closeWriteChannel()
                 if not job.waitForFinished(800):
@@ -429,3 +434,52 @@ class Services(QObject):
         job.finished.connect(finished)
         job.errorOccurred.connect(lambda err: finished(1) if err == QProcess.FailedToStart else None)
         job.start("/usr/bin/python3", [str(HERE / "software.py"), action, key])
+
+    remoteChanged = Signal()
+    remoteInfo = Property("QVariantMap", lambda self: self.remoteState, notify=remoteChanged)
+    remoteMessage = Property(str, lambda self: self.remoteNote, notify=remoteChanged)
+    remoteBusy = Property(bool, lambda self: self.remoteJob is not None, notify=remoteChanged)
+    remoteSession = Property(bool, lambda self: os.getenv("MAPL_REMOTE_SESSION") == "1", constant=True)
+
+    @Slot(str, str, "QVariantList")
+    def manageRemote(self, action, name, values):
+        if (self.stopping or self.remoteJob or self.remoteSession
+                or action not in ("status", "start", "stop", "create")):
+            return
+        helper = "/usr/libexec/mapl-remote-admin"
+        change = action != "status"
+        job = self.remoteJob = QProcess(self)
+        if change:
+            self.remoteNote = "Waiting for administrator approval…"
+        self.remoteChanged.emit()
+
+        def finished(code, *_):
+            if self.remoteJob != job:
+                return
+            self.remoteJob = None
+            output = bytes(job.readAllStandardOutput()).decode(errors="replace").strip()
+            job.deleteLater()
+            if change:
+                self.remoteNote = {126: "Cancelled.", 127: "Approval unavailable."}.get(
+                    code, output or "Could not complete this action.")
+                self.manageRemote("status", "", [])
+            else:
+                try:
+                    data = json.loads(output)
+                    if code or not isinstance(data, dict) or not isinstance(data.get("users"), list):
+                        raise ValueError
+                    self.remoteState = data
+                except ValueError:
+                    self.remoteState = {}
+                    self.remoteNote = "Remote desktop management is unavailable on this system."
+            self.remoteChanged.emit()
+
+        job.finished.connect(finished)
+        job.errorOccurred.connect(lambda err: finished(1) if err == QProcess.FailedToStart else None)
+        job.setStandardErrorFile(QProcess.nullDevice())
+        if change:
+            job.start("/usr/bin/pkexec", [helper, action, name])
+            job.write(json.dumps(values, ensure_ascii=False).encode())
+        else:
+            job.start(helper, ["status"])
+        job.closeWriteChannel()

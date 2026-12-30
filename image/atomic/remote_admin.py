@@ -56,6 +56,9 @@ def snapshot():
     return {"running": len(active), "limit": LIMIT,
             "ssh": bool(command(CONTROL, "show", "sshd.service", "-p", "ActiveState", "--value").strip() == "active"),
             "users": [dict(name=name, uid=user.pw_uid, admin=administrator(user),
+                           web=user.pw_uid in active and command(CONTROL, "show",
+                               f"mapl-remote-{user.pw_uid}.service", "-p", "Description",
+                               "--value").strip().endswith(" with browser"),
                            running=user.pw_uid in active) for name, user in local_users().items()]}
 
 
@@ -65,6 +68,7 @@ def launch_args(user, size, cpu, memory, web):
         raise ValueError("Choose a listed resolution and resource limits.")
     unit = "mapl-remote-" + str(user.pw_uid)
     return ["/usr/bin/systemd-run", "--quiet", "--collect", "--unit=" + unit,
+            "--description=maplOS remote desktop" + (" with browser" if web else ""),
             "--uid=" + str(user.pw_uid), "--gid=" + str(user.pw_gid),
             "--service-type=notify", "--property=TimeoutStartSec=45",
             "--property=TimeoutStopSec=12", "--property=KillMode=control-group",

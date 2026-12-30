@@ -32,7 +32,11 @@ Surface {
         ["Apps", "layout-grid", 3, "applications installed android wine windows"],
         ["Power & storage", "battery-full", 2, "battery charging space disk free home"],
         ["System Update", "download", 0, "software upgrade bootc rollback recovery"],
-        ["About maplOS", "settings", 5, "version fedora linux resolution device open source acknowledgements contributors licences"]
+        ["About maplOS", "settings", 5, "version fedora linux resolution device open source acknowledgements contributors licences"],
+        ...(layoutName === "Desktop" && !backend?.remoteSession ? [
+            ["Users", "fingerprint", 4, "local accounts password"],
+            ["Remote Desktop", "panels-top-left", 3, "users ssh vnc novnc remote access"]
+        ] : [])
     ]
     readonly property string query: search.text.trim().toLowerCase()
     readonly property var matches: categories.filter(c => query.split(/\s+/).every(
@@ -462,6 +466,20 @@ Surface {
                     onToggled: Preferences.reducedMotion = checked
                 }
             }
+            Loader {
+                id: remoteLoader
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+                active: app.layoutName === "Desktop" && !!app.Window.window?.visible &&
+                        !app.backend?.remoteSession && ["Users", "Remote Desktop"].includes(app.page)
+                visible: active
+                sourceComponent: RemoteSettings {
+                    backend: app.backend
+                    usersPage: app.page === "Users"
+                    onNavigate: label => app.select(label)
+                }
+            }
             SettingsDetails {
                 id: details
                 header: app.page === "System Update" ? channels : null
@@ -508,7 +526,7 @@ Surface {
                 text: !app.live ? "Preview controls only" : app.status.error || (app.status.battery !== undefined ? "Battery  " + app.status.battery + "%" : "")
             }
             Item {
-                visible: !details.visible && !connectionsPane.visible
+                visible: !details.visible && !connectionsPane.visible && !remoteLoader.active
                 Layout.fillHeight: true
                 Layout.fillWidth: true
                 Column {
