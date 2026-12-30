@@ -25,7 +25,9 @@ jobs:
       - name: Exercise independent desktops and real VNC clients without a network
         run: |
           mkdir review
-          sudo podman run --rm --network none --shm-size=512m -v "$PWD/review:/review" -v "$PWD/tests:/tests:ro" localhost/mapl-remote bash /tests/remote.sh
+          sudo podman run -d --name sessions --systemd=always --network none --shm-size=512m -v "$PWD/review:/review" -v "$PWD/tests:/tests:ro" localhost/mapl-remote /sbin/init
+          trap 'sudo podman logs sessions | tail -30; sudo podman stop -t 5 sessions' EXIT
+          sudo podman exec sessions bash /tests/remote.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
