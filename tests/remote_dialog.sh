@@ -9,7 +9,7 @@ done
 export XDG_DATA_DIRS=/usr/share/mapleos:/usr/local/share:/usr/share
 for mode in mapl-dark mapl-light; do
     export XDG_CONFIG_DIRS=/usr/share/mapleos/defaults/$mode:/etc/xdg
-    /usr/libexec/lxqt-policykit-agent -style Fusion &
+    python3 /usr/share/mapleos/dialog_themes.py agent &
     agent=$!
     sleep 2
     kill -0 "$agent"

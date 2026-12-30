@@ -2,7 +2,12 @@
 set -euo pipefail
 admin=/usr/libexec/mapl-remote-admin
 systemctl is-system-running --wait || systemctl --failed
-systemctl start systemd-logind polkit || journalctl -u systemd-logind -u polkit --no-pager -n 20
+systemctl start systemd-logind
+# Fedora's service unit requires nested namespace setup unavailable in
+# unprivileged Podman. Run the same daemon as polkitd on this test bus.
+runuser -u polkitd -- /usr/lib/polkit-1/polkitd >/tmp/polkit.log 2>&1 &
+sleep 1
+kill -0 "$!"
 # Keys exist only inside this isolated network namespace. Never allow password login.
 ssh-keygen -A
 ssh-keygen -q -t ed25519 -N '' -f /root/testkey
