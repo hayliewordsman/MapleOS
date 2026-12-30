@@ -64,3 +64,12 @@
 :root:not([privatebrowsingmode]) #urlbar .urlbarView-row:not([selected]) {
   color: var(--mapl-ink) !important;
 }
+
+/* Existing profiles can contain the complete Fedora toolbar. Match only
+   that original sequence. The Library and the user's database stay intact. */
+#PlacesToolbarItems:has(> [label="Fedora Docs"] + [label="Fedora Magazine"] +
+    [label="Fedora Project"] + [label="User Communities"] + [label="Red Hat"] +
+    [label="Free Content"]) > :is([label="Fedora Docs"], [label="Fedora Magazine"],
+    [label="Fedora Project"], [label="User Communities"], [label="Red Hat"], [label="Free Content"]) {
+  display: none !important;
+}

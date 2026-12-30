@@ -29,8 +29,8 @@ def bundle_issue(package):
     return ""
 
 
-def run(*args):
-    return subprocess.check_output([WAYDROID, *args], text=True, stderr=subprocess.STDOUT, timeout=30)
+def run(*args, timeout=30):
+    return subprocess.check_output([WAYDROID, *args], text=True, stderr=subprocess.STDOUT, timeout=timeout)
 
 
 def binder_available():
@@ -49,25 +49,52 @@ def binder_available():
 
 
 def wait_for_apps(target=None, process=None):
-    for _ in range(45):
+    # Even the first app-list call can time out during a software-rendered boot.
+    # Bound the whole wait instead of starting a new 30-second timeout per poll.
+    deadline = time.monotonic() + (150 if process is not None else 60)
+    while (remaining := deadline - time.monotonic()) > 0:
         if process is not None and process.poll() not in (None, 0):
             raise ChildProcessError
         try:
-            listing = run("app", "list")
+            listing = run("app", "list", timeout=min(10, remaining))
             packages = {
                 line.strip().partition(":")[2].strip()
                 for line in listing.splitlines()
-                if line.strip().startswith("packageName:")
+                if line.partition(":")[0].strip() == "packageName" and line.partition(":")[2].strip()
             }
             if packages and (not target or target in packages):
                 return packages
-        except subprocess.CalledProcessError:
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
             pass
-        time.sleep(1)
+        time.sleep(2)
     raise TimeoutError
 
 
-def launch(package):
+def session_state(status):
+    # Status also contains the user's name, UID and IP. Only surface known states.
+    fields = {}
+    for line in status.splitlines():
+        key, _, value = line.partition(":")
+        fields[key.strip()] = value.strip()
+    return fields.get("Session"), fields.get("Container")
+
+
+def stalled():
+    try:
+        session, container = session_state(run("status", timeout=8))
+    except (OSError, subprocess.SubprocessError):
+        return "Waydroid did not respond. Run waydroid status in Terminal."
+    if session == "RUNNING" and container in ("FROZEN", "RUNNING"):
+        state = "idle" if container == "FROZEN" else "running"
+        return f"Android is {state}, but its app list took too long. Try Open again. If it repeats, run waydroid app list in Terminal."
+    if session == "STOPPED":
+        return "The Android session stopped. Run waydroid session start in a desktop Terminal to see the error."
+    if container == "STOPPED":
+        return "The Android container stopped. Check the waydroid-container service journal."
+    return "Android did not finish starting. Run waydroid status in Terminal."
+
+
+def launch(package, progress=lambda message: None):
     issue = bundle_issue(package)
     if issue:
         return issue
@@ -79,7 +106,7 @@ def launch(package):
             if not binder_available():
                 return "This kernel lacks Android Binder support. Sign-in cannot fix this. Check the installed kernel modules."
             stage = "authorise Android setup"
-            approval = subprocess.run(["/usr/bin/pkexec", ADMIN, "android"], timeout=240)
+            approval = subprocess.run(["/usr/bin/pkexec", ADMIN, "android"], timeout=240, stdout=subprocess.DEVNULL)
             if approval.returncode:
                 return {
                     126: "Android setup cancelled.",
@@ -90,7 +117,9 @@ def launch(package):
         stage = "read the Android session status"
         status = run("status")
         process = None
-        if not any(line.split() == ["Session:", "RUNNING"] for line in status.splitlines()):
+        session, container = session_state(status)
+        if session != "RUNNING":
+            progress("Waiting for Android to start. First launch can take up to 2½ minutes…")
             stage = "start the Android session"
             process = subprocess.Popen(
                 [WAYDROID, "session", "start"],
@@ -99,10 +128,16 @@ def launch(package):
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
             )
-        stage = "connect to Android apps"
-        packages = wait_for_apps(process=process)
+        else:
+            # Waydroid app list automatically unfreezes an idle container.
+            progress("Waking Android…" if container == "FROZEN" else "Checking Android apps…")
+        try:
+            packages = wait_for_apps(process=process)
+        except TimeoutError:
+            return stalled()
         if package not in packages:
             stage = "install " + STORES[package]
+            progress("Installing " + STORES[package] + "…")
             run("app", "install", str(BASE / f"{package}.apk"))
             wait_for_apps(package)
         stage = "launch " + STORES[package]

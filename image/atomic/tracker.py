@@ -167,6 +167,7 @@ class Tracker(QObject):
 
     def scan(self):
         entries = [entry for entry in applications(self.dirs)
+                   if not (os.getenv("MAPL_REMOTE_SESSION") == "1" and entry["key"].lower().startswith("waydroid"))
                    if entry["key"].lower() not in MAIL_IDS | {"libreoffice-startcenter"}] if shutil.which("gio") else []
         for entry in entries:
             if entry["key"] in SUITE:

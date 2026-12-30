@@ -87,6 +87,33 @@ class Recovery(unittest.TestCase):
 
 
 class Android(unittest.TestCase):
+    def test_slow_android_and_frozen_reconnect(self):
+        store = "com.aurora.store"
+        frozen = "Session: RUNNING\nContainer: FROZEN\nSession user: private"
+        with patch.object(android, "bundle_issue", return_value=""), \
+                patch.object(android.subprocess, "run") as service, \
+                patch.object(android.subprocess, "Popen") as start, \
+                patch.object(android.time, "sleep"), patch.object(android, "run") as run:
+            service.return_value.returncode = 0
+            run.side_effect = [frozen, android.subprocess.TimeoutExpired("list", 10),
+                               "packageName: " + store, ""]
+            progress = []
+            self.assertIn("Requested", android.launch(store, progress.append))
+            self.assertEqual(progress, ["Waking Android…"])
+            start.assert_not_called()
+            run.side_effect = [frozen, frozen]
+            with patch.object(android, "wait_for_apps", side_effect=TimeoutError):
+                message = android.launch(store)
+                self.assertIn("Try Open again", message)
+                self.assertNotIn("private", message)
+            run.side_effect = ["Session: STOPPED"] + [""] * 50 + ["packageName: " + store, ""]
+            start.return_value.poll.return_value = None
+            with patch.object(android.time, "monotonic", side_effect=range(0, 152, 2)):
+                self.assertIn("Requested", android.launch(store))
+            start.assert_called_once()
+        with patch.dict(android.os.environ, MAPL_REMOTE_SESSION="1"):
+            self.assertIn("local desktop", android.launch(store))
+
     def test_pinned_payloads(self):
         self.assertEqual(set(android.STORES), set(android_bundle.STORES))
         self.assertEqual(set(android_bundle.IMAGES), {"x86_64", "arm64"})

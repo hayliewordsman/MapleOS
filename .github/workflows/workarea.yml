@@ -28,7 +28,7 @@ jobs:
           sudo podman --runtime=runc --cgroup-manager=cgroupfs build --target compositor -t localhost/mapl-sway -f image/atomic/Containerfile .
           mkdir review
           sudo podman --runtime=runc --cgroup-manager=cgroupfs run --rm -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
-            dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland qt6-qtsvg grim python3-pillow util-linux vte291 gobject-introspection python3-gobject gtk3 wtype dbus-daemon dejavu-sans-fonts
+            dnf -y --setopt=install_weak_deps=False install sway diffutils python3-pyside6 qt6-qtwayland qt6-qtsvg grim python3-pillow util-linux vte291 gobject-introspection python3-gobject gtk3 wtype dbus-daemon dejavu-sans-fonts
             useradd -m tester
             chown tester /review
             cd /code
@@ -40,14 +40,15 @@ jobs:
           # GTK's glycin loader and Firefox start their own user namespaces.
           # Allow nesting only in this disposable CI container, with no host credentials.
           sudo podman --runtime=runc --cgroup-manager=cgroupfs run --rm --shm-size=1g --security-opt=seccomp=unconfined --security-opt=apparmor=unconfined -v "$PWD/review:/review" -v "$PWD:/code:ro" localhost/mapl-sway sh -ec '
-            dnf -y --setopt=install_weak_deps=False install sway python3-pyside6 qt6-qtwayland qt6-qtsvg grim util-linux wtype dbus-daemon dejavu-sans-fonts firefox libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-base libreoffice-math libreoffice-gtk3 java-headless
+            dnf -y --setopt=install_weak_deps=False install sway diffutils python3-pyside6 qt6-qtwayland qt6-qtsvg grim util-linux wtype dbus-daemon dejavu-sans-fonts firefox libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-base libreoffice-math libreoffice-gtk3 java-headless
             useradd -m tester
             chown tester /review
             cd /code
+            ln -s /code/shell /usr/share/mapleos
+            runuser -u tester -- env MAPL_TEST_UPGRADE=1 dbus-run-session -- python3 tests/brand_session.py
             install -m644 image/atomic/org.mapl.Browser.desktop /usr/share/applications/
             python3 image/atomic/browser_install.py
-            cmp /usr/share/applications/{org.mozilla.firefox,org.mapl.Browser}.desktop
-            ln -s /code/shell /usr/share/mapleos
+            cmp /usr/share/applications/org.mozilla.firefox.desktop /usr/share/applications/org.mapl.Browser.desktop
             install -Dm644 shell/MapleUI/fonts/mapl-Serif-SemiBold.ttf /usr/share/fonts/mapl/mapl-Serif-SemiBold.ttf
             QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 office/branding.py /tmp/art
             QT_QPA_PLATFORM=offscreen python3 office/install.py /tmp/art

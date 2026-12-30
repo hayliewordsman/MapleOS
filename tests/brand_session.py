@@ -22,7 +22,7 @@ def launch(name, args, env):
             if windows():
                 break
             time.sleep(.25)
-        time.sleep(5 if name in ("light", "dark", "reopened") else 3)
+        time.sleep(5 if name in ("light", "dark", "reopened", "upgrade") else 3)
         rows = windows()
         assert rows, name
         print("WINDOWS", name, [(row["key"],row["title"]) for row in rows], flush=True)
@@ -34,7 +34,7 @@ def launch(name, args, env):
             subprocess.run(["wtype", "-k", "Escape"], check=True)
         assert not any("crash" in row["title"].lower() for row in rows), name
     finally:
-        if name in ("light", "dark", "reopened") and windows():
+        if name in ("light", "dark", "reopened", "upgrade") and windows():
             subprocess.run(["wtype", "-M", "ctrl", "-k", "q", "-m", "ctrl"])
             time.sleep(2)
         for row in windows():
@@ -63,6 +63,11 @@ with tempfile.TemporaryDirectory() as base:
         os.environ["SWAYSOCK"]=str(sockets[0])
         os.environ["WAYLAND_DISPLAY"]=next(p.name for p in runtime.glob("wayland-*") if p.is_socket())
         keyboard=subprocess.Popen(["wtype","-s","130000"])
+        if os.getenv("MAPL_TEST_UPGRADE"):
+            os.environ["XDG_DATA_HOME"] = base
+            launch("upgrade", ["python3", "-c",
+                "import sys; sys.path.insert(0,'image/atomic'); import software; software.browser()"], os.environ)
+            sys.exit(0)
         for module in suite.MODULES:
             launch(module, *suite.command(module, False, False))
         for name, light in (("dark", False), ("light", True), ("reopened", False)):

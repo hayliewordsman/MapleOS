@@ -201,7 +201,7 @@ def work(action, key):
     if action == "android":
         from android import launch
 
-        return launch(key)
+        return launch(key, lambda message: print(message, flush=True))
     if action == "check":
         channel, current = key.split("/", 1)
         return check_updates(int(channel), current)

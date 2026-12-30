@@ -403,11 +403,21 @@ class Services(QObject):
         }.get(action, "Working…")
         self.softwareChanged.emit()
 
+        def progress():
+            while job.canReadLine():
+                self.softwareNote = bytes(job.readLine()).decode(errors="replace").strip()
+                self.softwareChanged.emit()
+
+        if action == "android":
+            job.readyReadStandardOutput.connect(progress)
+
         def finished(code, *_):
             if self.softwareJob != job:
                 return
+            if action == "android":
+                progress()
             self.softwareJob = None
-            self.softwareNote = (
+            self.softwareNote = self.softwareNote if action == "android" and code == 0 else (
                 bytes(job.readAllStandardOutput()).decode(errors="replace").strip().split("\n")[-1]
                 if code == 0
                 else (
