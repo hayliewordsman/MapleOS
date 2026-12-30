@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Dialogs
+import QtCore
+import Qt.labs.folderlistmodel
 import QtQuick.Layouts
 import "MapleUI"
 
@@ -20,10 +21,92 @@ Surface {
         return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
     }
 
-    FolderDialog {
+    Popup {
         id: folder
-        title: "Choose a music folder"
-        onAccepted: music.player.openFolder(selectedFolder)
+        anchors.centerIn: parent
+        width: Math.min(480, music.width - 20)
+        height: Math.min(460, music.height - 20)
+        padding: music.tiny ? 10 : 18
+        modal: true
+        focus: true
+        background: Surface {}
+        onAboutToShow: directories.folder = music.player.browseFrom()
+        onOpened: locations.forceActiveFocus()
+        FolderListModel {
+            id: directories
+            showFiles: false
+            showDotAndDotDot: false
+            showHidden: hidden.checked
+            sortCaseSensitive: false
+            onFolderChanged: locations.positionViewAtBeginning()
+        }
+        contentItem: ColumnLayout {
+            spacing: 8
+            MapleText { text: "Choose a music folder"; emphasis: 650; font.pixelSize: 19 }
+            RowLayout {
+                Tool {
+                    symbol: "house"; hint: "Home folder"
+                    onClicked: directories.folder = StandardPaths.writableLocation(StandardPaths.HomeLocation)
+                }
+                Tool {
+                    symbol: "arrow-left"; hint: "Parent folder"
+                    enabled: directories.parentFolder.toString().length > 0
+                    onClicked: directories.folder = directories.parentFolder
+                }
+                MapleText {
+                    Layout.fillWidth: true
+                    text: directories.folder.toString().replace(/^file:\/\//, "")
+                    elide: Text.ElideLeft
+                    color: Style.muted
+                    font.pixelSize: 14
+                }
+                Tool { id: hidden; symbol: "eye"; checkable: true; selected: checked; hint: "Show hidden folders" }
+            }
+            ListView {
+                id: locations
+                clip: true
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+                model: directories
+                ScrollBar.vertical: ScrollBar {}
+                Keys.onReturnPressed: if (currentItem) directories.folder = currentItem.fileUrl
+                delegate: ItemDelegate {
+                    required property string fileName
+                    required property url fileUrl
+                    width: locations.width
+                    height: 42
+                    onClicked: directories.folder = fileUrl
+                    background: Rectangle {
+                        radius: 10
+                        color: parent.hovered || parent.ListView.isCurrentItem ? Style.selected : Style.field
+                    }
+                    contentItem: RowLayout {
+                        Glyph { symbol: "folder"; tint: Style.accent }
+                        MapleText { text: parent.parent.fileName; Layout.fillWidth: true; elide: Text.ElideRight }
+                    }
+                }
+                MapleText {
+                    anchors.centerIn: parent
+                    color: Style.muted
+                    visible: !locations.count
+                    text: directories.status === FolderListModel.Loading ? "Loading…" : "No subfolders"
+                }
+            }
+            RowLayout {
+                Item { Layout.fillWidth: true }
+                Tool { text: "Cancel"; onClicked: folder.close() }
+                Tool {
+                    text: "Choose folder"; selected: true
+                    objectName: "musicChoose"
+                    enabled: directories.status === FolderListModel.Ready
+                    onClicked: {
+                        music.player.openFolder(directories.folder)
+                        folder.close()
+                    }
+                }
+            }
+        }
     }
     Shortcut {
         sequence: "Space"

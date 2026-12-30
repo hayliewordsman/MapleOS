@@ -1,5 +1,6 @@
 """Start the bundled runtime only when the user chooses a store in App Market."""
 
+import json
 from pathlib import Path
 import os
 import subprocess
@@ -94,6 +95,40 @@ def stalled():
     return "Android did not finish starting. Run waydroid status in Terminal."
 
 
+def window_result(package):
+    from tasks import records
+
+    name = STORES[package]
+    if os.getenv("SWAYSOCK"):
+        for _ in range(20):
+            try:
+                tree = json.loads(subprocess.check_output(
+                    ["/usr/bin/swaymsg", "-rt", "get_tree"], timeout=2))
+            except (OSError, subprocess.SubprocessError, ValueError):
+                break
+            keys = {package, "waydroid." + package, "waydroid-" + package}
+            for row in records(tree, -1):
+                if row["key"].lower() in keys:
+                    if row["visible"] and not row["hidden"]:
+                        return name + " opened."
+                    return name + " is open. Select it in Overview."
+            time.sleep(.5)
+    return f"Requested {name}, but no separate window was detected. Check Overview or open the Android desktop."
+
+
+def desktop():
+    # Only offer the fallback for a local, already-running Android session.
+    if os.getenv("MAPL_REMOTE_SESSION") == "1":
+        return "Use the local desktop for Android."
+    try:
+        if session_state(run("status"))[0] != "RUNNING":
+            return "Open a store to start Android first."
+        run("show-full-ui")
+        return "Select Waydroid in Overview, then swipe up to see your Android apps."
+    except (OSError, subprocess.SubprocessError):
+        return "Could not open Android. Run waydroid show-full-ui in Terminal for details."
+
+
 def launch(package, progress=lambda message: None):
     issue = bundle_issue(package)
     if issue:
@@ -141,8 +176,11 @@ def launch(package, progress=lambda message: None):
             run("app", "install", str(BASE / f"{package}.apk"))
             wait_for_apps(package)
         stage = "launch " + STORES[package]
-        run("app", "launch", package)
-        return f"Requested {STORES[package]} in Waydroid."
+        progress("Opening " + STORES[package] + "…")
+        output = run("app", "launch", package)
+        if "Failed to access IPlatform" in output or "session is stopped" in output:
+            return "Android is still starting. Try Open again."
+        return window_result(package)
     except ChildProcessError:
         return "Waydroid exited during session startup. Check the Waydroid log for display or container errors."
     except (TimeoutError, subprocess.TimeoutExpired):

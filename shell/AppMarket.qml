@@ -85,6 +85,13 @@ Surface {
             text: app.backend?.marketMessage || "Optional downloads and installed apps"
             color: Style.muted; font.pixelSize: 13; wrapMode: Text.Wrap
         }
+        Tool {
+            visible: !!app.backend?.offerAndroidDesktop
+            objectName: "androidDesktop"
+            text: "Open Android desktop"
+            solid: true
+            onClicked: app.backend.software("android-desktop", "")
+        }
         ListView {
             id: listing
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 0

@@ -30,6 +30,5 @@ QDialog QComboBox QAbstractItemView {
     selection-background-color: #5b3a34;
     selection-color: #ffd0bd;
 }
-QDialog QDialogButtonBox { qproperty-centerButtons: false; }
-QDialog QPushButton { min-width: 68px; }
-QDialog QComboBox::drop-down { border: none; width: 24px; }
+QDialog QDialogButtonBox { dialogbuttonbox-buttons-have-icons: 0; }
+QDialog QPushButton { min-width: 68px; icon-size: 0px; }

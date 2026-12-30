@@ -187,6 +187,12 @@ shot("android-confirm", personal)
 assert find("startAndroid") and not backend.softwareBusy
 click("store-com.aurora.store")
 assert not find("startAndroid")
+backend.androidFallback = True
+backend.softwareChanged.emit()
+QTest.qWait(100)
+assert find("androidDesktop")
+backend.androidFallback = False
+backend.softwareChanged.emit()
 click("searchMarket")
 assert find("searchMarket").hasActiveFocus()
 for key in (Qt.Key_F, Qt.Key_Minus, Qt.Key_D, Qt.Key_R, Qt.Key_O, Qt.Key_I, Qt.Key_D):

@@ -99,7 +99,7 @@ class Android(unittest.TestCase):
                                "packageName: " + store, ""]
             progress = []
             self.assertIn("Requested", android.launch(store, progress.append))
-            self.assertEqual(progress, ["Waking Android…"])
+            self.assertEqual(progress, ["Waking Android…", "Opening Aurora Store…"])
             start.assert_not_called()
             run.side_effect = [frozen, frozen]
             with patch.object(android, "wait_for_apps", side_effect=TimeoutError):
@@ -113,6 +113,16 @@ class Android(unittest.TestCase):
             start.assert_called_once()
         with patch.dict(android.os.environ, MAPL_REMOTE_SESSION="1"):
             self.assertIn("local desktop", android.launch(store))
+
+    def test_visible_store_and_desktop_fallback(self):
+        store = "com.aurora.store"
+        tree = {"id": 42, "shell": "xdg_shell", "app_id": "waydroid." + store, "visible": True}
+        with patch.dict(android.os.environ, SWAYSOCK="fixture"), \
+                patch.object(android.subprocess, "check_output", return_value=json.dumps(tree)):
+            self.assertEqual(android.window_result(store), "Aurora Store opened.")
+        with patch.object(android, "run", side_effect=["Session: RUNNING", ""]) as run:
+            self.assertIn("Overview", android.desktop())
+            run.assert_called_with("show-full-ui")
 
     def test_pinned_payloads(self):
         self.assertEqual(set(android.STORES), set(android_bundle.STORES))

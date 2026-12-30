@@ -201,6 +201,14 @@ try:
     root.requestMusic.emit()
     wait_for(lambda: "Maple Music" in views(), "music")
     shot("desktop-music")
+    player = next(w for w in app.allWindows() if w.title() == "Maple Music")
+    find("musicFolder", player.contentItem()).clicked.emit()
+    wait_for(lambda: find("musicChoose", player.contentItem()) and
+             find("musicChoose", player.contentItem()).isEnabled(), "choose music folder")
+    shot("music-picker")
+    find("musicChoose", player.contentItem()).clicked.emit()
+    wait_for(lambda: not find("musicChoose", player.contentItem()), "close music picker")
+    assert session.music.directory == str(library)
     root.setProperty("musicMinimized", True)
     svc.terminal()
     wait_for(

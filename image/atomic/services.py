@@ -54,6 +54,7 @@ class Services(QObject):
         self.networkNote = ""
         self.softwareJob = None
         self.softwareNote = ""
+        self.androidFallback = False
         self.offer = {}
         self.restartPending = False
         self.checking = False
@@ -367,6 +368,7 @@ class Services(QObject):
     updateMessage = Property(
         str, lambda self: self.softwareNote if self.checking else "", notify=softwareChanged
     )
+    offerAndroidDesktop = Property(bool, lambda self: self.androidFallback, notify=softwareChanged)
     marketMessage = Property(
         str, lambda self: self.softwareNote if not self.checking else "", notify=softwareChanged
     )
@@ -391,6 +393,7 @@ class Services(QObject):
         if self.softwareJob:
             return
         job = self.softwareJob = QProcess(self)
+        self.androidFallback = False
         self.checking = action in ("check", "rollback", "stage", "restart")
         if self.checking:
             self.offer = {}
@@ -400,6 +403,7 @@ class Services(QObject):
             "restart": "Requesting restart…",
             "rollback": "Waiting for administrator approval…",
             "android": "Starting Android…",
+            "android-desktop": "Opening the Android desktop…",
         }.get(action, "Working…")
         self.softwareChanged.emit()
 
@@ -430,6 +434,8 @@ class Services(QObject):
                     }.get(action, "Check Flatpak, the user Flathub remote and your connection.")
                 )
             )
+            if action == "android" and code == 0:
+                self.androidFallback = self.softwareNote.startswith("Requested ")
             if action == "check" and self.softwareNote.startswith("{"):
                 try:
                     self.offer = json.loads(self.softwareNote)

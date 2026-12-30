@@ -4,6 +4,10 @@ on:
     branches: ['development/1.0-beta.6']
     paths:
       - 'image/atomic/remote*'
+      - 'image/atomic/themes/authorisation.qss'
+      - 'image/atomic/dialog_themes.py'
+      - 'image/atomic/start-session'
+      - 'shell/RemoteSettings.qml'
       - 'image/atomic/Containerfile'
       - 'tests/remote*'
       - '.github/workflows/remote.yml'

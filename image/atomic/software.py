@@ -103,6 +103,7 @@ def browser(light=False, url=None):
     managed_block(prefs,
         'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
         'user_pref("browser.aboutwelcome.enabled", false);\n'
+        'user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);\n'
         'user_pref("browser.shell.checkDefaultBrowser", false);\n'
         'user_pref("browser.startup.page", 1);\n'
         'user_pref("browser.startup.homepage", "about:home");\n')
@@ -198,6 +199,9 @@ def work(action, key):
         except (OSError, subprocess.SubprocessError):
             return "Recovery cancelled or unavailable. Check the next boot before retrying."
         return "Rollback queued. Save your work and restart when ready."
+    if action == "android-desktop" and not key:
+        from android import desktop
+        return desktop()
     if action == "android":
         from android import launch
 

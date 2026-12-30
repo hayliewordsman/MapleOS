@@ -108,6 +108,12 @@ class Music(QObject):
         bool, lambda self: any(str(f) in self.favourites for f in self.library), notify=changed
     )
 
+    @Slot(result=QUrl)
+    def browseFrom(self):
+        # The picker navigates local directories only.
+        current = Path(self.directory) if self.directory else Path.home()
+        return QUrl.fromLocalFile(str(current if current.is_dir() else Path.home()))
+
     @Slot(QUrl)
     def openFolder(self, url):
         if not url.isLocalFile():
