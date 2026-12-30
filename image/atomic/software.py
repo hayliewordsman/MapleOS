@@ -199,9 +199,9 @@ def work(action, key):
         except (OSError, subprocess.SubprocessError):
             return "Recovery cancelled or unavailable. Check the next boot before retrying."
         return "Rollback queued. Save your work and restart when ready."
-    if action == "android-desktop" and not key:
+    if action == "android-desktop":
         from android import desktop
-        return desktop()
+        return desktop(key)
     if action == "android":
         from android import launch
 

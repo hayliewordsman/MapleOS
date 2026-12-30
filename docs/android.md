@@ -6,7 +6,8 @@ App Market starts Waydroid on demand. The bundled APKs are offline
 installers. The first Android boot can take several minutes on a VM.
 App Market allows up to 150 seconds for app discovery when starting a
 session and retries individual timeouts. It checks for a visible window
-and offers **Open Android desktop** if it cannot detect a separate one.
+and offers **Retry inside Android** if it cannot detect a separate one.
+This opens the full Waydroid interface and retries the selected store.
 
 On Beta 5, open Terminal in the graphical session and run each line separately.
 

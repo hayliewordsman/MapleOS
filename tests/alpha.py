@@ -120,9 +120,15 @@ class Android(unittest.TestCase):
         with patch.dict(android.os.environ, SWAYSOCK="fixture"), \
                 patch.object(android.subprocess, "check_output", return_value=json.dumps(tree)):
             self.assertEqual(android.window_result(store), "Aurora Store opened.")
-        with patch.object(android, "run", side_effect=["Session: RUNNING", ""]) as run:
-            self.assertIn("Overview", android.desktop())
-            run.assert_called_with("show-full-ui")
+        with patch.object(android.time, "sleep"), patch.object(android, "run",
+                side_effect=["Session: RUNNING", "", ""]) as run:
+            self.assertIn("Overview", android.desktop(store))
+            run.assert_any_call("show-full-ui")
+            run.assert_called_with("app", "launch", store)
+            with self.assertRaises(ValueError):
+                android.desktop("another.app")
+            with patch.dict(android.os.environ, MAPL_REMOTE_SESSION="1"):
+                self.assertIn("local desktop", android.desktop(store))
 
     def test_pinned_payloads(self):
         self.assertEqual(set(android.STORES), set(android_bundle.STORES))

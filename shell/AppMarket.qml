@@ -88,7 +88,7 @@ Surface {
         Tool {
             visible: !!app.backend?.offerAndroidDesktop
             objectName: "androidDesktop"
-            text: "Open Android desktop"
+            text: "Retry inside Android"
             solid: true
             onClicked: app.backend.software("android-desktop", "")
         }

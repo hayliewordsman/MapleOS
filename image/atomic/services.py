@@ -54,7 +54,7 @@ class Services(QObject):
         self.networkNote = ""
         self.softwareJob = None
         self.softwareNote = ""
-        self.androidFallback = False
+        self.androidFallback = ""
         self.offer = {}
         self.restartPending = False
         self.checking = False
@@ -368,7 +368,7 @@ class Services(QObject):
     updateMessage = Property(
         str, lambda self: self.softwareNote if self.checking else "", notify=softwareChanged
     )
-    offerAndroidDesktop = Property(bool, lambda self: self.androidFallback, notify=softwareChanged)
+    offerAndroidDesktop = Property(bool, lambda self: bool(self.androidFallback), notify=softwareChanged)
     marketMessage = Property(
         str, lambda self: self.softwareNote if not self.checking else "", notify=softwareChanged
     )
@@ -392,8 +392,12 @@ class Services(QObject):
     def software(self, action, key):
         if self.softwareJob:
             return
+        if action == "android-desktop":
+            if not self.androidFallback:
+                return
+            key = self.androidFallback
         job = self.softwareJob = QProcess(self)
-        self.androidFallback = False
+        self.androidFallback = ""
         self.checking = action in ("check", "rollback", "stage", "restart")
         if self.checking:
             self.offer = {}
@@ -431,11 +435,12 @@ class Services(QObject):
                         "restart": "Restart unavailable. Use the system power menu.",
                         "rollback": "Check the deployment status before retrying.",
                         "android": "Check Android support and permissions.",
+                        "android-desktop": "Could not open the Android desktop.",
                     }.get(action, "Check Flatpak, the user Flathub remote and your connection.")
                 )
             )
             if action == "android" and code == 0:
-                self.androidFallback = self.softwareNote.startswith("Requested ")
+                self.androidFallback = key if self.softwareNote.startswith("Requested ") else ""
             if action == "check" and self.softwareNote.startswith("{"):
                 try:
                     self.offer = json.loads(self.softwareNote)

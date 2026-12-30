@@ -113,18 +113,27 @@ def window_result(package):
                         return name + " opened."
                     return name + " is open. Select it in Overview."
             time.sleep(.5)
-    return f"Requested {name}, but no separate window was detected. Check Overview or open the Android desktop."
+    return f"Requested {name}, but no separate window was detected. Check Overview or retry inside Android."
 
 
-def desktop():
+def desktop(package):
     # Only offer the fallback for a local, already-running Android session.
+    if package not in STORES:
+        raise ValueError
     if os.getenv("MAPL_REMOTE_SESSION") == "1":
         return "Use the local desktop for Android."
     try:
         if session_state(run("status"))[0] != "RUNNING":
             return "Open a store to start Android first."
         run("show-full-ui")
-        return "Select Waydroid in Overview, then swipe up to see your Android apps."
+        # A cold VM may only expose the Android home surface. Repeat the
+        # selected launch there without resetting the session or reinstalling.
+        time.sleep(2)
+        result = run("app", "launch", package)
+        if "Failed to access IPlatform" in result or "session is stopped" in result:
+            return "Android is still starting. Try Open again."
+        return f"Check the Waydroid window in Overview for {STORES[package]}."
+
     except (OSError, subprocess.SubprocessError):
         return "Could not open Android. Run waydroid show-full-ui in Terminal for details."
 
