@@ -1,6 +1,6 @@
 # Android apps on maplOS
 
-## Beta 6 development
+## Beta 6
 
 App Market starts Waydroid on demand. The bundled APKs are offline
 installers. The first Android boot can take several minutes on a VM.

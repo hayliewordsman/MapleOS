@@ -10,9 +10,9 @@ VMs and VPSs. Future first-party hardware targets ARM64. See the [hardware roadm
 The v2 continuity goal is to edit a note on a phone, keep editing on
 a docked monitor, then unplug and keep the same cursor position and undo history.
 
-**[1.0 Beta 6 development](docs/remote-desktop.md)** adds independent remote desktops, native administrator prompt themes and [Android startup checks](docs/android.md). Calls appears on phone layouts only.
+**[1.0 Beta 6](docs/release.md)** adds [independent remote desktops](docs/remote-desktop.md), native administrator prompt themes and [Android startup checks](docs/android.md). Calls appears on phone layouts only.
 
-**[1.0 Beta 5](docs/release.md)** adds a themed browser, mapl office branding and window controls, the original Thunderbird icon, a scrollable Dock and [Ethernet setup for offline VPSs](docs/contabo.md#beta-5-ethernet-setup).
+**[1.0 Beta 5](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.5)** adds a themed browser, mapl office branding and window controls, the original Thunderbird icon, a scrollable Dock and [Ethernet setup for offline VPSs](docs/contabo.md#beta-5-ethernet-setup).
 
 **[1.0 Beta 4](https://github.com/hayliewordsman/MapleOS/releases/tag/v1.0.0-beta.4)** adds graphical sign-in, protected desktop bars and signed updates.
 

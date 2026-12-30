@@ -1,4 +1,4 @@
-# maplOS 1.0.0-beta.6 development session
+# maplOS 1.0.0-beta.6 session
 
 This experiment runs Qt Quick on Sway. Each desktop Notes window is a genuine
 Wayland top-level in the same process as the shell. The compositor handles

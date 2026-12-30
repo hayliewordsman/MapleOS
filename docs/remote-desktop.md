@@ -1,6 +1,6 @@
-# Remote desktops in maplOS Beta 6 development
+# Remote desktops in maplOS Beta 6
 
-The development image supports up to three concurrent standard accounts.
+The Beta 6 image supports up to three concurrent standard accounts.
 Each one runs its own Sway desktop and WayVNC server. Disconnecting a
 viewer leaves the session running. Signing out, stopping the desktop or
 rebooting ends the session. Save work first.
