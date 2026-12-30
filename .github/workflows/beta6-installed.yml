@@ -25,14 +25,14 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           github-token: ${{ github.token }}
-          run-id: 52852994982
+          run-id: 52860438862
           pattern: 'maplOS_v*beta6_x86_64.iso'
           path: media
           merge-multiple: true
           digest-mismatch: error
       - name: Check installed remote desktop and virtual console
         run: |
-          echo 'ef2fbd4e8c154b3d32ad5245e1ad9323473b384cb52eedfe415b61179cc5363f  media/maplOS_v1.0.0_beta6_x86_64.iso' | sha256sum -c -
+          echo '789be9632e48fa8c4a0a39053e5639eae56f2e9be1c12a7d7ee2ee6f19951678  media/maplOS_v1.0.0_beta6_x86_64.iso' | sha256sum -c -
           sudo python3 tests/upgrade_boot.py media/*iso
       - uses: actions/upload-artifact@v4
         if: always()
