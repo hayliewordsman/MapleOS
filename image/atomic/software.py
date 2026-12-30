@@ -109,6 +109,8 @@ def browser(light=False, url=None):
     managed_block(prefs, first +
         'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);\n'
         'user_pref("browser.aboutwelcome.enabled", false);\n'
+        # Mark only the one-time branded restore tip as seen. Keep History and crash recovery.
+        'user_pref("browser.startup.couldRestoreSession.count", 2);\n'
         'user_pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);\n'
         'user_pref("browser.shell.checkDefaultBrowser", false);\n'
         'user_pref("browser.startup.page", 1);\n'

@@ -81,6 +81,8 @@ with tempfile.TemporaryDirectory() as base:
 
 import sqlite3
 profile = Path.home() / ".local/share/maplos/browser"
+assert 'user_pref("browser.startup.couldRestoreSession.count", 2);' in (profile / "prefs.js").read_text()
+print("PASS browser recorded the session restore tip as seen")
 with sqlite3.connect(f"file:{profile}/places.sqlite?mode=ro", uri=True) as db:
     seeded = db.execute("""SELECT b.title FROM moz_bookmarks b
         LEFT JOIN moz_places u ON u.id=b.fk
