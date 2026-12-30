@@ -4,28 +4,46 @@ A standalone Android 4.2.2 (API 17) application. No Google Play services,
 root access, internet account, or changes to the maplOS shell are required.
 The APK and debug key stay outside Git. There is no release workflow.
 
-## Updating from 0.1 or 0.2
+## Updating from 0.1, 0.2 or 0.3
 
-Install 0.3 (version code 3) over the existing installation. Keep app data intact.
+Install 0.4 (version code 4) over the existing installation. Keep app data intact.
 Android requires the same package and signing key. If Android rejects
 the signature, obtain the correctly signed update before continuing.
 Uninstalling removes private messages and attachments.
 
-The package stays `org.mapl.localtalk`. Version 0.3 uses the same database as
-0.2 and retains the 0.1 migration. Existing conversations, pending sends,
+The package stays `org.mapl.localtalk`. Version 0.4 uses the same database as
+0.2 and 0.3 and retains the 0.1 migration. Existing conversations, pending sends,
 profile, PIN and files stay in place. Messages, attachments and receipts
-use `localtalk/1` across all three versions. Hosts can update independently.
+use `localtalk/1` across all four versions. Hosts can update independently.
 
-Typing indicators need 0.3 on both tablets and the host. The sender polls
+Typing indicators need 0.3 or later on both tablets and the host. The sender polls
 with the intended contact ID for a few seconds after editing. Drafts stay
 on the sender's device. The host returns the typing flag only to that contact
 and expires stale signals within five seconds of the last update. An older
 host falls back to ordinary presence without indicators. Presence polling
 continues during uploads and retries temporary failures.
 
+## New in 0.4
+
+- Tap a picture or video to open it full screen. Use the top left arrow to
+  return, or the three dots at the top right for the same actions as a long
+  press. The video timeline and playback controls are at the bottom.
+- Tap an audio card to play or pause. The square cover, title and artist come
+  from embedded tags when available. Audio and video never start from
+  scrolling or loading a preview. Playback stops when you leave the app.
+  Supported formats depend on the tablet’s Android codecs.
+- Hold any message and choose **reply**. Send a text response or cancel the
+  quote. Tap a quote to find the original in the chat. Earlier clients receive
+  the excerpt and response as plain text. An excerpt is part of the reply
+  and may remain after the original is deleted.
+- Double-tap a word or hold to select it, then drag the two handles to adjust
+  the range. These controls use Localtalk’s own selection interface.
+- Turn on **dark mapl** in **app settings** to use the dark MapleUI palette.
+  The preference stays on this device.
+
 ## Finding attachments
 
-Version 0.3 writes sent and received attachments directly to the primary
+Localtalk writes sent and received attachments directly to the primary
 external app folder, normally
 `/sdcard/Android/data/org.mapl.localtalk/files/attachments/`. Filenames there
 are IDs used by chat history. Avoid renaming or removing them. The PIN cannot
@@ -73,21 +91,20 @@ from sources you trust. Opening an APK requires writable shared storage.
    a pending message removes the queued send, but a transfer already in
    progress may still arrive.
 6. Tap a text message to copy its source to Android’s clipboard. Drag across
-   the composer to select a range or hold to select a word. **copy** uses
+   the composer to select a range or double-tap to select a word. **copy** uses
    the selection or the entire draft. **paste** replaces the selection or
    inserts at the cursor. Other apps can read clipboard contents. The
    formatting buttons wrap a selection in `**bold**`, `*italic*` or
    `__underline__` markers. Apply bold and italic to the same selection for
    `***both***`. Suggestions and autocorrection follow the keyboard settings.
 7. Tap **+** for files up to 32 MiB each. Tap the contact header to browse
-   attachments. Opening and picking files requires compatible Android viewers
-   and file pickers. Photos show sampled thumbnails in chat. Tap a thumbnail
-   to view the original.
+   attachments. Photos and videos show sampled previews.
+   Documents and file picking use compatible Android apps.
    From ES File Explorer, select files, choose Share and Localtalk, pick a
    contact and confirm **send**. Up to 32 files can be shared at once.
 8. Open **app settings** in the left drawer to manage notifications and set
    a 4–6 digit PIN. The PIN locks the interface when leaving, including
-   Home, opening a viewer or choosing files. Keep the PIN safe. There is
+   Home, opening an external viewer or choosing files. Keep the PIN safe. There is
    no recovery feature. The service can still receive messages while locked.
    Notifications show only the unread count. Local delivery needs a running
    service and a connection to the host. No external push provider is used.

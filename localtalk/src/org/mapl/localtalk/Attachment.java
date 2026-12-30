@@ -26,14 +26,14 @@ final class Attachment {
         return supplied;
     }
 
-    static Bitmap preview(Context ctx,String path) throws IOException {
-        String src=Storage.find(ctx,path).getPath();
+    static Bitmap image(File file,int max) {
+        String src=file.getPath();
         BitmapFactory.Options opt=new BitmapFactory.Options();
         opt.inJustDecodeBounds=true;
         BitmapFactory.decodeFile(src,opt);
         if (opt.outWidth<1 || opt.outHeight<1) return null;
         opt.inSampleSize=1;
-        while (Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>240) opt.inSampleSize*=2;
+        while (Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>max) opt.inSampleSize*=2;
         opt.inJustDecodeBounds=false;
         opt.inPreferredConfig=Bitmap.Config.RGB_565;
         return BitmapFactory.decodeFile(src,opt);

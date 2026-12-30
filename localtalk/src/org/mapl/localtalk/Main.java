@@ -19,8 +19,23 @@ import java.util.regex.*;
 import java.io.File;
 
 public class Main extends Activity {
-    static final int PAPER=0xfffffaf4, INK=0xff30201c, MUTED=0xff644f48,
-        ROSE=0xffe49b82, CLAY=0xffa76756, CREAM=0xfff5eae0, PALE=0xfff0e5db, ACCENT=0xff762e1e;
+    int PAPER, INK, MUTED, ROSE, CLAY, CREAM, PALE, ACCENT, HIGHLIGHT;
+    boolean dark;
+    final Playback playback=new Playback(this);
+
+    void palette(boolean night) {
+        dark=night;
+        PAPER=night ? 0xff211d1e : 0xfffffaf4;
+        INK=night ? 0xfff5eae0 : 0xff30201c;
+        MUTED=night ? 0xffcfbdb2 : 0xff644f48;
+        PALE=night ? 0xff392e2d : 0xfff0e5db;
+        ACCENT=night ? 0xffe49b82 : 0xff762e1e;
+        ROSE=night ? 0xff5b3a34 : 0xffe49b82;
+        CLAY=night ? 0xffe49b82 : 0xffa76756;
+        CREAM=night ? 0xff30201c : 0xfff5eae0;
+        HIGHLIGHT=night ? 0xff883c28 : 0xffe49b82;
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(PAPER));
+    }
     static final int HOME=1, PEOPLE=2, CHAT=3, MEDIA=4, SETTINGS=5, OPTIONS=6, PINS=7;
     static final Pattern MARK=Pattern.compile("(\\*\\*\\*|\\*\\*|__|\\*)(.+?)\\1",Pattern.DOTALL);
     FrameLayout surface, overlay;
@@ -36,6 +51,9 @@ public class Main extends Activity {
     ListView list;
     TextView connection;
     EditText draft;
+    String replyId="", replyQuote="";
+    LinearLayout replyBar;
+    TextView replyText;
     int screen;
     String peer="", contact="", picking="";
     boolean resumed;
@@ -93,13 +111,33 @@ public class Main extends Activity {
         v.setBackgroundColor(PALE);
         parent.addView(v,-1,dp(1));
     }
-    void toast(String msg) { Toast.makeText(this,msg,Toast.LENGTH_SHORT).show(); }
+    void toast(String msg) { notice(this,msg,dark,fonts[5]); }
+
+    static void notice(Context context,String msg,boolean dark,Typeface face) {
+        int unit=Math.max(1,Math.round(context.getResources().getDisplayMetrics().density));
+        GradientDrawable pill=new GradientDrawable();
+        pill.setColor(dark ? 0xffe49b82 : 0xff30201c);
+        pill.setCornerRadius(20*unit);
+        TextView label=new TextView(context);
+        label.setText(msg);
+        label.setTextColor(dark ? 0xff30201c : 0xfff5eae0);
+        label.setTextSize(15);
+        label.setTypeface(face);
+        label.setGravity(Gravity.CENTER);
+        label.setBackground(pill);
+        label.setPadding(18*unit,10*unit,18*unit,10*unit);
+        Toast toast=new Toast(context);
+        toast.setView(label);
+        toast.setDuration(Toast.LENGTH_SHORT);
+        toast.show();
+    }
 
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         // Keep software surface buffers small on low-memory Jelly Bean tablets.
         getWindow().setFormat(PixelFormat.RGB_565);
         store=Store.get(this);
+        palette(store.prefs.getBoolean("dark",false));
         for (int i=3;i<=6;i++) fonts[i]=Typeface.createFromAsset(getAssets(),i+"00.ttf");
         if (state!=null) {
             peer=state.getString("peer","");
@@ -121,16 +159,7 @@ public class Main extends Activity {
         gap(title,6);
         title.addView(text("localtalk",5,28,INK),-2,-2);
         splash.addView(title,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
-        LinearLayout brand=box(true);
-        brand.setGravity(Gravity.CENTER);
-        brand.addView(text("from",4,13,MUTED));
-        LinearLayout row=box(false);
-        ImageView leaf=new ImageView(this);
-        leaf.setImageResource(R.drawable.leaf);
-        row.addView(leaf,dp(29),dp(29));
-        gap(row,5);
-        row.addView(text("mapl",6,28,INK));
-        brand.addView(row);
+        LinearLayout brand=brand(false);
         pad(brand,0,18);
         splash.addView(brand,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
         splash.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{
@@ -162,8 +191,9 @@ public class Main extends Activity {
         if (!locked) { refresh(); finishPick(); }
     }
     protected void onPause() {
-        epoch++;
         resumed=false;
+        playback.stop();
+        epoch++;
         Session.refresh=null;
         Session.composing("");
         Session.visiblePeer=null;
@@ -178,17 +208,20 @@ public class Main extends Activity {
     }
     boolean configured() { return store.prefs.contains("name"); }
     void saveDraft() {
-        if (draft!=null) store.prefs.edit().putString("draft."+peer,draft.getText().toString()).apply();
+        if (draft!=null) store.prefs.edit().putString("draft."+peer,draft.getText().toString())
+                .putString("reply."+peer,replyId).putString("quote."+peer,replyQuote).apply();
     }
     public void onBackPressed() {
         if (locked) { moveTaskToBack(true); return; }
         if (overlay!=null) { dismiss(); return; }
+        if (playback.viewer!=null) { playback.stop(); return; }
         if (screen==MEDIA || screen==PINS) open(CHAT);
         else if (screen==HOME || !configured() || screen==0) super.onBackPressed();
         else { shares.clear(); open(HOME); }
     }
 
     void closeList() {
+        playback.stop();
         Session.composing("");
         Session.visiblePeer=null;
         if (list!=null) { list.setOnScrollListener(null); list.setAdapter(null); }
@@ -292,7 +325,7 @@ public class Main extends Activity {
             @Override protected void dispatchDraw(Canvas canvas) {
                 super.dispatchDraw(canvas);
                 if (glow<.03f) return;
-                edge.setColor(ROSE);
+                edge.setColor(dark ? ACCENT : ROSE);
                 edge.setAlpha((int)(190*glow));
                 float height=dp(5)*glow;
                 float y=atTop ? 0 : getHeight()-height;
@@ -301,7 +334,11 @@ public class Main extends Activity {
                 postInvalidateDelayed(24);
             }
         };
+        list.setVerticalScrollBarEnabled(false);
         list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        list.setRecyclerListener(v->{
+            if (v instanceof Bubble && ((Bubble)v).tile!=null) ((Bubble)v).tile.release();
+        });
         list.setScrollingCacheEnabled(false);
         list.setDivider(null);
         list.setCacheColorHint(Color.TRANSPARENT);
@@ -338,15 +375,21 @@ public class Main extends Activity {
         Session.composing("");
         Session.visiblePeer=null;
         overlay=new FrameLayout(this);
-        overlay.setBackgroundColor(0x74000000);
+        overlay.setBackgroundColor(0x84191617);
         overlay.setOnClickListener(v->dismiss());
         ScrollView scroll=new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setBackgroundColor(PAPER);
         scroll.setClickable(true);
         LinearLayout body=box(true);
         pad(body,20,18);
-        body.addView(text(title,6,22,INK));
+        if (drawer) {
+            LinearLayout heading=box(false);
+            stretch(heading,text(title,5,28,INK));
+            heading.addView(brand(true));
+            body.addView(heading,-1,-2);
+        } else body.addView(text(title,6,22,INK));
         gap(body,12);
         scroll.addView(body,new FrameLayout.LayoutParams(-1,-2));
         int width=drawer ? Math.min(dp(310),getResources().getDisplayMetrics().widthPixels-dp(34)) : -1;
@@ -362,6 +405,21 @@ public class Main extends Activity {
         gap(body,7);
     }
 
+    LinearLayout brand(boolean compact) {
+        LinearLayout brand=box(true);
+        brand.setGravity(Gravity.CENTER);
+        brand.addView(text("from",3,compact ? 12 : 13,MUTED),-2,-2);
+        LinearLayout row=box(false);
+        ImageView leaf=new ImageView(this);
+        leaf.setImageResource(R.drawable.leaf);
+        int size=dp(compact ? 21 : 29);
+        row.addView(leaf,size,size);
+        gap(row,4);
+        row.addView(text("mapl",6,compact ? 21 : 28,INK));
+        brand.addView(row,-2,-2);
+        return brand;
+    }
+
     void menu() {
         LinearLayout body=panel("localtalk",true);
         option(body,"profile & network",()->open(SETTINGS));
@@ -374,8 +432,36 @@ public class Main extends Activity {
         });
     }
 
+    CheckBox checkBox() {
+        CheckBox box=new CheckBox(this) {
+            final Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                canvas.save();
+                canvas.translate(dp(14),getHeight()/2f);
+                pen.setStrokeWidth(dp(2));
+                pen.setColor(isChecked() ? ACCENT : MUTED);
+                pen.setStyle(isChecked() ? Paint.Style.FILL : Paint.Style.STROKE);
+                canvas.drawRoundRect(new RectF(-dp(9),-dp(9),dp(9),dp(9)),dp(4),dp(4),pen);
+                if (isChecked()) {
+                    pen.setColor(CREAM);
+                    pen.setStrokeCap(Paint.Cap.ROUND);
+                    canvas.drawLine(-dp(5),0,-dp(1),dp(4),pen);
+                    canvas.drawLine(-dp(1),dp(4),dp(5),-dp(4),pen);
+                }
+                canvas.restore();
+            }
+        };
+        box.setBackgroundColor(Color.TRANSPARENT);
+        box.setButtonDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        box.setPadding(dp(32),0,0,0);
+        box.setMinHeight(dp(40));
+        return box;
+    }
+
     void options() {
         ScrollView scroll=new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         root.addView(scroll,-1,-1);
         LinearLayout form=box(true);
@@ -384,7 +470,18 @@ public class Main extends Activity {
         form.addView(button("back",v->open(HOME)),-2,-2);
         gap(form,14);
         form.addView(text("app settings",6,26,INK));
-        CheckBox alerts=new CheckBox(this);
+        CheckBox theme=checkBox();
+        theme.setTypeface(fonts[5]);
+        theme.setTextColor(INK);
+        theme.setText("dark mapl");
+        theme.setChecked(dark);
+        theme.setOnCheckedChangeListener((v,on)->{
+            store.prefs.edit().putBoolean("dark",on).apply();
+            palette(on);
+            open(OPTIONS);
+        });
+        form.addView(theme);
+        CheckBox alerts=checkBox();
         alerts.setTypeface(fonts[5]);
         alerts.setTextColor(INK);
         alerts.setText("message notifications");
@@ -416,7 +513,7 @@ public class Main extends Activity {
             });
             option(info,"cancel",()->{});
         }));
-        CheckBox save=new CheckBox(this);
+        CheckBox save=checkBox();
         save.setText("save new files to downloads");
         save.setTypeface(fonts[5]);
         save.setTextColor(INK);
@@ -483,6 +580,7 @@ public class Main extends Activity {
         }));
         ScrollView scroll=new ScrollView(this);
         scroll.setBackgroundColor(PAPER);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.addView(root);
         setContentView(scroll);
@@ -526,15 +624,48 @@ public class Main extends Activity {
         EditText e=new EditText(this) {
             public boolean onTextContextMenuItem(int id) { return false; }
             public boolean performLongClick() { return true; }
-            int anchor;
-            float x,y;
+            int anchor,handle;
+            long lastTap;
+            float x,y,prevX,prevY,dragX,dragY;
+            final PointF left=new PointF(),right=new PointF();
+            final Paint grip=new Paint(Paint.ANTI_ALIAS_FLAG);
+            void locate(PointF point,int pos) {
+                Layout layout=getLayout();
+                int line=layout.getLineForOffset(pos);
+                point.set(getTotalPaddingLeft()+layout.getPrimaryHorizontal(pos),
+                    getTotalPaddingTop()+layout.getLineBottom(line));
+            }
+            @Override protected void onSelectionChanged(int start,int end) {
+                super.onSelectionChanged(start,end);
+                // Invalidate outside the text line too, including both handle tips.
+                invalidate();
+            }
+            public void draw(Canvas canvas) {
+                canvas.save();
+                super.draw(canvas);
+                canvas.restore();
+                if (this!=draft || !hasFocus() || !hasSelection() || getLayout()==null) return;
+                locate(left,getSelectionStart());
+                locate(right,getSelectionEnd());
+                grip.setColor(ACCENT);
+                grip.setStrokeWidth(dp(2));
+                for (PointF point:new PointF[]{left,right}) {
+                    canvas.drawLine(point.x,point.y-dp(12),point.x,point.y+dp(4),grip);
+                    canvas.drawCircle(point.x,point.y+dp(4),dp(6),grip);
+                }
+            }
+            float distance(PointF point,float tx,float ty) {
+                return (float)Math.hypot(tx+getScrollX()-point.x,ty+getScrollY()-point.y-dp(4));
+            }
+            boolean wordChar(char c) { return Character.isLetterOrDigit(c) || c=='\'' || c=='’' || c=='_'; }
             boolean dragging;
             final Runnable word=()->{
                 if (this!=draft || !isFocused()) return;
                 String value=getText().toString();
                 int start=Math.min(anchor,value.length()),end=start;
-                while (start>0 && !Character.isWhitespace(value.charAt(start-1))) start--;
-                while (end<value.length() && !Character.isWhitespace(value.charAt(end))) end++;
+                while (start>0 && wordChar(value.charAt(start-1))) start--;
+                while (end<value.length() && wordChar(value.charAt(end))) end++;
+                if (start==end) return;
                 setSelection(start,end);
                 dragging=true;
                 anchor=start;
@@ -545,12 +676,38 @@ public class Main extends Activity {
                 case MotionEvent.ACTION_DOWN:
                     requestFocus();
                     x=event.getX(); y=event.getY();
+                    handle=0;
+                    if (this==draft && hasSelection()) {
+                        float dl=distance(left,x,y),dr=distance(right,x,y);
+                        if (Math.min(dl,dr)<dp(15)) {
+                            handle=dl<dr ? 1 : 2;
+                            PointF pt=handle==1 ? left : right;
+                            dragX=pt.x-getScrollX()-x;
+                            dragY=pt.y-getScrollY()-y-getLineHeight()/2f;
+                            anchor=handle==1 ? getSelectionEnd() : getSelectionStart();
+                            dragging=true;
+                            lastTap=0;
+                            return true;
+                        }
+                    }
                     anchor=offset;
                     dragging=false;
+                    if (this==draft && lastTap>0 && event.getEventTime()-lastTap<ViewConfiguration.getDoubleTapTimeout()
+                            && Math.hypot(x-prevX,y-prevY)<dp(24)) {
+                        lastTap=0;
+                        word.run();
+                        return true;
+                    }
                     setSelection(anchor);
                     if (this==draft) postDelayed(word,ViewConfiguration.getLongPressTimeout());
                     break;
                 case MotionEvent.ACTION_MOVE:
+                    if (handle!=0 && anchor>=0 && anchor<=length() && (handle==1 ? anchor>0 : anchor<length())) {
+                        int pos=Math.max(0,getOffsetForPosition(event.getX()+dragX,event.getY()+dragY));
+                        if (handle==1) setSelection(Math.min(pos,anchor-1),anchor);
+                        else setSelection(anchor,Math.max(anchor+1,pos));
+                        return true;
+                    }
                     if (this==draft && Math.hypot(event.getX()-x,event.getY()-y)>dp(6)) {
                         removeCallbacks(word);
                         dragging=true;
@@ -559,7 +716,12 @@ public class Main extends Activity {
                     break;
                 case MotionEvent.ACTION_UP:
                     removeCallbacks(word);
-                    if (!dragging) setSelection(offset);
+                    if (!dragging) {
+                        setSelection(offset);
+                        lastTap=event.getEventTime();
+                        prevX=x; prevY=y;
+                    } else lastTap=0;
+                    handle=0;
                     ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(this,0);
                     break;
                 case MotionEvent.ACTION_CANCEL:
@@ -568,9 +730,11 @@ public class Main extends Activity {
                 return true;
             }
         };
+        e.setVerticalScrollBarEnabled(false);
+        e.setHorizontalScrollBarEnabled(false);
         e.setOverScrollMode(View.OVER_SCROLL_NEVER);
         e.setLongClickable(false);
-        e.setHighlightColor(ROSE);
+        e.setHighlightColor(HIGHLIGHT);
         e.setCustomSelectionActionModeCallback(new ActionMode.Callback() {
             public boolean onCreateActionMode(ActionMode m,Menu menu) { return false; }
             public boolean onPrepareActionMode(ActionMode m,Menu menu) { return false; }
@@ -611,6 +775,7 @@ public class Main extends Activity {
     }
     void setup() {
         ScrollView scroll=new ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         root.addView(scroll,-1,-1);
         LinearLayout form=box(true);
@@ -622,7 +787,7 @@ public class Main extends Activity {
         EditText name=field("your name",store.prefs.getString("name",""),32);
         form.addView(name,-1,-2);
         gap(form,12);
-        CheckBox host=new CheckBox(this);
+        CheckBox host=checkBox();
         host.setText("this tablet hosts NetShare+");
         host.setTypeface(fonts[5]);
         host.setTextColor(INK);
@@ -667,7 +832,47 @@ public class Main extends Activity {
         } catch (RuntimeException e) { toast("clipboard unavailable"); }
     }
 
+    void setReply(String id,String quote) {
+        replyId=id;
+        replyQuote=quote;
+        replyText.setText(quote);
+        replyBar.setVisibility(id.isEmpty() ? View.GONE : View.VISIBLE);
+        saveDraft();
+    }
+
+    void reply(Item item) {
+        playback.stop();
+        if (screen!=CHAT) open(CHAT);
+        String source=item.path.isEmpty() ? item.content() : item.label;
+        source=source.replaceAll("\\s+"," ").trim();
+        if (source.length()>100) source=source.substring(0,source.offsetByCodePoints(0,Math.min(96,source.codePointCount(0,source.length()))))+"…";
+        String name=item.mine ? store.prefs.getString("name","me") : item.name;
+        setReply(item.mid,name.replaceAll("\\s+"," ")+": "+source);
+        draft.requestFocus();
+        ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(draft,0);
+    }
+
+    void jumpTo(String mid) {
+        if (screen!=CHAT) open(CHAT);
+        Cursor c=store.query("SELECT (SELECT count(*) FROM msg AS earlier WHERE earlier.peer=m.peer AND earlier.rowid<m.rowid) FROM msg AS m WHERE peer=? AND mid=?",peer,mid);
+        try {
+            if (c.moveToFirst()) list.setSelectionFromTop(c.getInt(0),dp(12));
+            else toast("original message unavailable");
+        } finally { c.close(); }
+    }
+
     void composer() {
+        replyBar=box(false);
+        replyBar.setBackgroundColor(PALE);
+        pad(replyBar,12,2);
+        replyText=text("",5,14,ACCENT);
+        replyText.setMaxLines(2);
+        replyText.setEllipsize(TextUtils.TruncateAt.END);
+        replyText.setOnClickListener(v->jumpTo(replyId));
+        stretch(replyBar,replyText);
+        replyBar.addView(button("cancel",v->setReply("","")));
+        root.addView(replyBar,-1,-2);
+        setReply(store.prefs.getString("reply."+peer,""),store.prefs.getString("quote."+peer,""));
         line(root);
         LinearLayout tools=box(false);
         pad(tools,8,2);
@@ -728,11 +933,17 @@ public class Main extends Activity {
             String body=draft.getText().toString();
             if (body.trim().isEmpty()) return;
             try {
-                store.send(peer,body);
+                String wire=replyId.isEmpty() ? body : "> "+replyQuote+"\n\n"+body;
+                if (wire.length()>4096) { toast("shorten your reply by "+(wire.length()-4096)+" characters"); return; }
+                store.send(peer,wire,replyId);
                 draft.setText("");
+                setReply("","");
                 saveDraft();
                 refresh();
                 latest();
+                // A reply collapses the quote bar while the keyboard may also resize the list.
+                final ListView sentList=list;
+                sentList.post(()->{ if (list==sentList) latest(); });
             } catch (RuntimeException e) { toast("could not save message"); }
         }));
         root.addView(row);
@@ -878,8 +1089,13 @@ public class Main extends Activity {
     }
 
     void viewFile(Item item) {
-        try { Storage.find(this,item.path); }
+        File source;
+        try { source=Storage.find(this,item.path); }
         catch (java.io.IOException missing) { toast("file unavailable · check the SD card"); return; }
+        if (Playback.handles(item.mime)) {
+            playback.open(item,source);
+            return;
+        }
         if (Attachment.APK.equals(item.mime)) {
             LinearLayout body=panel("open app package?",false);
             body.addView(text(item.label,5,16,INK));
@@ -901,6 +1117,8 @@ public class Main extends Activity {
 
     static class Item {
         String id,name,body,label,mime,path,mid;
+        String ref="", quote="";
+        String content() { return quote.isEmpty() ? body : body.substring(quote.length()+4); }
         boolean mine,latest,pinned;
         int state;
         long stamp;
@@ -908,6 +1126,13 @@ public class Main extends Activity {
             id=c.getString(0); name=c.getString(1);
             if (c.getColumnCount()==2) return;
             body=c.getString(2); label=c.getString(3); mime=label.isEmpty() ? "" : Attachment.type(label,c.getString(4));
+            // The quote is plain text for older versions. Only text messages use this optional field.
+            String tag=c.getString(4);
+            int end=body.indexOf("\n\n");
+            if (label.isEmpty() && tag.startsWith("reply/") && tag.length()==42 && body.startsWith("> ") && end>2) {
+                ref=tag.substring(6);
+                quote=body.substring(2,end);
+            }
             path=c.getString(5); mid=c.getString(6); mine=c.getInt(7)!=0;
             state=c.getInt(8); stamp=c.getLong(9); latest=c.getInt(10)!=0; pinned=c.getInt(11)!=0;
         }
@@ -948,7 +1173,7 @@ public class Main extends Activity {
         if (down==null || data==null) return;
         boolean bottom=atBottom();
         down.setVisibility(bottom ? View.GONE : View.VISIBLE);
-        boolean focused=resumed && hasWindowFocus() && overlay==null;
+        boolean focused=resumed && hasWindowFocus() && overlay==null && playback.viewer==null;
         Session.visiblePeer=focused && bottom ? peer : null;
         if (!focused || data.getCount()==0) return;
         boolean changed=false;
@@ -1033,11 +1258,13 @@ public class Main extends Activity {
         preview.setMaxLines(2);
         body.addView(preview);
         gap(body,10);
+        option(body,"reply",()->reply(item));
         if (!item.path.isEmpty()) option(body,"save to downloads",()->saveFile(item,false));
         option(body,"copy",()->copy(item.path.isEmpty() ? item.body : item.label));
         option(body,item.pinned ? "unpin" : "pin",()->{
+            item.pinned=!item.pinned;
             store.db.execSQL("UPDATE msg SET pinned=? WHERE peer=? AND mid=? AND mine=?",
-                    new Object[]{item.pinned?0:1,item.id,item.mid,item.mine?1:0});
+                    new Object[]{item.pinned?1:0,item.id,item.mid,item.mine?1:0});
             refresh();
         });
         option(body,"delete",()->{
@@ -1047,6 +1274,7 @@ public class Main extends Activity {
                     "the other person’s copy will stay on their tablet.",4,16,MUTED));
             gap(confirm,12);
             option(confirm,"delete for me",()->{
+                playback.stop();
                 store.remove(item.id,item.mid,item.mine,item.path);
                 refresh();
             });
@@ -1099,8 +1327,8 @@ public class Main extends Activity {
         final TextView message, pinned, state;
         final GradientDrawable background=shape(ROSE,18);
         Item item;
-        ImageView photo;
-        volatile String previewPath="";
+        Playback.Tile tile;
+        TextView quote;
 
         Bubble() {
             super(Main.this);
@@ -1122,45 +1350,42 @@ public class Main extends Activity {
         }
 
         void preview(Item row) {
-            String next=row.mime.startsWith("image/") && !row.path.isEmpty() ? row.path : "";
-            if (previewPath.equals(next)) return;
-            previewPath=next;
-            if (photo!=null) {
-                photo.setImageDrawable(null);
-                photo.setVisibility(GONE);
+            if (Playback.handles(row.mime)) {
+                if (tile==null) {
+                    tile=playback.new Tile();
+                    addView(tile,indexOfChild(message),new LinearLayout.LayoutParams(-2,-2));
+                }
+                tile.setVisibility(VISIBLE);
+                tile.bind(row);
+                message.setVisibility(GONE);
+            } else {
+                if (tile!=null) { tile.release(); tile.setVisibility(GONE); }
+                message.setVisibility(VISIBLE);
             }
-            if (next.isEmpty()) return;
-            if (photo==null) {
-                photo=new ImageView(Main.this);
-                photo.setBackground(shape(PALE,14));
-                photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                photo.setOnClickListener(v->viewFile(item));
-                photo.setOnLongClickListener(v->{ actions(item); return true; });
-                addView(photo,1, new LinearLayout.LayoutParams(dp(184),dp(136)));
-            }
-            photo.setVisibility(VISIBLE);
-            photo.setContentDescription(row.label);
-            Attachment.previews.execute(()->{
-                if (!next.equals(previewPath)) return;
-                Bitmap bitmap=null;
-                try { bitmap=Attachment.preview(getApplicationContext(),next); }
-                catch (java.io.IOException | RuntimeException | OutOfMemoryError ignored) { /* Keep the file card. */ }
-                final Bitmap result=bitmap;
-                handler.post(()->{
-                    if (!next.equals(previewPath) || isDestroyed()) return;
-                    if (result==null) photo.setVisibility(GONE);
-                    else photo.setImageBitmap(result);
-                });
-            });
         }
 
         void bind(Item row) {
             item=row;
             preview(row);
+            if (!row.quote.isEmpty()) {
+                if (quote==null) {
+                    quote=text("",5,14,ACCENT);
+                    quote.setBackground(shape(PALE,10));
+                    pad(quote,12,7);
+                    quote.setMaxLines(2);
+                    quote.setEllipsize(TextUtils.TruncateAt.END);
+                    quote.setOnClickListener(v->jumpTo(item.ref));
+                    quote.setOnLongClickListener(v->{actions(item);return true;});
+                    addView(quote,1,new LinearLayout.LayoutParams(-2,-2));
+                }
+                quote.setMaxWidth(Math.max(dp(180),list.getWidth()*4/5));
+                quote.setText(row.quote);
+                quote.setVisibility(VISIBLE);
+            } else if (quote!=null) quote.setVisibility(GONE);
             setGravity(row.mine ? Gravity.RIGHT : Gravity.LEFT);
             boolean file=!row.path.isEmpty();
             message.setMaxWidth(Math.max(dp(180),list.getWidth()*4/5));
-            message.setText(file ? kind(row)+"  ·  "+row.label : format(row.body));
+            message.setText(file ? kind(row)+"  ·  "+row.label : format(row.content()));
             message.setTextColor(row.mine ? CREAM : INK);
             background.setColor(row.mine ? CLAY : ROSE);
             message.setContentDescription(file ? "open "+row.label : null);

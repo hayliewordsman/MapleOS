@@ -71,8 +71,8 @@ final class Store extends SQLiteOpenHelper {
             mid,peer,mine ? 1 : 0,mine ? 0 : 1,body,label,mime,path,System.currentTimeMillis()});
     }
 
-    void send(String peer, String body) {
-        add(peer, UUID.randomUUID().toString(), true, body, "", "", "");
+    void send(String peer, String body, String replyId) {
+        add(peer, UUID.randomUUID().toString(), true, body, "", replyId.isEmpty() ? "" : "reply/"+replyId, "");
     }
 
     File newFile() throws IOException { return Storage.create(context); }
@@ -83,8 +83,9 @@ final class Store extends SQLiteOpenHelper {
         exports.execute(()->{
             try { Attachment.save(context,path,name,Attachment.type(name,type)); }
             catch (IOException | SecurityException e) {
-                new android.os.Handler(context.getMainLooper()).post(()->android.widget.Toast.makeText(context,
-                    "saved privately · could not copy to downloads",android.widget.Toast.LENGTH_SHORT).show());
+                new android.os.Handler(context.getMainLooper()).post(()->Main.notice(context,
+                    "saved in localtalk · could not copy to downloads",prefs.getBoolean("dark",false),
+                    android.graphics.Typeface.createFromAsset(context.getAssets(),"500.ttf")));
             }
         });
     }
