@@ -1,0 +1,47 @@
+name: Beta 5 to Beta 6 public OTA
+on:
+  push:
+    branches: [qa/beta6-ota]
+    paths: ['tests/upgrade_boot.py', '.github/workflows/beta6-ota.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare disposable runner
+        run: |
+          if [[ "${{ runner.environment }}" == github-hosted ]]; then
+            sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet /opt/ghc
+          fi
+          df -h /
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-gui ovmf tesseract-ocr tesseract-ocr-eng imagemagick xorriso
+      - name: Use the published Beta 5 media
+        run: |
+          set -euo pipefail
+          for part in 00 01 02; do
+            curl -fLsS --retry 3 "https://github.com/hayliewordsman/MapleOS/releases/download/v1.0.0-beta.5/maplOS_v1.0.0_beta5_x86_64.iso.part$part" -o "part$part" &
+          done
+          wait
+          cat part00 part01 part02 > beta5.iso
+          echo "bfad6c95c3f96a10e1c63d27bc3f38db99fa0259596a0f6c897929938377351c  beta5.iso" | sha256sum -c -
+          unlink part00
+          unlink part01
+          unlink part02
+      - name: Check signed update from Settings, reboot, user data and rollback availability
+        run: |
+          df -h /
+          sudo python3 tests/upgrade_boot.py beta5.iso
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upgrade-evidence
+          path: evidence/*.png
+          if-no-files-found: ignore
+          retention-days: 3
