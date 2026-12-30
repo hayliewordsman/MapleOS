@@ -47,6 +47,8 @@ COPY image/session/SessionState.qml image/atomic/Continuity.qml image/atomic/ses
 COPY image/atomic/greeter.py image/atomic/greeter.conf image/atomic/start-greeter image/atomic/run-greeter image/atomic/sway.conf image/atomic/start-session image/atomic/run-shell /usr/share/mapleos/
 COPY office/branding.py office/install.py /usr/libexec/mapl-office-art/
 COPY image/atomic/org.mapl.Browser.desktop /usr/share/applications/
+COPY image/atomic/browser_install.py /usr/libexec/mapl-browser-install
+RUN python3 /usr/libexec/mapl-browser-install
 COPY image/atomic/mapleos-mimeapps.list /etc/xdg/
 RUN printf '%s\n' '#!/bin/sh' 'exec /usr/bin/python3 /usr/share/mapleos/software.py browser "$@"' > /usr/bin/mapl-browser && chmod 755 /usr/bin/mapl-browser
 RUN export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software && \

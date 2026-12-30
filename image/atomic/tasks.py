@@ -22,7 +22,7 @@ KNOWN = {
     "org.gnome.snapshot": ("Camera", "photo", 4),
     "thunderbird": ("Thunderbird", "mail", 3),
     "org.mozilla.thunderbird": ("Thunderbird", "mail", 3),
-    "firefox": ("Browser", "globe", 3),
+    "firefox": ("mapl Browser", "globe", 3),
 }
 
 
@@ -31,7 +31,7 @@ MAIL_IDS = {"thunderbird", "org.mozilla.thunderbird", "net.thunderbird.thunderbi
 
 def app_key(app, title):
     key = app.lower()
-    if key == "org.mozilla.firefox":
+    if key in ("org.mozilla.firefox", "org.mapl.browser", "firefox"):
         return "firefox"
     if key in MAIL_IDS:
         return "thunderbird"
@@ -96,6 +96,8 @@ def action(row, verb):
 
 def launcher(key, directories):
     # A client may supply an app ID, never a command or a path to execute.
+    if key == "firefox":
+        key = "org.mapl.Browser"
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,127}", key):
         return None
     for folder in directories:

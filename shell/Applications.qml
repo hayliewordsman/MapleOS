@@ -22,7 +22,7 @@ Popup {
             {name: "Settings", key: "settings", group: "System", icon: "settings", tone: 5}
         ]
         if (terminalEnabled)
-            builtins.push({name:"Browser",key:"browser",group:"Internet",icon:"globe",tone:3})
+            builtins.push({name:"mapl Browser",key:"browser",group:"Internet",icon:"globe",tone:3})
         if (terminalEnabled)
             builtins.push({name:"Terminal", key:"terminal", group:"Utilities", icon:"square-terminal", tone:4})
         if (officeEnabled)

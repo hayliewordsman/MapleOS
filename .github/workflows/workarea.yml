@@ -4,6 +4,7 @@ on:
     paths:
       - 'image/atomic/sway/**'
       - 'image/atomic/sway.conf'
+      - 'image/atomic/browser_install.py'
       - 'image/atomic/themes/browser.css'
       - 'image/atomic/themes/newtab.css'
       - 'tests/workarea.py'
@@ -43,8 +44,9 @@ jobs:
             useradd -m tester
             chown tester /review
             cd /code
-            find /usr -iname "*bookmarks*" -o -name distribution.ini -o -iname "*firefox*.desktop"
-            cat /usr/lib64/firefox/distribution/distribution.ini || true
+            install -m644 image/atomic/org.mapl.Browser.desktop /usr/share/applications/
+            python3 image/atomic/browser_install.py
+            cmp /usr/share/applications/{org.mozilla.firefox,org.mapl.Browser}.desktop
             ln -s /code/shell /usr/share/mapleos
             install -Dm644 shell/MapleUI/fonts/mapl-Serif-SemiBold.ttf /usr/share/fonts/mapl/mapl-Serif-SemiBold.ttf
             QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 office/branding.py /tmp/art

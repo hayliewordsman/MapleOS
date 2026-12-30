@@ -65,7 +65,13 @@ def managed_block(path, contents):
 def browser(light=False, url=None):
     from base64 import b64encode
     from urllib.parse import urlsplit
-    if url and urlsplit(url).scheme not in ("https", "http"):
+    if url and url.startswith("/"):
+        url = Path(url).as_uri()
+    if url and urlsplit(url).scheme == "file":
+        link = urlsplit(url)
+        if link.netloc or not link.path.lower().endswith((".html", ".htm", ".xhtml")):
+            raise ValueError("Unsupported local file")
+    elif url and urlsplit(url).scheme not in ("https", "http"):
         raise ValueError("Unsupported link")
     profile = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "maplos/browser"
     chrome = profile / "chrome"

@@ -2,7 +2,7 @@
 Type=Application
 Name=mapl Browser
 Comment=Browse the web with Firefox
-Icon=firefox
-Exec=/usr/bin/python3 /usr/share/mapleos/software.py browser %u
+Icon=/usr/share/mapleos/MapleUI/icons/globe.svg
+Exec=/usr/bin/mapl-browser %u
 NoDisplay=true
-MimeType=x-scheme-handler/http;x-scheme-handler/https;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;

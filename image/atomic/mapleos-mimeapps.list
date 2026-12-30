@@ -1,3 +1,5 @@
 [Default Applications]
 x-scheme-handler/http=org.mapl.Browser.desktop
 x-scheme-handler/https=org.mapl.Browser.desktop
+text/html=org.mapl.Browser.desktop
+application/xhtml+xml=org.mapl.Browser.desktop

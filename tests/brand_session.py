@@ -75,7 +75,8 @@ with tempfile.TemporaryDirectory() as base:
 import sqlite3
 profile = Path.home() / ".local/share/maplos/browser"
 with sqlite3.connect(f"file:{profile}/places.sqlite?mode=ro", uri=True) as db:
-    for row in db.execute("""SELECT p.guid, p.title, b.position, b.title, u.url,
-                             b.dateAdded=b.lastModified, b.syncStatus FROM moz_bookmarks b
-                             JOIN moz_bookmarks p ON b.parent=p.id LEFT JOIN moz_places u ON u.id=b.fk"""):
-        print("PROFILE", row)
+    seeded = db.execute("""SELECT b.title FROM moz_bookmarks b
+        LEFT JOIN moz_places u ON u.id=b.fk
+        WHERE lower(u.url) LIKE '%fedora%' OR lower(b.title) LIKE '%fedora%'""").fetchall()
+    assert not seeded, seeded
+    print("PASS no Fedora bookmarks after first launch and two restarts")

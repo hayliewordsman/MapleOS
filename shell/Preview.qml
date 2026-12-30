@@ -443,12 +443,12 @@ ApplicationWindow {
 
     property bool settingsOpen: false
     property bool settingsMinimized: false
-    readonly property var personalNames: ({email:"Thunderbird", contacts:"Thunderbird", calendar:"Thunderbird", market:"App Market", browser:"Browser"})
+    readonly property var personalNames: ({email:"Thunderbird", contacts:"Thunderbird", calendar:"Thunderbird", market:"App Market", browser:"mapl Browser"})
     property string personalTitle: ""
     function openPersonal(name) {
         if (name === "Thunderbird") { services?.thunderbird(); return }
-        if (name !== "App Market" && name !== "Browser") return
-        if (name === "Browser") { services?.browser(Style.light); return }
+        if (name !== "App Market" && name !== "mapl Browser") return
+        if (name === "mapl Browser") { services?.browser(Style.light); return }
         scanApps()
         if (tablet) tabletPages.navigate(1)
         if (mobile) { phone.navigate(1); phone.activeApp = name }

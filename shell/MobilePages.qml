@@ -46,10 +46,10 @@ SwipeView {
         {name:"Music",icon:"headphones",tone:2},
         {name:"Office",icon:"file",tone:1},
         {name:"Files",icon:"folder",tone:1},
-        {name:"Browser",icon:"globe",tone:3}
+        {name:"mapl Browser",icon:"globe",tone:3}
     ]
     function launch(app) {
-        if (["Thunderbird","App Market","Browser"].includes(app.name)) personalRequested(app.name)
+        if (["Thunderbird","App Market","mapl Browser"].includes(app.name)) personalRequested(app.name)
         else if (app.name === "Office") officeRequested()
         else if (app.name === "Music") musicRequested()
         else if (app.name === "Notes" || app.name === "Settings" || app.name === "Files") {
