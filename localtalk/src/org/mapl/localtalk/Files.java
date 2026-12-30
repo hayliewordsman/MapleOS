@@ -11,7 +11,7 @@ import java.io.*;
 public class Files extends ContentProvider {
     public boolean onCreate() { return true; }
     private File file(Uri u) throws FileNotFoundException {
-        try { return new File(getContext().getFilesDir(),Relay.id(u.getLastPathSegment())); }
+        try { return Storage.find(getContext(),u.getLastPathSegment()); }
         catch (Exception e) { throw new FileNotFoundException(); }
     }
     public ParcelFileDescriptor openFile(Uri u,String mode) throws FileNotFoundException {

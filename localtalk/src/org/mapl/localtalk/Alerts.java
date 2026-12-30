@@ -20,8 +20,8 @@ final class Alerts {
         Intent home = new Intent(context,Main.class).setAction("org.mapl.localtalk.UNREAD");
         PendingIntent open = PendingIntent.getActivity(context,ID,home,PendingIntent.FLAG_UPDATE_CURRENT);
         Notification.Builder builder = new Notification.Builder(context)
-                .setSmallIcon(R.drawable.localtalk)
-                .setContentTitle("localtalk for inmates")
+                .setSmallIcon(R.drawable.notify_chat)
+                .setContentTitle("localtalk")
                 .setContentText(count + (count == 1 ? " unread message" : " unread messages"))
                 .setContentIntent(open).setAutoCancel(true);
         if (incoming) builder.setDefaults(Notification.DEFAULT_SOUND | Notification.DEFAULT_LIGHTS);

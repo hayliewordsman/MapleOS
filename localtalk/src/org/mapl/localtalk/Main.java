@@ -16,12 +16,13 @@ import android.widget.*;
 import java.net.*;
 import java.util.*;
 import java.util.regex.*;
+import java.io.File;
 
 public class Main extends Activity {
     static final int PAPER=0xfffffaf4, INK=0xff30201c, MUTED=0xff644f48,
         ROSE=0xffe49b82, CLAY=0xffa76756, CREAM=0xfff5eae0, PALE=0xfff0e5db, ACCENT=0xff762e1e;
     static final int HOME=1, PEOPLE=2, CHAT=3, MEDIA=4, SETTINGS=5, OPTIONS=6, PINS=7;
-    static final Pattern MARK=Pattern.compile("(\\*\\*|__|\\*)(.+?)\\1",Pattern.DOTALL);
+    static final Pattern MARK=Pattern.compile("(\\*\\*\\*|\\*\\*|__|\\*)(.+?)\\1",Pattern.DOTALL);
     FrameLayout surface, overlay;
     Cursor data;
     TextView down;
@@ -112,7 +113,14 @@ public class Main extends Activity {
         if (screen!=0 || !shares.isEmpty()) { route(screen==0 ? HOME : screen); return; }
         FrameLayout splash=new FrameLayout(this);
         splash.setBackgroundColor(PAPER);
-        splash.addView(text("localtalk for inmates",5,27,INK),new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
+        LinearLayout title=box(true);
+        title.setGravity(Gravity.CENTER);
+        ImageView icon=new ImageView(this);
+        icon.setImageResource(R.drawable.localtalk);
+        title.addView(icon,dp(78),dp(78));
+        gap(title,6);
+        title.addView(text("localtalk",5,28,INK),-2,-2);
+        splash.addView(title,new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER));
         LinearLayout brand=box(true);
         brand.setGravity(Gravity.CENTER);
         brand.addView(text("from",4,13,MUTED));
@@ -125,6 +133,15 @@ public class Main extends Activity {
         brand.addView(row);
         pad(brand,0,18);
         splash.addView(brand,new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
+        splash.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,orr,ob)->{
+            boolean compact=b-t<dp(310);
+            int size=dp(compact ? 48 : 78);
+            if (icon.getLayoutParams().width!=size) {
+                icon.setLayoutParams(new LinearLayout.LayoutParams(size,size));
+                pad(brand,0,compact ? 4 : 18);
+            }
+            title.setTranslationY(compact ? -dp(22) : 0);
+        });
         setContentView(splash);
         handler.postDelayed(launch,1050);
     }
@@ -148,6 +165,7 @@ public class Main extends Activity {
         epoch++;
         resumed=false;
         Session.refresh=null;
+        Session.composing("");
         Session.visiblePeer=null;
         saveDraft();
         if (Pin.enabled(store.prefs)) lock();
@@ -171,6 +189,7 @@ public class Main extends Activity {
     }
 
     void closeList() {
+        Session.composing("");
         Session.visiblePeer=null;
         if (list!=null) { list.setOnScrollListener(null); list.setAdapter(null); }
         if (data!=null) data.close();
@@ -316,6 +335,7 @@ public class Main extends Activity {
     LinearLayout panel(String title,boolean drawer) {
         dismiss();
         ((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(root.getWindowToken(),0);
+        Session.composing("");
         Session.visiblePeer=null;
         overlay=new FrameLayout(this);
         overlay.setBackgroundColor(0x74000000);
@@ -343,7 +363,7 @@ public class Main extends Activity {
     }
 
     void menu() {
-        LinearLayout body=panel("localtalk for inmates",true);
+        LinearLayout body=panel("localtalk",true);
         option(body,"profile & network",()->open(SETTINGS));
         option(body,"app settings",()->open(OPTIONS));
         boolean paused=store.prefs.getBoolean("paused",false);
@@ -374,6 +394,36 @@ public class Main extends Activity {
             Alerts.update(store,false);
         });
         form.addView(alerts);
+        gap(form,10);
+        form.addView(text("attachment storage",6,22,INK));
+        form.addView(text("originals use Android/data/org.mapl.localtalk/files/attachments on the SD card. other apps may read them. if the card is unavailable, new files use internal storage.",4,14,MUTED));
+        gap(form,8);
+        form.addView(button("clear cache",v->{
+            LinearLayout info=panel("clear internal cache?",false);
+            info.addView(text("move internal attachments to the SD card. each file is verified before the internal copy is removed. chats and downloads are kept. files on the card are outside the app lock.",4,15,MUTED));
+            gap(info,10);
+            option(info,"move files & clear cache",()->{
+                v.setEnabled(false);
+                ((TextView)v).setText("moving files…");
+                new Thread(()->{
+                    String report=Storage.clearInternal(store);
+                    runOnUiThread(()->{
+                        v.setEnabled(true);
+                        ((TextView)v).setText("clear cache");
+                        toast(report);
+                    });
+                }).start();
+            });
+            option(info,"cancel",()->{});
+        }));
+        CheckBox save=new CheckBox(this);
+        save.setText("save new files to downloads");
+        save.setTypeface(fonts[5]);
+        save.setTextColor(INK);
+        save.setChecked(store.prefs.getBoolean("autoExport",false));
+        save.setOnCheckedChangeListener((b,on)->store.prefs.edit().putBoolean("autoExport",on).apply());
+        form.addView(save);
+        form.addView(text("saves sent and received files in Download/localtalk. other apps can read these copies, even with app lock on. deleting a message leaves the copy in downloads.",4,14,MUTED));
         gap(form,12);
         form.addView(text("app lock",6,22,INK));
         form.addView(text("lock every time you leave localtalk, including when picking a file. use 4 to 6 digits.",4,15,MUTED));
@@ -660,7 +710,17 @@ public class Main extends Activity {
         row.addView(attach);
         gap(row,6);
         draft=field("message",store.prefs.getString("draft."+peer,""),4096);
-        draft.setSingleLine(false);
+        draft.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE |
+                InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
+        draft.setTypeface(fonts[4]);
+        draft.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s,int start,int count,int after) {}
+            public void onTextChanged(CharSequence s,int start,int before,int count) {}
+            public void afterTextChanged(Editable s) {
+                if (draft!=null && s==draft.getText() && resumed && !locked && screen==CHAT)
+                    Session.composing(s.length()==0 ? "" : peer);
+            }
+        });
         draft.setMaxLines(3);
         stretch(row,draft);
         gap(row,6);
@@ -687,7 +747,8 @@ public class Main extends Activity {
             int start=result.length();
             result.append(m.group(2));
             Object span=m.group(1).equals("__") ? new UnderlineSpan() :
-                new StyleSpan(m.group(1).length()==2 ? Typeface.BOLD : Typeface.ITALIC);
+                new StyleSpan(m.group(1).length()==3 ? Typeface.BOLD_ITALIC :
+                        m.group(1).length()==2 ? Typeface.BOLD : Typeface.ITALIC);
             result.setSpan(span,start,result.length(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             offset=m.end();
         }
@@ -794,7 +855,41 @@ public class Main extends Activity {
         }).start();
     }
 
+    void saveFile(Item item,boolean install) {
+        final int requestEpoch=epoch;
+        new Thread(()->{
+            try {
+                File copy=Attachment.save(this,item.path,item.label,item.mime);
+                runOnUiThread(()->{
+                    if (!resumed || locked || requestEpoch!=epoch || isFinishing()) return;
+                    toast("saved to Download/localtalk/"+copy.getName());
+                    if (!install) return;
+                    // Jelly Bean's package installer requires a readable file URI.
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.fromFile(copy),Attachment.APK));
+                    } catch (RuntimeException unavailable) {
+                        toast("package installer unavailable · file saved in downloads");
+                    }
+                });
+            } catch (Exception failed) {
+                runOnUiThread(()->toast("could not save · check storage space and permissions"));
+            }
+        }).start();
+    }
+
     void viewFile(Item item) {
+        try { Storage.find(this,item.path); }
+        catch (java.io.IOException missing) { toast("file unavailable · check the SD card"); return; }
+        if (Attachment.APK.equals(item.mime)) {
+            LinearLayout body=panel("open app package?",false);
+            body.addView(text(item.label,5,16,INK));
+            body.addView(text("only open apps from a trusted source. a copy will be saved to Download/localtalk.",4,15,MUTED));
+            gap(body,12);
+            option(body,"open with package installer",()->saveFile(item,true));
+            option(body,"save only",()->saveFile(item,false));
+            option(body,"cancel",()->{});
+            return;
+        }
         Uri uri=new Uri.Builder().scheme("content").authority("org.mapl.localtalk.files")
             .appendPath(item.path).appendQueryParameter("mime",item.mime)
             .appendQueryParameter("name",item.label.replace('/','_').replace('\\','_')).build();
@@ -812,7 +907,7 @@ public class Main extends Activity {
         Item(Cursor c) {
             id=c.getString(0); name=c.getString(1);
             if (c.getColumnCount()==2) return;
-            body=c.getString(2); label=c.getString(3); mime=c.getString(4);
+            body=c.getString(2); label=c.getString(3); mime=label.isEmpty() ? "" : Attachment.type(label,c.getString(4));
             path=c.getString(5); mid=c.getString(6); mine=c.getInt(7)!=0;
             state=c.getInt(8); stamp=c.getLong(9); latest=c.getInt(10)!=0; pinned=c.getInt(11)!=0;
         }
@@ -873,7 +968,7 @@ public class Main extends Activity {
 
     void refresh() {
         if (!resumed || locked || list==null) return;
-        connection.setText(screen==CHAT ? (Session.online.containsKey(peer) ? "active" : "offline")+"  ·  view attachments" :
+        connection.setText(screen==CHAT ? (Session.typing.contains(peer) ? "typing…" : Session.online.containsKey(peer) ? "active" : "offline")+"  ·  view attachments" :
             (screen==MEDIA || screen==PINS) ? contact : Session.status);
         int first=list.getFirstVisiblePosition(), top=list.getChildCount()>0 ? list.getChildAt(0).getTop() : 0;
         boolean bottom=screen==CHAT && atBottom();
@@ -938,6 +1033,7 @@ public class Main extends Activity {
         preview.setMaxLines(2);
         body.addView(preview);
         gap(body,10);
+        if (!item.path.isEmpty()) option(body,"save to downloads",()->saveFile(item,false));
         option(body,"copy",()->copy(item.path.isEmpty() ? item.body : item.label));
         option(body,item.pinned ? "unpin" : "pin",()->{
             store.db.execSQL("UPDATE msg SET pinned=? WHERE peer=? AND mid=? AND mine=?",
@@ -1003,6 +1099,8 @@ public class Main extends Activity {
         final TextView message, pinned, state;
         final GradientDrawable background=shape(ROSE,18);
         Item item;
+        ImageView photo;
+        volatile String previewPath="";
 
         Bubble() {
             super(Main.this);
@@ -1023,8 +1121,42 @@ public class Main extends Activity {
             addView(state,-2,-2);
         }
 
+        void preview(Item row) {
+            String next=row.mime.startsWith("image/") && !row.path.isEmpty() ? row.path : "";
+            if (previewPath.equals(next)) return;
+            previewPath=next;
+            if (photo!=null) {
+                photo.setImageDrawable(null);
+                photo.setVisibility(GONE);
+            }
+            if (next.isEmpty()) return;
+            if (photo==null) {
+                photo=new ImageView(Main.this);
+                photo.setBackground(shape(PALE,14));
+                photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                photo.setOnClickListener(v->viewFile(item));
+                photo.setOnLongClickListener(v->{ actions(item); return true; });
+                addView(photo,1, new LinearLayout.LayoutParams(dp(184),dp(136)));
+            }
+            photo.setVisibility(VISIBLE);
+            photo.setContentDescription(row.label);
+            Attachment.previews.execute(()->{
+                if (!next.equals(previewPath)) return;
+                Bitmap bitmap=null;
+                try { bitmap=Attachment.preview(getApplicationContext(),next); }
+                catch (java.io.IOException | RuntimeException | OutOfMemoryError ignored) { /* Keep the file card. */ }
+                final Bitmap result=bitmap;
+                handler.post(()->{
+                    if (!next.equals(previewPath) || isDestroyed()) return;
+                    if (result==null) photo.setVisibility(GONE);
+                    else photo.setImageBitmap(result);
+                });
+            });
+        }
+
         void bind(Item row) {
             item=row;
+            preview(row);
             setGravity(row.mine ? Gravity.RIGHT : Gravity.LEFT);
             boolean file=!row.path.isEmpty();
             message.setMaxWidth(Math.max(dp(180),list.getWidth()*4/5));

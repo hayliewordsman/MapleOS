@@ -1,20 +1,56 @@
-# localtalk for inmates
+# localtalk
 
 A standalone Android 4.2.2 (API 17) application. No Google Play services,
 root access, internet account, or changes to the maplOS shell are required.
 The APK and debug key stay outside Git. There is no release workflow.
 
-## Updating from 0.1
+## Updating from 0.1 or 0.2
 
-Install 0.2 (version code 2) directly over 0.1. Keep app data intact.
+Install 0.3 (version code 3) over the existing installation. Keep app data intact.
 Android requires the same package and signing key. If Android rejects
 the signature, obtain the correctly signed update before continuing.
 Uninstalling removes private messages and attachments.
 
-The database upgrade adds local pins and deleted message IDs. It keeps
-message rows, pending sends, profile, device identity and files. Both
-versions use the same `localtalk/1` protocol. The host and participants
-can update independently. Avoid downgrading the upgraded database.
+The package stays `org.mapl.localtalk`. Version 0.3 uses the same database as
+0.2 and retains the 0.1 migration. Existing conversations, pending sends,
+profile, PIN and files stay in place. Messages, attachments and receipts
+use `localtalk/1` across all three versions. Hosts can update independently.
+
+Typing indicators need 0.3 on both tablets and the host. The sender polls
+with the intended contact ID for a few seconds after editing. Drafts stay
+on the sender's device. The host returns the typing flag only to that contact
+and expires stale signals within five seconds of the last update. An older
+host falls back to ordinary presence without indicators. Presence polling
+continues during uploads and retries temporary failures.
+
+## Finding attachments
+
+Version 0.3 writes sent and received attachments directly to the primary
+external app folder, normally
+`/sdcard/Android/data/org.mapl.localtalk/files/attachments/`. Filenames there
+are IDs used by chat history. Avoid renaming or removing them. The PIN cannot
+protect files on shared storage from other apps. The chat database remains
+internal. Actual storage partitions depend on the device.
+
+Older files and files received while the card is unavailable use the internal
+files directory, normally `/data/data/org.mapl.localtalk/files/`. In **app
+settings**, **clear cache** moves internal originals to the card, comparing
+the bytes before removing each internal copy. If a move fails, the internal
+copy stays in place. This operation leaves messages, pending sends, settings
+and exported copies alone. Viewing a moved file reads directly from the card.
+Localtalk does not re-download missing files.
+
+Long-press any attachment, including one from an old
+chat, and choose **save to downloads**. On the primary shared storage the
+destination is usually `/sdcard/Download/localtalk/`. The first save creates
+the folder. A numbered suffix avoids overwriting another file.
+
+Enable **save new files to downloads** in **app settings** to copy new sent
+and received files there automatically. This is off by default. Public copies
+are readable outside the PIN lock and remain after deleting a message or
+uninstalling. Tap an APK and confirm to export a copy and open the standard
+Android installer. The OS still controls installation. Only open packages
+from sources you trust. Opening an APK requires writable shared storage.
 
 ## Use a trusted local network
 
@@ -41,10 +77,12 @@ can update independently. Avoid downgrading the upgraded database.
    the selection or the entire draft. **paste** replaces the selection or
    inserts at the cursor. Other apps can read clipboard contents. The
    formatting buttons wrap a selection in `**bold**`, `*italic*` or
-   `__underline__` markers.
+   `__underline__` markers. Apply bold and italic to the same selection for
+   `***both***`. Suggestions and autocorrection follow the keyboard settings.
 7. Tap **+** for files up to 32 MiB each. Tap the contact header to browse
    attachments. Opening and picking files requires compatible Android viewers
-   and file pickers. Attachments use text cards to avoid decoding media.
+   and file pickers. Photos show sampled thumbnails in chat. Tap a thumbnail
+   to view the original.
    From ES File Explorer, select files, choose Share and Localtalk, pick a
    contact and confirm **send**. Up to 32 files can be shared at once.
 8. Open **app settings** in the left drawer to manage notifications and set
@@ -64,10 +102,10 @@ under memory pressure. Reopen the app to resume.
 **Privacy:** The PIN protects the interface. Traffic and the local database are unencrypted. Network members
 can join without app authentication. The host can read or alter traffic.
 Display names and installation IDs do not prove identity. Use only with
-trusted participants and non-sensitive content. Local history and attachments
-stay in app-private storage until deleted or the app data is removed.
+trusted participants and non-sensitive content. Chat history remains in the private database.
+SD-card attachments and exported files may be accessible to other apps.
 Deleted incoming message IDs are retained to suppress duplicate deliveries.
-External viewers get temporary access to individual opened files.
+For ordinary files the app grants the viewer read access to the selected attachment.
 
 ## Build and test
 

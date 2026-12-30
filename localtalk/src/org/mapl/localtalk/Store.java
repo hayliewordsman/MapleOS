@@ -56,7 +56,7 @@ final class Store extends SQLiteOpenHelper {
             db.execSQL("DELETE FROM msg WHERE peer=? AND mid=? AND mine=?",new Object[]{peer,mid,mine?1:0});
             db.setTransactionSuccessful();
         } finally { db.endTransaction(); }
-        if (!path.isEmpty()) new File(context.getFilesDir(),path).delete();
+        if (!path.isEmpty()) Storage.delete(context,path);
         Alerts.update(this,false);
     }
 
@@ -75,7 +75,19 @@ final class Store extends SQLiteOpenHelper {
         add(peer, UUID.randomUUID().toString(), true, body, "", "", "");
     }
 
-    File newFile() { return new File(context.getFilesDir(), UUID.randomUUID().toString()); }
+    File newFile() throws IOException { return Storage.create(context); }
+
+    private final java.util.concurrent.Executor exports=java.util.concurrent.Executors.newSingleThreadExecutor();
+    void exportIfRequested(final String path,final String name,final String type) {
+        if (path.isEmpty() || !prefs.getBoolean("autoExport",false)) return;
+        exports.execute(()->{
+            try { Attachment.save(context,path,name,Attachment.type(name,type)); }
+            catch (IOException | SecurityException e) {
+                new android.os.Handler(context.getMainLooper()).post(()->android.widget.Toast.makeText(context,
+                    "saved privately · could not copy to downloads",android.widget.Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
 
     void attach(String peer, Uri uri) throws IOException {
         ContentResolver r = context.getContentResolver();
@@ -92,7 +104,7 @@ final class Store extends SQLiteOpenHelper {
         }
         if (label == null || label.trim().length() == 0) label = "attachment";
         if (label.length() > 160) label = label.substring(0,160);
-        if (mime == null || mime.length() > 120) mime = "application/octet-stream";
+        mime=Attachment.type(label,mime);
         File file = newFile();
         boolean saved = false;
         try {
@@ -112,6 +124,7 @@ final class Store extends SQLiteOpenHelper {
             } finally { in.close(); }
             add(peer, UUID.randomUUID().toString(), true, "", label, mime, file.getName());
             saved = true;
+            exportIfRequested(file.getName(),label,mime);
         } finally { if (!saved) file.delete(); }
     }
 
@@ -144,6 +157,7 @@ final class Store extends SQLiteOpenHelper {
             person(peer,name);
             add(peer,mid,false,body,label,mime,file == null ? "" : file.getName());
             saved = true;
+            if (file!=null) exportIfRequested(file.getName(),label,mime);
             if (!peer.equals(Session.visiblePeer)) {
                 try { Alerts.update(this,true); } catch (RuntimeException unavailable) { /* Delivery still succeeded. */ }
             }
@@ -160,6 +174,7 @@ final class Store extends SQLiteOpenHelper {
             mid=c.getString(0); body=c.getString(1); label=c.getString(2);
             mime=c.getString(3); path=c.getString(4);
         } finally { c.close(); }
+        File attachment=receipt || path.isEmpty() ? null : Storage.find(context,path);
         Relay.Link link = Relay.Link.connect(ip,receipt ? Relay.READ : Relay.SEND,self,token);
         try {
             DataOutputStream out = link.out;
@@ -173,10 +188,10 @@ final class Store extends SQLiteOpenHelper {
                 out.writeUTF(mime);
                 if (path.length() == 0) out.writeInt(0);
                 else {
-                    File file = new File(context.getFilesDir(),path);
+                    File file = attachment;
                     FileInputStream src = new FileInputStream(file);
                     try {
-                        int size = (int)file.length();
+                        int size = (int)src.getChannel().size();
                         out.writeInt(size);
                         Relay.copy(src,out,size);
                     } finally { src.close(); }

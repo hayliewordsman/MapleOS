@@ -18,6 +18,20 @@ public class RelayTest {
             check(inbox.in.readBoolean());
         }
         Link connect(int op) throws IOException { return Link.connect(IP,op,id,token); }
+        Set<String> typing(String target) throws IOException {
+            Link poll=connect(PRESENCE);
+            try {
+                poll.out.writeUTF(target);
+                poll.out.flush();
+                Set<String> writers=new HashSet<String>();
+                String who;
+                while (!(who=poll.in.readUTF()).isEmpty()) {
+                    poll.in.readUTF();
+                    if (poll.in.readBoolean()) writers.add(who);
+                }
+                return writers;
+            } finally { poll.close(); }
+        }
         void send(Tablet to,int op,int bytes,String mid) throws IOException {
             Link upload=connect(op);
             upload.out.writeUTF(to.id);
@@ -69,6 +83,24 @@ public class RelayTest {
             for (int i=0;i<2;i++) roster.add(list.in.readUTF()+list.in.readUTF());
             check(list.in.readUTF().isEmpty() && roster.contains(b.id+b.name) && roster.contains(c.id+c.name));
             list.close();
+            a.typing(b.id);
+            check(b.typing("").contains(a.id));
+            check(c.typing("").isEmpty());
+            a.typing("");
+            check(b.typing("").isEmpty());
+            a.typing(b.id);
+            relay.users.get(a.id).typingAt=System.nanoTime()-6000000000L;
+            check(b.typing("").isEmpty());
+            // Two uploads waiting on devices must leave capacity for a roster poll.
+            Link slow1=a.connect(SEND),slow2=b.connect(SEND);
+            try {
+                slow1.out.writeUTF(b.id);
+                slow1.out.flush();
+                slow2.out.writeUTF(a.id);
+                slow2.out.flush();
+                check(slow1.in.readBoolean() && slow2.in.readBoolean());
+                check(c.typing("").isEmpty());
+            } finally { slow1.close(); slow2.close(); }
             String mid=uuid();
             a.send(b,SEND,MAX,mid);
             b.send(a,READ,0,mid);
