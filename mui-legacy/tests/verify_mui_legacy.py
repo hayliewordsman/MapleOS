@@ -48,6 +48,7 @@ EXPECTED_APPS = [
     "MaplClock",
     "MaplCalculator",
     "MaplGallery",
+    "MaplKeyboard",
 ]
 
 

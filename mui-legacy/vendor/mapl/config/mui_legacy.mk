@@ -34,6 +34,7 @@ PRODUCT_PACKAGES += \
     MaplClock \
     MaplCalculator \
     MaplGallery \
+    MaplKeyboard \
     LocalTalk
 
 # Static API-17 DM Sans & Fraunces fonts replacing Roboto & DroidSerif systemwide

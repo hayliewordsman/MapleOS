@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="org.maplos.keyboard.MaplKeyboardSettingsActivity"
+    android:isDefault="true">
+    <subtype
+        android:label="English (Canada)"
+        android:imeSubtypeLocale="en_CA"
+        android:imeSubtypeMode="keyboard" />
+    <subtype
+        android:label="Français (Canada)"
+        android:imeSubtypeLocale="fr_CA"
+        android:imeSubtypeMode="keyboard" />
+</input-method>

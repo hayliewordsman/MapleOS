@@ -41,6 +41,8 @@ API 17)** ROM geared for the jailbroken **JPay JP5S** (Rockchip RK3188 + RK616).
   - `localtalk` v0.5 built directly from source (`apps/LocalTalk/`, imported from
     `feature/localtalk` with all NetShare+ strings replaced by `mapl share` and Holo removed)
   - `mapl vnc` (RFB 3.3/3.8 remote desktop viewer)
+  - `mapl keyboard` (zero-Holo DM Sans software keyboard overriding `LatinIME`, with
+    Canadian French accents and toggleable terminal/VNC arrow bar)
   - `mapl clock`, `mapl calculator`, `mapl gallery`
 
 ## Key Documentation & Verification

@@ -329,6 +329,32 @@ APPS = [
         ),
     ),
     (
+        "mapl_keyboard",
+        "mapl",
+        "keyboard",
+        "MaplKeyboard",
+        tile_svg(
+            "#f3e8dc",
+            "#e3cfb9",
+            "#c3a689",
+            """
+            <!-- Tactile mapl keycaps with terracotta Return key -->
+            <rect x="20" y="34" width="88" height="60" rx="14" fill="#fffaf4" stroke="#644f48" stroke-width="4"/>
+            <rect x="28" y="43" width="13" height="12" rx="3.5" fill="#e6d7c8"/>
+            <rect x="45" y="43" width="13" height="12" rx="3.5" fill="#e6d7c8"/>
+            <rect x="62" y="43" width="13" height="12" rx="3.5" fill="#e6d7c8"/>
+            <rect x="79" y="43" width="21" height="12" rx="3.5" fill="#e49b82"/>
+            <rect x="28" y="59" width="13" height="12" rx="3.5" fill="#e6d7c8"/>
+            <rect x="45" y="59" width="13" height="12" rx="3.5" fill="#e6d7c8"/>
+            <rect x="62" y="59" width="13" height="12" rx="3.5" fill="#e6d7c8"/>
+            <rect x="79" y="59" width="21" height="12" rx="3.5" fill="#973f29"/>
+            <rect x="28" y="75" width="16" height="11" rx="3.5" fill="#d9c4b0"/>
+            <rect x="48" y="75" width="32" height="11" rx="3.5" fill="#d9c4b0"/>
+            <rect x="84" y="75" width="16" height="11" rx="3.5" fill="#973f29"/>
+            """,
+        ),
+    ),
+    (
         "mui_launcher",
         "mUI",
         "legacy",

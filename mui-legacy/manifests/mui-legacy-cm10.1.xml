@@ -23,6 +23,7 @@
   <remove-project name="LineageOS/android_packages_apps_Torch" />
   <remove-project name="LineageOS/android_packages_apps_CellBroadcastReceiver" />
   <remove-project name="LineageOS/android_packages_apps_Stk" />
+  <remove-project name="LineageOS/android_packages_inputmethods_LatinIME" />
 
   <!--
     Local checkout paths (symlinked into the CM 10.1 build tree by

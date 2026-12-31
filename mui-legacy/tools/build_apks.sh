@@ -66,6 +66,7 @@ APPS=(
     "MaplClock:mapl-clock"
     "MaplCalculator:mapl-calculator"
     "MaplGallery:mapl-gallery"
+    "MaplKeyboard:mapl-keyboard"
 )
 
 for entry in "${APPS[@]}"; do
@@ -154,6 +155,7 @@ Included ready-to-install APKs (in apks/, verified for Android 4.2.2 API 17):
  11. mapl-clock.apk        — mapl clock (Fraunces timepiece)
  12. mapl-calculator.apk   — mapl calculator
  13. mapl-gallery.apk      — mapl gallery
+ 14. mapl-keyboard.apk     — mapl keyboard (DM Sans IME, Light/Dark maple, Canadian accents, term bar)
 
 Included in extras/:
   - bootanimation.zip      — Portrait-primary (800x1280), landscape-safe dark-mapl boot animation
