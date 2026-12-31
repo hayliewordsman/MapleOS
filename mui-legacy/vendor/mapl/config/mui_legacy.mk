@@ -6,9 +6,9 @@ MAPL_VENDOR := vendor/mapl
 
 # Version & identity properties
 PRODUCT_PROPERTY_OVERRIDES += \
-    ro.mui.version=0.3 \
+    ro.mui.version=0.4 \
     ro.mui.codename=legacy \
-    ro.mui.display.version="mUI legacy 0.3" \
+    ro.mui.display.version="mUI legacy 0.4" \
     persist.sys.mapl.theme=light \
     persist.sys.mapl.boot_user_picker=true \
     ro.product.locale.language=en \

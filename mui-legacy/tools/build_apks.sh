@@ -15,7 +15,7 @@
 set -euo pipefail
 
 MUI_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT_ZIP="${1:-$MUI_ROOT/build/mapl-app-suite-mui-legacy-0.3.zip}"
+OUT_ZIP="${1:-$MUI_ROOT/build/mapl-app-suite-mui-legacy-0.4.zip}"
 
 ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
 BT="${BUILD_TOOLS:-$ANDROID_HOME/build-tools/34.0.0}"
@@ -33,7 +33,7 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-STAGE="$WORK/mapl-app-suite-mui-legacy-0.3"
+STAGE="$WORK/mapl-app-suite-mui-legacy-0.4"
 mkdir -p "$STAGE/apks" "$STAGE/extras" "$WORK/maplui_classes" "$WORK/assets/fonts"
 
 # Copy static API-17 fonts to bundle into standalone native APKs
@@ -158,17 +158,17 @@ cp -a "$MUI_ROOT/apps/MaplBrowser" "$STAGE/extras/LegacyBrowser-kit"
 cp -a "$MUI_ROOT/apps/MaplMail" "$STAGE/extras/LegacyMail-kit"
 
 cat > "$STAGE/README.txt" <<'EOF'
-mUI legacy 0.3 — Complete App Suite (17 APKs, Android 4.2.2 / API 17)
+mUI legacy 0.4 — Complete App Suite (17 APKs, Android 4.2.2 / API 17)
 =====================================================================
 
 Included ready-to-install APKs (in apks/, all signed & verified for API 17):
 
-  FOSS-backed apps (mapl-themed, lowercase labels, splash screens):
-   1. mui-legacy-launcher.apk         — mUI legacy (KISS Launcher v3.21.4)
-   2. legacy-music.apk                — legacy music (Vanilla Music 1.1.0)
-   3. legacy-gallery.apk              — legacy gallery (APhotoManager, folderized albums)
-   4. legacy-files.apk                — legacy files (Amaze File Manager v3.8.4)
-   5. legacy-podcasts.apk             — legacy podcasts (AntennaPod 2.4.1, free flavor)
+  FOSS-backed apps (de-branded, mapl-themed, lowercase labels, splash screens):
+   1. mui-legacy-launcher.apk         — mUI legacy (OpenLauncher, classic desktop grid + dock + folders + widgets + app drawer)
+   2. legacy-music.apk                — legacy music (Vanilla Music 1.1.0, de-branded)
+   3. legacy-gallery.apk              — legacy gallery (APhotoManager, folderized albums, de-branded)
+   4. legacy-files.apk                — legacy files (Amaze File Manager v3.8.4, warm maple drawer banner, de-branded)
+   5. legacy-podcasts.apk             — legacy podcasts (AntennaPod 2.4.1 free flavor, de-branded)
 
   mapl office legacy mobile suite (low-RAM OpenDocument suite):
    6. mapl-office-writer-legacy.apk   — mapl office writer legacy (.odt/.txt/.html, rich text, Undo/Redo, Find & Replace)
@@ -196,6 +196,6 @@ EOF
 
 mkdir -p "$(dirname "$OUT_ZIP")"
 rm -f "$OUT_ZIP"
-(cd "$WORK" && zip -r -q "$OUT_ZIP" "mapl-app-suite-mui-legacy-0.3")
+(cd "$WORK" && zip -r -q "$OUT_ZIP" "mapl-app-suite-mui-legacy-0.4")
 ls -lh "$OUT_ZIP"
 echo "Built $OUT_ZIP with $(ls -1 "$STAGE/apks"/*.apk | wc -l) verified API-17 APKs!"

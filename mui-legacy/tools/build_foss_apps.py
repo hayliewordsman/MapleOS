@@ -92,25 +92,20 @@ def replace_launcher_icons(res_dir: Path, slug: str, icon_names: list[str]) -> N
         for name in icon_names:
             for xml in anydpi.glob(f"{name}*.xml"):
                 xml.unlink(missing_ok=True)
-    for bucket in ("mdpi", "hdpi", "xhdpi", "xxhdpi"):
-        src_png = ICONS / slug / f"drawable-{bucket}" / "ic_launcher.png"
+    for bucket, src_bucket in (("mdpi", "mdpi"), ("hdpi", "hdpi"), ("xhdpi", "xhdpi"), ("xxhdpi", "xxhdpi"), ("xxxhdpi", "xxhdpi")):
+        src_png = ICONS / slug / f"drawable-{src_bucket}" / "ic_launcher.png"
         if not src_png.exists():
             continue
         for prefix in ("mipmap", "drawable"):
             d = res_dir / f"{prefix}-{bucket}"
-            if d.exists():
+            if d.exists() or bucket == "xhdpi":
+                d.mkdir(parents=True, exist_ok=True)
                 for name in icon_names:
                     for ext in (".png", ".webp"):
                         target = d / f"{name}{ext}"
                         if target.exists():
                             target.unlink()
                     shutil.copy2(src_png, d / f"{name}.png")
-        # Also ensure drawable-xhdpi/mipmap-xhdpi exist for fallback
-        for prefix in ("mipmap", "drawable"):
-            d = res_dir / f"{prefix}-xhdpi"
-            d.mkdir(parents=True, exist_ok=True)
-            for name in icon_names:
-                shutil.copy2(src_png, d / f"{name}.png")
 
 
 def replace_app_name(res_dir: Path, new_label: str, keys=("app_name",)) -> None:
@@ -128,6 +123,60 @@ def replace_app_name(res_dir: Path, new_label: str, keys=("app_name",)) -> None:
                 changed = True
         if changed:
             sxml.write_text(txt, encoding="utf-8")
+
+
+def debrand_strings(res_dir: Path, replacements: list[tuple[str, str]]) -> None:
+    """Safely replace upstream brand names ONLY inside user-facing XML string text bodies.
+    Never modifies resource names, package IDs, XML tags, or URLs.
+    """
+    str_re = re.compile(r'(<string\b[^>]*>)([\s\S]*?)(</string>)')
+
+    def sub_body(m: re.Match) -> str:
+        open_tag, body, close_tag = m.group(1), m.group(2), m.group(3)
+        # Skip non-UI technical strings (provider authorities, URLs, package URIs)
+        if any(tok in open_tag for tok in ('_url"', '_uri"', 'provider_authority', 'manifest_package_id')):
+            return m.group(0)
+        if body.strip().startswith(("http://", "https://", "market://", "mailto:")):
+            return m.group(0)
+        new_body = body
+        for pat, repl in replacements:
+            new_body = re.sub(pat, repl, new_body, flags=re.IGNORECASE)
+        return open_tag + new_body + close_tag
+
+    for sxml in res_dir.glob("values*/*.xml"):
+        if "license" in sxml.name.lower() or "translator" in sxml.name.lower():
+            continue
+        txt = sxml.read_text(encoding="utf-8", errors="ignore")
+        new_txt = str_re.sub(sub_body, txt)
+        if new_txt != txt:
+            sxml.write_text(new_txt, encoding="utf-8")
+
+
+def render_drawer_banner(dst: Path, w: int, h: int, serif: str, sans: str) -> None:
+    """Render a warm MapleOS terracotta/espresso banner PNG to replace upstream drawer banners."""
+    from PIL import Image, ImageDraw, ImageFont
+    fonts_dir = MUI / "vendor" / "mapl" / "fonts"
+    im = Image.new("RGB", (w, h), (48, 32, 28))
+    draw = ImageDraw.Draw(im)
+    for y in range(h):
+        t = y / max(1, h - 1)
+        r = int(151 * (1 - t) + 48 * t)
+        g = int(63 * (1 - t) + 32 * t)
+        b = int(41 * (1 - t) + 28 * t)
+        draw.line([(0, y), (w, y)], fill=(r, g, b))
+    # Subtle warm highlight strip
+    draw.rectangle([0, h - max(3, h // 40), w, h], fill=(228, 155, 130))
+    f_size = max(18, h // 6)
+    f_serif = ImageFont.truetype(str(fonts_dir / "Fraunces-SemiBold.ttf"), f_size)
+    f_sans = ImageFont.truetype(str(fonts_dir / "DMSans-Medium.ttf"), f_size)
+    pad_x = max(16, w // 14)
+    y_pos = h - f_size - max(18, h // 8)
+    sw = draw.textlength(serif, font=f_serif)
+    draw.text((pad_x, y_pos), serif, font=f_serif, fill=(255, 250, 244))
+    draw.text((pad_x + sw, y_pos + max(1, f_size // 14)), sans, font=f_sans, fill=(245, 234, 224))
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    im.save(dst)
+
 
 
 def sign_and_verify(unsigned_apk: Path, out_apk: Path) -> None:
@@ -148,17 +197,18 @@ def sign_and_verify(unsigned_apk: Path, out_apk: Path) -> None:
     print(f"SIGNED & VERIFIED API-17 APK: {out_apk} ({out_apk.stat().st_size // 1024} KB)")
 
 
-def run_gradle(proj_dir: Path, task: str, java_home: str) -> None:
+def run_gradle(proj_dir: Path, task: str, java_home: str, extra_jvm_args: str = "") -> None:
     env = os.environ.copy()
     env["ANDROID_HOME"] = ANDROID_HOME
     env["ANDROID_SDK_ROOT"] = ANDROID_HOME
     env["JAVA_HOME"] = java_home
     env["PATH"] = f"{java_home}/bin:" + env["PATH"]
-    env["GRADLE_OPTS"] = "-Xmx2g -Xss4m"
+    jvm_args = "-Xmx2g -Xss8m" + ((" " + extra_jvm_args) if extra_jvm_args else "")
+    env["GRADLE_OPTS"] = jvm_args
     gradlew = proj_dir / "gradlew"
     gradlew.chmod(0o755)
     subprocess.run(
-        [str(gradlew), task, "--no-daemon", "-Dorg.gradle.jvmargs=-Xmx2g -Xss4m", "-x", "lint"],
+        [str(gradlew), task, "--no-daemon", f"-Dorg.gradle.jvmargs={jvm_args}", "-x", "lint"],
         cwd=proj_dir,
         env=env,
         check=True,
@@ -226,6 +276,15 @@ def build_vanilla() -> None:
     inject_splash_and_colors(res, "mapl_music")
     replace_launcher_icons(res, "mapl_music", ["icon"])
     replace_app_name(res, "legacy music", ("app_name",))
+    debrand_strings(res, [
+        (r"\bVanilla Music\b", "legacy music"),
+        (r"\bVanilla\b", "legacy music"),
+    ])
+    # Fix hardcoded upstream package in preference_library.xml so Music settings sub-screens open cleanly
+    for pxml in res.glob("xml/*.xml"):
+        pt = pxml.read_text(encoding="utf-8", errors="ignore")
+        if 'android:targetPackage="ch.blinkenlights.android.vanilla"' in pt:
+            pxml.write_text(pt.replace('android:targetPackage="ch.blinkenlights.android.vanilla"', 'android:targetPackage="org.maplos.music"'), encoding="utf-8")
 
     (proj / "gradle" / "wrapper" / "gradle-wrapper.properties").write_text(
         "distributionBase=GRADLE_USER_HOME\n"
@@ -302,6 +361,13 @@ def build_aphotomanager() -> None:
     inject_splash_and_colors(res, "mapl_gallery")
     replace_launcher_icons(res, "mapl_gallery", ["ic_launcher", "icon"])
     replace_app_name(res, "legacy gallery", ("app_name", "app_name_short"))
+    debrand_strings(res, [
+        (r"A\s*Photo\s*Manager\s*\(A\(ndro\)FotoFinder\)", "legacy gallery"),
+        (r"A\s*Photo\s*Manager", "legacy gallery"),
+        (r"A\s*Photo\s*Map", "legacy photo map"),
+        (r"A\(ndro\)FotoFinder", "legacy gallery"),
+        (r"AndroFotoFinder", "legacy gallery"),
+    ])
 
     (res / "values" / "colors.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -432,6 +498,22 @@ def build_amaze() -> None:
     inject_splash_and_colors(res, "mapl_files")
     replace_launcher_icons(res, "mapl_files", ["ic_launcher", "ic_launcher_round"])
     replace_app_name(res, "legacy files", ("app_name", "appbar_name", "amaze_file_manager"))
+    debrand_strings(res, [
+        (r"\bAmaze File Manager'?s?\b", "legacy files"),
+        (r"\bAmaze Notifications\b", "legacy files notifications"),
+        (r"\bAmaze FTP Server\b", "legacy files FTP server"),
+        (r"\bAmaze'?s? Encryption Format\b", "legacy encryption format"),
+        (r"\bAmaze Text Editor\b", "legacy text editor"),
+        (r"\bAmaze Database Reader\b", "legacy database reader"),
+        (r"\bAmaze\b", "legacy files"),
+    ])
+    # Replace blue Amaze navigation drawer header banners with warm MapleOS terracotta banner
+    for banner_name in ("amaze_header.png", "amaze_header_2.png"):
+        for found in res.glob(f"drawable*/{banner_name}"):
+            from PIL import Image
+            with Image.open(found) as orig:
+                bw, bh = orig.size
+            render_drawer_banner(found, bw, bh, "legacy ", "files")
 
     # Replace mavenCentral/jcenter with Google's Maven Central mirror + archived JCenter mirror
     # so Gradle never hits repo.maven.apache.org 429 rate-limits.
@@ -510,6 +592,13 @@ def build_antennapod() -> None:
     replace_launcher_icons(app_res, "legacy_podcasts", ["ic_launcher", "ic_launcher_round"])
     replace_app_name(core_res, "legacy podcasts", ("app_name",))
     replace_app_name(app_res, "legacy podcasts", ("app_name",))
+    debrand_strings(core_res, [(r"\bAntennaPod\b", "legacy podcasts")])
+    debrand_strings(app_res, [(r"\bAntennaPod\b", "legacy podcasts")])
+    # Replace AntennaPod foreground/adaptive/no-finish logos so zero blue AntennaPod marks remain
+    replace_launcher_icons(core_res, "legacy_podcasts", ["ic_launcher_foreground", "ic_launcher_background"])
+    no_fin = core_res / "drawable-nodpi" / "ic_launcher_foreground_no_finish.png"
+    if no_fin.exists():
+        shutil.copy2(ICONS / "legacy_podcasts" / "drawable-xxhdpi" / "ic_launcher.png", no_fin)
 
     # Replace AntennaPod's built-in bg_splash.xml with our warm Light maple splash lockup
     (core_res / "drawable" / "bg_splash.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
@@ -619,11 +708,140 @@ def build_antennapod() -> None:
     sign_and_verify(apks[0], OUT_APKS / "legacy-podcasts.apk")
 
 
+def build_openlauncher() -> None:
+    proj = FOSS_WORK / "openlauncher"
+    subprocess.run(["git", "checkout", "--", "."], cwd=proj, check=True)
+    res = proj / "app" / "src" / "main" / "res"
+
+    inject_splash_and_colors(res, "mui_launcher")
+    replace_launcher_icons(res, "mui_launcher", ["ic_launcher"])
+    replace_app_name(res, "mUI legacy", ("app_name",))
+    debrand_strings(res, [
+        (r"\bOpenLauncher\b", "mUI legacy"),
+        (r"\bOpen Launcher\b", "mUI legacy"),
+        (r"\bOL Nightly\b", "mUI legacy"),
+        (r"\bBehavior\b", "Behaviour"),
+        (r"\bColor\b", "Colour"),
+        (r"\bColors\b", "Colours"),
+    ])
+
+    # Warm MapleOS Light & Dark palette + terracotta/sage/espresso onboarding colours
+    (res / "values" / "colors.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#973f29</color>
+    <color name="colorPrimaryDark">#762e1e</color>
+    <color name="colorAccent">#973f29</color>
+
+    <color name="Light.Background">#fffaf4</color>
+    <color name="Light.TextColor">#30201c</color>
+    <color name="Light.TextColorSecondary">#644f48</color>
+
+    <color name="Dark.Background">#211d1e</color>
+    <color name="Dark.TextColor">#f5eae0</color>
+    <color name="Dark.TextColorSecondary">#cfbdb2</color>
+
+    <color name="Black.Background">#191617</color>
+
+    <color name="white">#fffaf4</color>
+    <color name="black">#191617</color>
+    <color name="shade">#B0191617</color>
+
+    <color name="materialRed">#973f29</color>
+    <color name="materialGreen">#475f37</color>
+    <color name="materialBlue">#30201c</color>
+
+    <color name="introText">#fffaf4</color>
+    <color name="introButton">#7d30201c</color>
+</resources>
+""", encoding="utf-8")
+
+    # Wire zero-flash mapl splash into settings & onboarding themes (Home.Light stays wallpaper-transparent)
+    sxml = res / "values" / "styles.xml"
+    st = sxml.read_text(encoding="utf-8")
+    st = st.replace(
+        '<item name="android:windowBackground">@color/Light.Background</item>',
+        '<item name="android:windowBackground">@drawable/mapl_splash_bg</item>',
+    )
+    st = st.replace(
+        '<item name="android:windowBackground">@null</item>',
+        '<item name="android:windowBackground">@drawable/mapl_splash_bg</item>',
+    )
+    sxml.write_text(st, encoding="utf-8")
+
+    # Skip first-run OpenLauncher onboarding wizard so the desktop grid opens immediately on launch
+    ob = proj / "app" / "src" / "main" / "java" / "com" / "benny" / "openlauncher" / "activity" / "OnBoardActivity.java"
+    if ob.exists():
+        obt = ob.read_text(encoding="utf-8")
+        obt = obt.replace("R.string.pref_key__show_intro), true", "R.string.pref_key__show_intro), false")
+        ob.write_text(obt, encoding="utf-8")
+
+    # Vendor the 2-file SimpleFingerGestures library directly (its 1.1 JitPack artifact expired)
+    sfg_dir = proj / "app" / "src" / "main" / "java" / "in" / "championswimmer" / "sfg" / "lib"
+    sfg_dir.mkdir(parents=True, exist_ok=True)
+    for fname in ("GestureAnalyser.java", "SimpleFingerGestures.java"):
+        dst = sfg_dir / fname
+        if not dst.exists():
+            url = f"https://raw.githubusercontent.com/championswimmer/SimpleFingerGestures_Android_Library/master/libSFG/src/main/java/in/championswimmer/sfg/lib/{fname}"
+            subprocess.run(["curl", "-fsSL", url, "-o", str(dst)], check=True)
+
+    # Upgrade Gradle wrapper & AGP to 7.3.1 (JDK 17) + GCS/JCenter/JitPack mirrors
+    (proj / "gradle" / "wrapper" / "gradle-wrapper.properties").write_text(
+        "distributionBase=GRADLE_USER_HOME\n"
+        "distributionPath=wrapper/dists\n"
+        "distributionUrl=https\\://services.gradle.org/distributions/gradle-7.5.1-bin.zip\n"
+        "zipStoreBase=GRADLE_USER_HOME\n"
+        "zipStorePath=wrapper/dists\n",
+        encoding="utf-8",
+    )
+    (proj / "gradle.properties").write_text(
+        "org.gradle.jvmargs=-Xmx2g -Xss8m -Dfile.encoding=UTF-8\n"
+        "android.useAndroidX=false\n"
+        "android.enableJetifier=false\n",
+        encoding="utf-8",
+    )
+
+    gcs_mirror = (
+        'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n'
+        '        maven { url "https://maven.aliyun.com/repository/jcenter" }'
+    )
+    rbg = proj / "build.gradle"
+    rtxt = rbg.read_text(encoding="utf-8")
+    rtxt = rtxt.replace('version_gradle_tools = "3.6.3"', 'version_gradle_tools = "7.3.1"')
+    rtxt = rtxt.replace("version_compileSdk = 29", "version_compileSdk = 31")
+    rtxt = rtxt.replace('version_buildTools = "29.0.3"', 'version_buildTools = "30.0.3"')
+    rtxt = rtxt.replace("classpath 'com.github.dcendents:android-maven-gradle-plugin:2.1'", "// maven plugin disabled")
+    rtxt = rtxt.replace("mavenCentral()", gcs_mirror).replace("jcenter()", gcs_mirror)
+    rbg.write_text(rtxt, encoding="utf-8")
+
+    abg = proj / "app" / "build.gradle"
+    atxt = abg.read_text(encoding="utf-8")
+    atxt = atxt.replace("targetSdkVersion version_compileSdk", "targetSdkVersion 30")
+    atxt = atxt.replace('resValue "string", "manifest_package_id", "com.benny.openlauncher"', 'resValue "string", "manifest_package_id", "org.maplos.launcher"')
+    atxt = atxt.replace('resValue \'string\', \'app_name\', "OpenLauncher"', 'resValue \'string\', \'app_name\', "mUI legacy"')
+    atxt = atxt.replace('applicationId "com.benny.openlauncher"', 'applicationId "org.maplos.launcher"\n        resConfigs "en", "en-rCA", "fr", "fr-rCA"')
+    atxt = atxt.replace("implementation 'com.github.championswimmer:SimpleFingerGestures_Android_Library:1.1'", "// vendored directly in src")
+    atxt = atxt.replace("mavenCentral()", gcs_mirror)
+    abg.write_text(atxt, encoding="utf-8")
+
+    bk_exports = (
+        "--add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED "
+        "--add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED "
+        "--add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED "
+        "--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED "
+        "--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED"
+    )
+    run_gradle(proj, "assembleFlavorDefaultRelease", "/usr/lib/jvm/java-17-openjdk-amd64", extra_jvm_args=bk_exports)
+    apks = sorted((proj / "app" / "build" / "outputs" / "apk" / "flavorDefault" / "release").glob("*.apk"))
+    assert apks, "No OpenLauncher APK built!"
+    sign_and_verify(apks[0], OUT_APKS / "mapl-launcher.apk")
+
+
 if __name__ == "__main__":
     # Note: markor v2.12.0 depends on archived JCenter artifacts (pixplicity/om-recorder),
     # so legacy notes uses our upgraded native multi-notebook implementation instead.
-    targets = sys.argv[1:] or ["kiss", "vanilla", "aphotomanager", "amaze", "antennapod"]
+    targets = sys.argv[1:] or ["openlauncher", "vanilla", "aphotomanager", "amaze", "antennapod"]
     fns = {
+        "openlauncher": build_openlauncher,
         "kiss": build_kiss,
         "vanilla": build_vanilla,
         "aphotomanager": build_aphotomanager,
@@ -634,6 +852,7 @@ if __name__ == "__main__":
     for t in targets:
         print(f"\n================ BUILDING {t} ================")
         fns[t]()
+
 
 
 
