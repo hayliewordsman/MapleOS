@@ -5,13 +5,15 @@ Checks:
 1. Static API-17 fonts exist and contain NO OpenType variable font `fvar` tables.
 2. bootanimation.zip is ZIP_STORED (uncompressed), valid desc.txt, portrait 800x1280,
    and all non-background pixels stay strictly inside the 1024x600 landscape safe band.
-3. All 15 app icons exist across mdpi/hdpi/xhdpi/xxhdpi DPIs.
-4. Zero Android Holo themes or `#33b5e5` Holo Blue references leak into mUI apps.
-5. Zero NetShare branding strings exist in MaplShare or LocalTalk config.
-6. No Phone or SMS packages exist in mui_legacy.mk; voice/SMS disabled in overlays.
-7. Multi-user (`fw.max_users=4`), Light maple default, and Canadian English (`en-CA`)
+3. All app icons exist across mdpi/hdpi/xhdpi/xxhdpi DPIs (including podcasts & 3 office apps).
+4. Zero-flash mapl splash screens exist across every native app & localtalk.
+5. Zero Android Holo themes or `#33b5e5` Holo Blue references leak into mUI apps.
+6. Zero NetShare branding strings exist in MaplShare or LocalTalk config.
+7. No Phone or SMS packages exist in mui_legacy.mk; voice/SMS disabled in overlays.
+8. Multi-user (`fw.max_users=4`), Light maple default, and Canadian English (`en-CA`)
    are configured consistently.
-8. Every built-in mapl app manifest uses minSdkVersion=17 and lowercase labels.
+9. Every built-in app manifest uses minSdkVersion=17 and follows the naming rule:
+   - `mUI legacy` (launcher), `localtalk`, `mapl office <module> legacy`, `legacy <product>`.
 """
 
 from pathlib import Path
@@ -35,12 +37,20 @@ EXPECTED_FONTS = [
     "Fraunces-Bold.ttf",
 ]
 
+OFFICE_APPS = [
+    "MaplOfficeWriter",
+    "MaplOfficeCalc",
+    "MaplOfficeImpress",
+]
+
 EXPECTED_APPS = [
     "MaplLauncher",
     "MaplSettings",
     "MaplShare",
     "MaplNotes",
-    "MaplOffice",
+    "MaplOfficeWriter",
+    "MaplOfficeCalc",
+    "MaplOfficeImpress",
     "MaplMusic",
     "MaplFiles",
     "MaplTerminal",
@@ -94,13 +104,31 @@ def test_bootanimation() -> None:
 def test_icons() -> None:
     svg_dir = MUI / "branding" / "icons" / "svg"
     svgs = list(svg_dir.glob("*.svg"))
-    assert len(svgs) >= 15, f"Expected >= 15 SVG icons, found {len(svgs)}"
-    for app in EXPECTED_APPS + ["MaplBrowser", "MaplMail"]:
+    assert len(svgs) >= 19, f"Expected >= 19 SVG icons, found {len(svgs)}"
+    for app in EXPECTED_APPS + ["MaplBrowser", "MaplMail", "MaplPodcasts"]:
         for dpi in ("mdpi", "hdpi", "xhdpi", "xxhdpi"):
             icon = MUI / "apps" / app / "res" / f"drawable-{dpi}" / "ic_launcher.png"
             assert icon.is_file(), f"Missing icon: {icon}"
     assert (MUI / "apps" / "LocalTalk" / "res" / "drawable-nodpi" / "localtalk.png").is_file()
     print(f"PASS app icons ({len(svgs)} SVGs + Android DPI buckets + native localtalk.png)")
+
+
+def test_splashes() -> None:
+    for app in EXPECTED_APPS + ["LocalTalk"]:
+        res = MUI / "apps" / app / "res"
+        bg = res / "drawable" / "mapl_splash_bg.xml"
+        mark = res / "drawable-nodpi" / "mapl_splash_mark.png"
+        assert bg.is_file(), f"Missing splash drawable: {bg}"
+        assert mark.is_file(), f"Missing splash mark PNG: {mark}"
+        assert "mapl_splash_mark" in bg.read_text(encoding="utf-8")
+        if app == "LocalTalk":
+            st = (res / "values" / "styles.xml").read_text(encoding="utf-8")
+            assert "@drawable/mapl_splash_bg" in st, "LocalTalk styles.xml missing mapl_splash_bg"
+        else:
+            st = (res / "values" / "styles_mapl_splash.xml").read_text(encoding="utf-8")
+            assert "MaplSplashTheme" in st and "@drawable/mapl_splash_bg" in st
+    assert (MUI / "branding" / "splashes" / "legacy_podcasts_splash_light.png").is_file()
+    print(f"PASS zero-flash mapl splash screens across all {len(EXPECTED_APPS) + 1} native apps + podcasts")
 
 
 def test_no_holo_and_no_netshare() -> None:
@@ -113,7 +141,7 @@ def test_no_holo_and_no_netshare() -> None:
             assert "#33b5e5" not in text.lower(), f"Holo Blue #33b5e5 found in {path}"
         if "MaplShare" in path.parts or "LocalTalk" in path.parts:
             assert "netshare" not in text.lower(), f"NetShare branding found in {path}"
-    print("PASS zero Holo references in apps & zero NetShare branding in mapl share/localtalk")
+    print("PASS zero Holo references in apps & zero NetShare branding in legacy share/localtalk")
 
 
 def test_manifests_and_lowercase() -> None:
@@ -133,11 +161,15 @@ def test_manifests_and_lowercase() -> None:
         elif app == "LocalTalk":
             assert label == "localtalk", f"Unexpected localtalk label: {label}"
             assert root.attrib.get(f"{ns}versionName") == "0.5", "Expected localtalk v0.5"
-        else:
-            assert label.startswith("mapl ") and label == label.lower(), (
-                f"{mf} label must be lowercase 'mapl <product>': got {label!r}"
+        elif app in OFFICE_APPS:
+            assert label.startswith("mapl office ") and label.endswith(" legacy") and label == label.lower(), (
+                f"{mf} office label must be 'mapl office <module> legacy': got {label!r}"
             )
-    print(f"PASS all {len(EXPECTED_APPS) + 1} Android 4.2.2 manifests (API 17 + lowercase naming)")
+        else:
+            assert label.startswith("legacy ") and label == label.lower(), (
+                f"{mf} label must be lowercase 'legacy <product>': got {label!r}"
+            )
+    print(f"PASS all {len(EXPECTED_APPS) + 1} Android 4.2.2 manifests (API 17 + legacy / mapl office naming)")
 
 
 def test_rom_configuration() -> None:
@@ -164,23 +196,6 @@ def test_rom_configuration() -> None:
     print("PASS ROM config (Light default, multi-user, no Phone/SMS, Canadian English)")
 
 
-def test_splashes() -> None:
-    for app in EXPECTED_APPS + ["LocalTalk"]:
-        res = MUI / "apps" / app / "res"
-        bg = res / "drawable" / "mapl_splash_bg.xml"
-        mark = res / "drawable-nodpi" / "mapl_splash_mark.png"
-        assert bg.is_file(), f"Missing splash drawable: {bg}"
-        assert mark.is_file(), f"Missing splash mark PNG: {mark}"
-        assert "mapl_splash_mark" in bg.read_text(encoding="utf-8")
-        if app == "LocalTalk":
-            st = (res / "values" / "styles.xml").read_text(encoding="utf-8")
-            assert "@drawable/mapl_splash_bg" in st, "LocalTalk styles.xml missing mapl_splash_bg"
-        else:
-            st = (res / "values" / "styles_mapl_splash.xml").read_text(encoding="utf-8")
-            assert "MaplSplashTheme" in st and "@drawable/mapl_splash_bg" in st
-    print(f"PASS zero-flash mapl splash screens across all {len(EXPECTED_APPS) + 1} apps")
-
-
 def main() -> None:
     test_static_fonts()
     test_bootanimation()
@@ -194,4 +209,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

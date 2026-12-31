@@ -7,10 +7,10 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <application
-        android:label="mapl terminal"
+        android:label="legacy terminal"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/MaplSplashTheme">
-        <activity android:name=".MaplTerminalActivity" android:label="mapl terminal">
+        <activity android:name=".MaplTerminalActivity" android:label="legacy terminal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

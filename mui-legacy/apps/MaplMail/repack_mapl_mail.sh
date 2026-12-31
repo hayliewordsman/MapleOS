@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Repackages K-9 Mail 5.600 (Thunderbird Android lineage, minSdk 15) into
-# `mapl mail` with mapl icons, lowercase branding, and non-Holo maple palette.
+# `legacy mail` with mapl icons, lowercase branding, and non-Holo maple palette.
 set -euo pipefail
 
 SRC_APK="${1:?Usage: $0 /path/to/k9-5.600.apk}"
@@ -19,7 +19,7 @@ for dpi in mdpi hdpi xhdpi xxhdpi; do
 done
 
 find "$WORK_DIR/unpacked/res/values"* -name "strings.xml" -exec \
-    sed -i 's/>K-9 Mail</>mapl mail</g' {} +
+    sed -i 's/>K-9 Mail</>legacy mail</g' {} +
 find "$WORK_DIR/unpacked/res/values"* -name "colors.xml" -exec \
     sed -i 's/#ff33b5e5/#ff973f29/gi; s/#ff0099cc/#ff762e1e/gi' {} +
 

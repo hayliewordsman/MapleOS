@@ -54,7 +54,7 @@ def tile_svg(bg_top: str, bg_bot: str, border: str, inner: str) -> str:
 APPS = [
     (
         "mapl_share",
-        "mapl",
+        "legacy",
         "share",
         "MaplShare",
         f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
@@ -90,7 +90,7 @@ APPS = [
     ),
     (
         "mapl_browser",
-        "mapl",
+        "legacy",
         "browser",
         "MaplBrowser",
         tile_svg(
@@ -112,7 +112,7 @@ APPS = [
     ),
     (
         "mapl_notes",
-        "mapl",
+        "legacy",
         "notes",
         "MaplNotes",
         tile_svg(
@@ -132,29 +132,99 @@ APPS = [
         ),
     ),
     (
-        "mapl_office",
-        "mapl",
-        "office",
-        "MaplOffice",
+        "mapl_office_writer",
+        "mapl office",
+        "writer legacy",
+        "MaplOfficeWriter",
         tile_svg(
             "#dde9f1",
             "#c2d8e8",
             "#8db0c7",
-            """
-            <!-- Layered document & spreadsheet sheet -->
-            <rect x="26" y="26" width="56" height="72" rx="10" fill="#fffaf4" stroke="#305065" stroke-width="4"/>
-            <rect x="46" y="34" width="56" height="68" rx="10" fill="#fffaf4" stroke="#305065" stroke-width="4.5"/>
-            <rect x="56" y="45" width="36" height="10" rx="3" fill="#973f29"/>
-            <rect x="56" y="62" width="16" height="12" rx="2" fill="#dce9f1" stroke="#305065" stroke-width="2.5"/>
-            <rect x="76" y="62" width="16" height="12" rx="2" fill="#dce9f1" stroke="#305065" stroke-width="2.5"/>
-            <rect x="56" y="78" width="16" height="12" rx="2" fill="#f3d6c8" stroke="#305065" stroke-width="2.5"/>
-            <rect x="76" y="78" width="16" height="12" rx="2" fill="#dce9f1" stroke="#305065" stroke-width="2.5"/>
+            f"""
+            <!-- Crisp document sheet with terracotta headline bar & ruled prose -->
+            <rect x="28" y="22" width="72" height="84" rx="12" fill="#fffaf4" stroke="#305065" stroke-width="4.5"/>
+            <rect x="40" y="34" width="48" height="10" rx="3.5" fill="#973f29"/>
+            <line x1="40" y1="56" x2="88" y2="56" stroke="#305065" stroke-width="4.5" stroke-linecap="round"/>
+            <line x1="40" y1="69" x2="88" y2="69" stroke="#8db0c7" stroke-width="4" stroke-linecap="round"/>
+            <line x1="40" y1="82" x2="72" y2="82" stroke="#8db0c7" stroke-width="4" stroke-linecap="round"/>
+            <g transform="translate(76, 76) scale(0.62)">
+              <path fill="#973f29" d="{LEAF_PATH}"/>
+            </g>
+            """,
+        ),
+    ),
+    (
+        "mapl_office_calc",
+        "mapl office",
+        "calc legacy",
+        "MaplOfficeCalc",
+        tile_svg(
+            "#e2eed9",
+            "#c4dbb4",
+            "#8fb07a",
+            f"""
+            <!-- Crisp spreadsheet grid with terracotta active cell & sage header -->
+            <rect x="24" y="26" width="80" height="76" rx="12" fill="#fffaf4" stroke="#35532c" stroke-width="4.5"/>
+            <rect x="26" y="28" width="76" height="18" rx="8" fill="#475f37"/>
+            <line x1="52" y1="46" x2="52" y2="100" stroke="#c4dbb4" stroke-width="3.5"/>
+            <line x1="78" y1="46" x2="78" y2="100" stroke="#c4dbb4" stroke-width="3.5"/>
+            <line x1="26" y1="64" x2="102" y2="64" stroke="#c4dbb4" stroke-width="3.5"/>
+            <line x1="26" y1="82" x2="102" y2="82" stroke="#c4dbb4" stroke-width="3.5"/>
+            <rect x="54" y="66" width="22" height="14" rx="2" fill="#f3d6c8" stroke="#973f29" stroke-width="2.5"/>
+            <g transform="translate(78, 76) scale(0.58)">
+              <path fill="#973f29" d="{LEAF_PATH}"/>
+            </g>
+            """,
+        ),
+    ),
+    (
+        "mapl_office_impress",
+        "mapl office",
+        "impress legacy",
+        "MaplOfficeImpress",
+        tile_svg(
+            "#fae2d4",
+            "#ecc2aa",
+            "#cf9379",
+            f"""
+            <!-- Presentation slide board on warm stand with headline & bar chart -->
+            <line x1="64" y1="88" x2="64" y2="104" stroke="#762e1e" stroke-width="5" stroke-linecap="round"/>
+            <line x1="46" y1="104" x2="82" y2="104" stroke="#762e1e" stroke-width="5" stroke-linecap="round"/>
+            <rect x="22" y="26" width="84" height="62" rx="11" fill="#fffaf4" stroke="#762e1e" stroke-width="4.5"/>
+            <rect x="34" y="37" width="44" height="8" rx="3" fill="#973f29"/>
+            <rect x="34" y="54" width="10" height="22" rx="2.5" fill="#e49b82"/>
+            <rect x="49" y="48" width="10" height="28" rx="2.5" fill="#973f29"/>
+            <rect x="64" y="60" width="10" height="16" rx="2.5" fill="#475f37"/>
+            <g transform="translate(76, 54) scale(0.60)">
+              <path fill="#973f29" d="{LEAF_PATH}"/>
+            </g>
+            """,
+        ),
+    ),
+    (
+        "legacy_podcasts",
+        "legacy",
+        "podcasts",
+        "MaplPodcasts",
+        tile_svg(
+            "#efe1f2",
+            "#dac2e0",
+            "#ad88b7",
+            f"""
+            <!-- Warm broadcast antenna & concentric podcast waves with maple heart -->
+            <circle cx="64" cy="58" r="32" fill="none" stroke="#973f29" stroke-width="4.5" stroke-dasharray="145 56" stroke-dashoffset="28" stroke-linecap="round"/>
+            <circle cx="64" cy="58" r="20" fill="none" stroke="#6b3e76" stroke-width="4.5" stroke-dasharray="90 36" stroke-dashoffset="18" stroke-linecap="round"/>
+            <circle cx="64" cy="58" r="9.5" fill="#973f29"/>
+            <path d="M56 96 L64 70 L72 96 Z" fill="#6b3e76"/>
+            <g transform="translate(80, 78) scale(0.55)">
+              <path fill="#973f29" d="{LEAF_PATH}"/>
+            </g>
             """,
         ),
     ),
     (
         "mapl_music",
-        "mapl",
+        "legacy",
         "music",
         "MaplMusic",
         tile_svg(
@@ -174,7 +244,7 @@ APPS = [
     ),
     (
         "mapl_files",
-        "mapl",
+        "legacy",
         "files",
         "MaplFiles",
         tile_svg(
@@ -195,7 +265,7 @@ APPS = [
     ),
     (
         "mapl_terminal",
-        "mapl",
+        "legacy",
         "terminal",
         "MaplTerminal",
         tile_svg(
@@ -215,7 +285,7 @@ APPS = [
     ),
     (
         "mapl_mail",
-        "mapl",
+        "legacy",
         "mail",
         "MaplMail",
         tile_svg(
@@ -235,7 +305,7 @@ APPS = [
     ),
     (
         "mapl_vnc",
-        "mapl",
+        "legacy",
         "vnc",
         "MaplVnc",
         tile_svg(
@@ -254,7 +324,7 @@ APPS = [
     ),
     (
         "mapl_settings",
-        "mapl",
+        "legacy",
         "settings",
         "MaplSettings",
         tile_svg(
@@ -274,7 +344,7 @@ APPS = [
     ),
     (
         "mapl_clock",
-        "mapl",
+        "legacy",
         "clock",
         "MaplClock",
         tile_svg(
@@ -291,7 +361,7 @@ APPS = [
     ),
     (
         "mapl_calculator",
-        "mapl",
+        "legacy",
         "calculator",
         "MaplCalculator",
         tile_svg(
@@ -312,7 +382,7 @@ APPS = [
     ),
     (
         "mapl_gallery",
-        "mapl",
+        "legacy",
         "gallery",
         "MaplGallery",
         tile_svg(
@@ -330,7 +400,7 @@ APPS = [
     ),
     (
         "mapl_keyboard",
-        "mapl",
+        "legacy",
         "keyboard",
         "MaplKeyboard",
         tile_svg(

@@ -6,10 +6,10 @@
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <application
-        android:label="mapl music"
+        android:label="legacy music"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/MaplSplashTheme">
-        <activity android:name=".MaplMusicActivity" android:label="mapl music">
+        <activity android:name=".MaplMusicActivity" android:label="legacy music">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -40,10 +40,16 @@ public final class MaplUiKit {
     }
 
     /**
-     * Build a two-font wordmark span: `mapl` (Fraunces SemiBold) + ` product` (DM Sans Medium).
+     * Build a two-font wordmark span:
+     *  - `mapl office <module> legacy` -> `mapl ` (Fraunces SemiBold) + `office <module> legacy` (DM Sans Medium)
+     *  - standard apps                 -> `legacy ` (Fraunces SemiBold) + `<product>` (DM Sans Medium)
      */
     public static CharSequence productWordmark(String productLowercase) {
-        return twoFontMark("mapl ", productLowercase.toLowerCase());
+        String lower = productLowercase.toLowerCase();
+        if (lower.startsWith("office ")) {
+            return twoFontMark("mapl ", lower);
+        }
+        return twoFontMark("legacy ", lower);
     }
 
     /** Build the ROM wordmark: `m` (Fraunces SemiBold) + `UI legacy` (DM Sans Medium). */

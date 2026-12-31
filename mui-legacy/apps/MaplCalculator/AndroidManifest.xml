@@ -4,9 +4,9 @@
     android:versionCode="1"
     android:versionName="0.1">
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
-    <application android:label="mapl calculator" android:icon="@drawable/ic_launcher"
+    <application android:label="legacy calculator" android:icon="@drawable/ic_launcher"
         android:theme="@style/MaplSplashTheme">
-        <activity android:name=".MaplCalculatorActivity" android:label="mapl calculator">
+        <activity android:name=".MaplCalculatorActivity" android:label="legacy calculator">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

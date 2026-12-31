@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mapl_splash_bg_color">#fffaf4</color>
+    <style name="MaplSplashTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@drawable/mapl_splash_bg</item>
+    </style>
+</resources>

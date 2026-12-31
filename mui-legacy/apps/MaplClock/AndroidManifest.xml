@@ -7,10 +7,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <application
-        android:label="mapl clock"
+        android:label="legacy clock"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/MaplSplashTheme">
-        <activity android:name=".MaplClockActivity" android:label="mapl clock"
+        <activity android:name=".MaplClockActivity" android:label="legacy clock"
             android:configChanges="orientation|screenSize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

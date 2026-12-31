@@ -133,14 +133,17 @@ def replace_app_name(res_dir: Path, new_label: str, keys=("app_name",)) -> None:
 def sign_and_verify(unsigned_apk: Path, out_apk: Path) -> None:
     ensure_keystore()
     OUT_APKS.mkdir(parents=True, exist_ok=True)
-    aligned = unsigned_apk.with_suffix(".aligned.apk")
+    aligned = OUT_APKS / (out_apk.stem + ".aligned.tmp.apk")
     subprocess.run([str(BT / "zipalign"), "-f", "4", str(unsigned_apk), str(aligned)], check=True)
-    subprocess.run([
-        str(BT / "apksigner"), "sign",
-        "--ks", str(KEYSTORE), "--ks-pass", "pass:mapllegacy",
-        "--v1-signing-enabled", "true",
-        "--out", str(out_apk), str(aligned),
-    ], check=True)
+    try:
+        subprocess.run([
+            str(BT / "apksigner"), "sign",
+            "--ks", str(KEYSTORE), "--ks-pass", "pass:mapllegacy",
+            "--v1-signing-enabled", "true",
+            "--out", str(out_apk), str(aligned),
+        ], check=True)
+    finally:
+        aligned.unlink(missing_ok=True)
     subprocess.run([str(BT / "apksigner"), "verify", "--min-sdk-version", "17", str(out_apk)], check=True)
     print(f"SIGNED & VERIFIED API-17 APK: {out_apk} ({out_apk.stat().st_size // 1024} KB)")
 
@@ -222,7 +225,7 @@ def build_vanilla() -> None:
     res = proj / "app" / "src" / "main" / "res"
     inject_splash_and_colors(res, "mapl_music")
     replace_launcher_icons(res, "mapl_music", ["icon"])
-    replace_app_name(res, "mapl music", ("app_name",))
+    replace_app_name(res, "legacy music", ("app_name",))
 
     (proj / "gradle" / "wrapper" / "gradle-wrapper.properties").write_text(
         "distributionBase=GRADLE_USER_HOME\n"
@@ -283,7 +286,7 @@ ext {
     mf = proj / "app" / "src" / "main" / "AndroidManifest.xml"
     mtxt = mf.read_text(encoding="utf-8")
     mtxt = mtxt.replace("ch.blinkenlights.android.vanilla.fileprovider", "${applicationId}.fileprovider")
-    mtxt = mtxt.replace("Vanilla Music", "mapl music")
+    mtxt = mtxt.replace("Vanilla Music", "legacy music")
     mf.write_text(mtxt, encoding="utf-8")
 
     run_gradle(proj, "assembleRelease", "/usr/lib/jvm/java-17-openjdk-amd64")
@@ -298,7 +301,7 @@ def build_aphotomanager() -> None:
     res = proj / "app" / "src" / "main" / "res"
     inject_splash_and_colors(res, "mapl_gallery")
     replace_launcher_icons(res, "mapl_gallery", ["ic_launcher", "icon"])
-    replace_app_name(res, "mapl gallery", ("app_name", "app_name_short"))
+    replace_app_name(res, "legacy gallery", ("app_name", "app_name_short"))
 
     (res / "values" / "colors.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -428,7 +431,7 @@ def build_amaze() -> None:
     res = proj / "app" / "src" / "main" / "res"
     inject_splash_and_colors(res, "mapl_files")
     replace_launcher_icons(res, "mapl_files", ["ic_launcher", "ic_launcher_round"])
-    replace_app_name(res, "mapl files", ("app_name", "appbar_name", "amaze_file_manager"))
+    replace_app_name(res, "legacy files", ("app_name", "appbar_name", "amaze_file_manager"))
 
     # Replace mavenCentral/jcenter with Google's Maven Central mirror + archived JCenter mirror
     # so Gradle never hits repo.maven.apache.org 429 rate-limits.
@@ -474,8 +477,8 @@ def build_amaze() -> None:
 
     mf = proj / "app" / "src" / "main" / "AndroidManifest.xml"
     mtxt = mf.read_text(encoding="utf-8")
-    mtxt = mtxt.replace("Amaze Text Editor", "mapl text editor")
-    mtxt = mtxt.replace("Amaze Database Reader", "mapl database reader")
+    mtxt = mtxt.replace("Amaze Text Editor", "legacy text editor")
+    mtxt = mtxt.replace("Amaze Database Reader", "legacy database reader")
     mf.write_text(mtxt, encoding="utf-8")
 
     abg = proj / "app" / "build.gradle"
@@ -495,19 +498,142 @@ def build_amaze() -> None:
     sign_and_verify(apks[0], OUT_APKS / "mapl-files.apk")
 
 
+def build_antennapod() -> None:
+    proj = FOSS_WORK / "antennapod"
+    subprocess.run(["git", "checkout", "--", "."], cwd=proj, check=True)
+    app_res = proj / "app" / "src" / "main" / "res"
+    core_res = proj / "core" / "src" / "main" / "res"
+
+    inject_splash_and_colors(core_res, "legacy_podcasts")
+    inject_splash_and_colors(app_res, "legacy_podcasts")
+    replace_launcher_icons(core_res, "legacy_podcasts", ["ic_launcher", "ic_launcher_round"])
+    replace_launcher_icons(app_res, "legacy_podcasts", ["ic_launcher", "ic_launcher_round"])
+    replace_app_name(core_res, "legacy podcasts", ("app_name",))
+    replace_app_name(app_res, "legacy podcasts", ("app_name",))
+
+    # Replace AntennaPod's built-in bg_splash.xml with our warm Light maple splash lockup
+    (core_res / "drawable" / "bg_splash.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/mapl_splash_canvas" />
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/mapl_splash_mark" />
+    </item>
+</layer-list>
+""", encoding="utf-8")
+
+    # Mapl-ify AntennaPod Light & Dark maple palette
+    cxml = core_res / "values" / "colors.xml"
+    ct = cxml.read_text(encoding="utf-8")
+    for old, new in [
+        ("#FFFFFF", "#fffaf4"),
+        ("#EFEEEE", "#f0e5db"),
+        ("#21272b", "#191617"),
+        ("#2D3337", "#272122"),
+        ("#0078C2", "#973f29"),
+        ("#3D8BFF", "#e49b82"),
+        ("#0ba2ff", "#973f29"),
+        ("#0878ff", "#762e1e"),
+        ("#248800", "#475f37"),
+        ("#F59F00", "#775019"),
+        ("#B00020", "#973f29"),
+    ]:
+        ct = ct.replace(old, new).replace(old.lower(), new)
+    cxml.write_text(ct, encoding="utf-8")
+
+    # Replace ${applicationId} directly in shortcuts.xml so we can drop legacy placeholders plugin
+    sc = app_res / "xml" / "shortcuts.xml"
+    if sc.exists():
+        sc.write_text(sc.read_text(encoding="utf-8").replace("${applicationId}", "org.maplos.podcasts"), encoding="utf-8")
+
+    # Upgrade Gradle wrapper & AGP to 7.3.1 (JDK 17 compatible) and route through GCS + JCenter mirrors
+    (proj / "gradle" / "wrapper" / "gradle-wrapper.properties").write_text(
+        "distributionBase=GRADLE_USER_HOME\n"
+        "distributionPath=wrapper/dists\n"
+        "distributionUrl=https\\://services.gradle.org/distributions/gradle-7.5.1-bin.zip\n"
+        "zipStoreBase=GRADLE_USER_HOME\n"
+        "zipStorePath=wrapper/dists\n",
+        encoding="utf-8",
+    )
+
+    gcs_mirror = (
+        'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }\n'
+        '        maven { url "https://maven.aliyun.com/repository/jcenter" }'
+    )
+    rbg = proj / "build.gradle"
+    rtxt = rbg.read_text(encoding="utf-8")
+    rtxt = rtxt.replace("classpath 'com.android.tools.build:gradle:4.1.3'", "classpath 'com.android.tools.build:gradle:7.3.1'")
+    rtxt = re.sub(r".*(dexcount|resourceplaceholders|spotbugs).*\n", "", rtxt)
+    rtxt = rtxt.replace("mavenCentral()", gcs_mirror)
+    rtxt = rtxt.replace("jcenter()", gcs_mirror)
+    rtxt = rtxt.replace("gradlePluginPortal()", gcs_mirror)
+    rbg.write_text(rtxt, encoding="utf-8")
+
+    cbg = proj / "common.gradle"
+    ctxt = cbg.read_text(encoding="utf-8")
+    ctxt = ctxt.replace("compileSdkVersion 30", "compileSdkVersion 31")
+    ctxt = ctxt.replace("warningsAsErrors true", "warningsAsErrors false")
+    ctxt = ctxt.replace("abortOnError true", "abortOnError false")
+    ctxt = ctxt.replace("apply plugin: 'com.github.spotbugs'", "// spotbugs disabled")
+    ctxt = re.sub(r"spotbugs\s*\{[\s\S]*?\n\}", "", ctxt)
+    cbg.write_text(ctxt, encoding="utf-8")
+
+    abg = proj / "app" / "build.gradle"
+    atxt = abg.read_text(encoding="utf-8")
+    atxt = atxt.replace("id('com.getkeepsafe.dexcount')", "// dexcount disabled")
+    atxt = atxt.replace("id('com.github.triplet.play') version '3.4.0' apply false", "// play publisher disabled")
+    atxt = atxt.replace(
+        "com.github.leinardi:FloatingActionButtonSpeedDial:3.1.1",
+        "com.leinardi.android:speed-dial:3.1.1",
+    )
+    atxt = atxt.replace(
+        'versionName "2.4.1"',
+        'applicationId "org.maplos.podcasts"\n        versionName "2.4.1"\n        resConfigs "en", "en-rCA", "fr", "fr-rCA"',
+    )
+    atxt = atxt.replace('resValue "string", "provider_authority", "de.danoeh.antennapod.provider"', 'resValue "string", "provider_authority", "org.maplos.podcasts.provider"')
+    atxt = atxt.replace("shrinkResources true", "shrinkResources false")
+    atxt = atxt.replace("signingConfig signingConfigs.releaseConfig", "// signed by apksigner")
+    atxt = re.sub(r"dexcount\s*\{[\s\S]*?\n            \}", "", atxt)
+    atxt = re.sub(r"apply plugin: 'de\.timfreiheit\.resourceplaceholders\.plugin'[\s\S]*$", "", atxt)
+    abg.write_text(atxt, encoding="utf-8")
+
+    # Give Gradle enough stack (-Xss8m) and keep AndroidX/Jetifier enabled
+    (proj / "gradle.properties").write_text(
+        "android.useAndroidX=true\n"
+        "android.enableJetifier=true\n"
+        "org.gradle.jvmargs=-Xmx2g -Xss8m\n",
+        encoding="utf-8",
+    )
+
+    # Ensure buildConfig/manifest authorities match org.maplos.podcasts
+    for gp_file in proj.rglob("build.gradle"):
+        t = gp_file.read_text(encoding="utf-8", errors="ignore")
+        if "jcenter()" in t or "mavenCentral()" in t:
+            t = t.replace("mavenCentral()", gcs_mirror).replace("jcenter()", gcs_mirror)
+            gp_file.write_text(t, encoding="utf-8")
+
+    run_gradle(proj, "assembleFreeRelease", "/usr/lib/jvm/java-17-openjdk-amd64")
+    apks = sorted((proj / "app" / "build" / "outputs" / "apk" / "free" / "release").glob("*.apk"))
+    assert apks, "No AntennaPod APK built!"
+    sign_and_verify(apks[0], OUT_APKS / "legacy-podcasts.apk")
+
+
 if __name__ == "__main__":
     # Note: markor v2.12.0 depends on archived JCenter artifacts (pixplicity/om-recorder),
-    # so mapl notes uses our upgraded native multi-notebook implementation instead.
-    targets = sys.argv[1:] or ["kiss", "vanilla", "aphotomanager", "amaze"]
+    # so legacy notes uses our upgraded native multi-notebook implementation instead.
+    targets = sys.argv[1:] or ["kiss", "vanilla", "aphotomanager", "amaze", "antennapod"]
     fns = {
         "kiss": build_kiss,
         "vanilla": build_vanilla,
         "aphotomanager": build_aphotomanager,
         "markor": build_markor,
         "amaze": build_amaze,
+        "antennapod": build_antennapod,
     }
     for t in targets:
         print(f"\n================ BUILDING {t} ================")
         fns[t]()
+
 
 

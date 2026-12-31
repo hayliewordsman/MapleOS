@@ -15,12 +15,12 @@
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
     <application
-        android:label="mapl settings"
+        android:label="legacy settings"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/MaplSplashTheme">
         <activity
             android:name=".MaplSettingsActivity"
-            android:label="mapl settings">
+            android:label="legacy settings">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

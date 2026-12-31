@@ -12,12 +12,12 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
-        android:label="mapl share"
+        android:label="legacy share"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/MaplSplashTheme">
         <activity
             android:name=".MaplShareActivity"
-            android:label="mapl share"
+            android:label="legacy share"
             android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
