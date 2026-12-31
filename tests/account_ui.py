@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QPointF, Qt, Slot
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuick import QQuickWindow
@@ -26,7 +26,17 @@ settings = window.findChild(QQuickWindow, "settingsWindow")
 personal = window.findChild(QQuickWindow, "personalWindow")
 bundles = patch("android.bundle_issue", return_value="")
 bundles.start()
-backend = Services()
+class TestServices(Services):
+    @Slot(str, str)
+    def software(self, action, key):
+        if action in ("restart", "poweroff"):
+            power_requests.append((action, key))
+        else:
+            super().software(action, key)
+
+
+power_requests = []
+backend = TestServices()
 window.setProperty("services", backend)
 
 
@@ -81,6 +91,31 @@ window.closePersonal()
 window.showOverview()
 window.resize(1280, 800)
 QTest.qWait(350)
+for label, action in (("Restart", "restart"), ("Power Off", "poweroff")):
+    before = list(power_requests)
+    click("openSystemMenu")
+    click("system" + label)
+    assert find("confirmPower").property("text") == label
+    assert find("cancelPower").hasActiveFocus()
+    click("cancelPower")
+    assert power_requests == before
+    click("openSystemMenu")
+    click("system" + label)
+    click("confirmPower")
+    assert power_requests == before + [(action, "")]
+    assert not find("confirmPower").isEnabled()
+    click("cancelPower")
+with patch.dict(os.environ, MAPL_REMOTE_SESSION="1"):
+    remote = TestServices()
+    window.setProperty("services", remote)
+    QTest.qWait(150)
+    click("openSystemMenu")
+    assert not find("systemPower Off") and not find("systemRestart")
+    QTest.keyClick(window, Qt.Key_Escape)
+    QTest.qWait(150)
+    window.setProperty("services", backend)
+    remote.stop()
+print("PASS local-only, confirmed power controls with simulated requests")
 click("openSystemMenu")
 shot("system")
 click("systemSystem Update")

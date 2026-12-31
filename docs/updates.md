@@ -1,6 +1,6 @@
 # Updating maplOS
 
-Beta 2 through Beta 5 can check for a signed Beta 6 update. Back up first and
+Beta 2 through Beta 6 can check for a signed Beta 7 update. Back up first and
 keep console access. Select **Stable and beta** or the channel that includes
 alpha builds. Do not boot the installer to update an existing deployment.
 Beta 3 itself was published as [manual media only](beta3/upgrade.md).

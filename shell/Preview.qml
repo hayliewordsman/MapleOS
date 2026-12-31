@@ -264,23 +264,103 @@ ApplicationWindow {
         popupType: root.liveSession ? Popup.Window : Popup.Item
         focus: true; modal: true; dim: false
         width: 252; padding: 10
+        height: Math.min(root.workHeight, actions.implicitHeight + 2 * padding)
         background: Surface { radius: 16 }
-        contentItem: Column {
-            spacing: 3
-            Repeater {
-                model: [["About maplOS","house"], ["Settings","settings"], ["System Update","download"],
-                        ["App Market","layout-grid"], ["Lock screen","lock"]]
-                Tool {
-                    required property var modelData
-                    objectName: "system" + modelData[0]
-                    text: modelData[0]; symbol: modelData[1]
-                    width: parent.width; height: 43
-                    enabled: text !== "Lock screen" || !!root.services
-                    onClicked: {
-                        systemMenu.close()
-                        if (text === "Lock screen") root.services.lock()
-                        else if (text === "App Market") Qt.callLater(root.openPersonal, text)
-                        else Qt.callLater(root.openSettings, text === "Settings" ? "" : text)
+        contentItem: ScrollView {
+            id: menuScroll
+            clip: true
+            contentWidth: availableWidth
+            contentHeight: actions.implicitHeight
+            Column {
+                id: actions
+                width: menuScroll.availableWidth
+                spacing: 3
+                Repeater {
+                    model: [["About maplOS","house"], ["Settings","settings"], ["System Update","download"],
+                            ["App Market","layout-grid"], ["Lock screen","lock"],
+                            ...(root.services?.remoteSession ? [] : [["Restart","restart"], ["Power Off","power"]])]
+                    Tool {
+                        required property var modelData
+                        objectName: "system" + modelData[0]
+                        text: modelData[0]; symbol: modelData[1]
+                        width: parent.width; height: 43
+                        enabled: text !== "Lock screen" || !!root.services
+                        onActiveFocusChanged: if (activeFocus) {
+                            const view = menuScroll.contentItem
+                            if (y < view.contentY) view.contentY = y
+                            else if (y + height > view.contentY + view.height)
+                                view.contentY = y + height - view.height
+                        }
+                        onClicked: {
+                            systemMenu.close()
+                            if (symbol === "power" || symbol === "restart") {
+                                powerPrompt.restart = symbol === "restart"
+                                Qt.callLater(powerPrompt.open)
+                            } else if (text === "Lock screen") root.services.lock()
+                            else if (text === "App Market") Qt.callLater(root.openPersonal, text)
+                            else Qt.callLater(root.openSettings, text === "Settings" ? "" : text)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Popup {
+        id: powerPrompt
+        objectName: "powerPrompt"
+        property bool restart: false
+        property bool requested: false
+        parent: Overlay.overlay
+        x: Math.floor((root.width - width) / 2)
+        y: root.centredY(height)
+        popupType: root.liveSession ? Popup.Window : Popup.Item
+        modal: true; focus: true; dim: false; padding: 20
+        width: Math.min(408, parent.width - 32)
+        height: Math.min(root.workHeight, powerBody.implicitHeight + 2 * padding)
+        onOpened: { requested = false; cancelPower.forceActiveFocus() }
+        background: Surface {}
+        contentItem: ScrollView {
+            id: powerScroll
+            clip: true; contentWidth: availableWidth; contentHeight: powerBody.implicitHeight
+            ColumnLayout {
+                id: powerBody
+                width: powerScroll.availableWidth; spacing: 14
+                MapleText {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; emphasis: 650; font.pixelSize: 21
+                    text: powerPrompt.restart ? "Restart this computer?" : "Power off this computer?"
+                }
+                MapleText {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; color: Style.muted
+                    text: "Save your work first. All apps will close and other users’ sessions, including remote desktops, will end."
+                }
+                MapleText {
+                    Layout.fillWidth: true; wrapMode: Text.Wrap; color: Style.accentText; font.pixelSize: 14
+                    visible: !!text
+                    text: !root.services ? "Power controls are disabled in the preview."
+                        : powerPrompt.requested ? root.services.updateMessage
+                        : root.services.softwareBusy ? "Wait for the current software task to finish." : ""
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Tool {
+                        id: cancelPower
+                        objectName: "cancelPower"
+                        text: powerPrompt.requested ? "Close" : "Cancel"
+                        implicitHeight: 42
+                        onClicked: powerPrompt.close()
+                    }
+                    Item { Layout.fillWidth: true }
+                    Tool {
+                        objectName: "confirmPower"
+                        text: powerPrompt.restart ? "Restart" : "Power Off"
+                        symbol: powerPrompt.restart ? "restart" : "power"
+                        implicitHeight: 42; selected: true
+                        enabled: !!root.services && !root.services.remoteSession && !root.services.softwareBusy
+                                 && !powerPrompt.requested
+                        onClicked: {
+                            powerPrompt.requested = true
+                            root.services.software(powerPrompt.restart ? "restart" : "poweroff", "")
+                        }
                     }
                 }
             }

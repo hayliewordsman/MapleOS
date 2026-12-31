@@ -98,8 +98,10 @@ click("lightMode")
 assert item("lightMode").property("chosen")
 click("darkMode")
 assert item("darkMode").property("chosen")
+item("settingsAbout").forceActiveFocus(Qt.TabFocusReason)
+QTest.qWait(120)
 click("settingsAbout")
-assert item("aboutVersion").property("text") == "Version 1.0.0-beta.6"
+assert item("aboutVersion").property("text") == "Version 1.0.0-beta.7"
 item("settingsApp").select("Users")
 QTest.qWait(150)
 assert item("remoteUsername").isVisible()

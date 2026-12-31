@@ -72,7 +72,7 @@ ColumnLayout {
     }
     Tool {
         objectName: "restartUpdate"
-        visible: channels.queued
+        visible: channels.queued && !channels.backend?.remoteSession
         enabled: !channels.backend?.softwareBusy
         Layout.fillWidth: true; implicitHeight: 44; selected: true
         text: "Restart to finish"
@@ -101,7 +101,7 @@ ColumnLayout {
                     Layout.fillWidth: true; wrapMode: Text.Wrap; color: Style.muted; font.pixelSize: 14
                     text: channels.approved
                         ? "Back up important files first. After administrator approval, maplOS will download and verify the system image. You choose when to restart."
-                        : "Save your work before restarting. Open apps will close."
+                        : "Save your work before restarting. All apps will close and remote sessions will end."
                 }
                 RowLayout {
                     Tool { id: cancelInstall; objectName: "cancelInstall"; text: "Cancel"; implicitHeight: 44; solid: true; onClicked: installPrompt.close() }

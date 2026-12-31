@@ -177,9 +177,18 @@ def check_updates(channel, current):
 
 
 def work(action, key):
-    if action == "restart" and not key:
-        subprocess.run(["/usr/bin/systemctl", "reboot"], check=True, timeout=30)
-        return "Restart requested."
+    if action in ("restart", "poweroff") and not key:
+        if os.getenv("MAPL_REMOTE_SESSION") == "1":
+            raise PermissionError("Use the local desktop for host power controls.")
+        # Let logind check inhibitors, other sessions and polkit authorization.
+        method = "Reboot" if action == "restart" else "PowerOff"
+        subprocess.run(
+            ["/usr/bin/busctl", "--system", "--allow-interactive-authorization=yes",
+             "--timeout=90s", "call", "org.freedesktop.login1", "/org/freedesktop/login1",
+             "org.freedesktop.login1.Manager", method, "b", "true"],
+            check=True, timeout=95,
+        )
+        return "Restart requested." if action == "restart" else "Power off requested."
     if action == "stage":
         from updates import TAG
 

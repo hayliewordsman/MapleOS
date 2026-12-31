@@ -81,8 +81,10 @@ Surface {
         property bool side: false
         property bool active: false
         Layout.fillWidth: true
-        implicitHeight: app.compact ? 40 : side ? (app.touch ? 52 : 40) : 54
-        padding: app.compact ? 6 : 10
+        implicitHeight: Math.max(side ? (app.touch ? 52 : 44) : app.compact ? 40 : 54,
+                                 implicitContentHeight + topPadding + bottomPadding)
+        padding: side ? 10 : app.compact ? 6 : 10
+        verticalPadding: side ? 8 : padding
         hoverEnabled: true
         opacity: enabled ? 1 : .6
         Accessible.name: text
@@ -100,7 +102,8 @@ Surface {
                 Layout.fillWidth: true
                 text: option.text
                 color: option.active ? Style.accentText : Style.ink
-                elide: Text.ElideRight
+                wrapMode: option.side ? Text.Wrap : Text.NoWrap
+                elide: option.side ? Text.ElideNone : Text.ElideRight
                 emphasis: 550
                 font.pixelSize: app.width < 350 || option.side || (app.width < 420 && option.text === app.creditsTitle) ? 14 : 16
             }
@@ -235,8 +238,8 @@ Surface {
                 ScrollBar.vertical: ScrollBar {}
                 ColumnLayout {
                     id: links
-                    width: nav.width
-                    spacing: app.compact ? 3 : 2
+                    width: nav.width - (nav.contentHeight > nav.height ? 10 : 0)
+                    spacing: app.split ? 4 : 3
                     MapleText {
                         visible: !app.matches.length
                         Layout.fillWidth: true
@@ -250,9 +253,7 @@ Surface {
                             text: modelData[0]; symbol: modelData[1]; tone: modelData[2]
                             objectName: text === "Keyboard shortcuts" ? "settingsKeys" : text === "About maplOS" ? "settingsAbout" : "settings" + text
                             side: app.split
-                            Layout.preferredHeight: side && app.layoutName === "Desktop"
-                                ? Math.max(32, Math.min(40, Math.floor((nav.height + links.spacing) /
-                                    app.categories.length) - links.spacing)) : implicitHeight
+                            Layout.minimumHeight: implicitHeight
                             active: app.split && (text === app.page || (app.credits && text === "About maplOS"))
                             onClicked: app.select(text)
                             onActiveFocusChanged: if (activeFocus) {

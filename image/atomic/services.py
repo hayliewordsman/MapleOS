@@ -398,13 +398,14 @@ class Services(QObject):
             key = self.androidFallback
         job = self.softwareJob = QProcess(self)
         self.androidFallback = ""
-        self.checking = action in ("check", "rollback", "stage", "restart")
+        self.checking = action in ("check", "rollback", "stage", "restart", "poweroff")
         if self.checking:
             self.offer = {}
         self.softwareNote = {
             "check": "Checking GitHub…",
             "stage": "Approve the update to download, verify and prepare it for restart…",
             "restart": "Requesting restart…",
+            "poweroff": "Requesting power off…",
             "rollback": "Waiting for administrator approval…",
             "android": "Starting Android…",
             "android-desktop": "Opening the Android desktop…",
@@ -432,7 +433,8 @@ class Services(QObject):
                     {
                         "check": "The local update checker failed. Restart Settings and try again.",
                         "stage": "Could not stage the update. Check your deployment status.",
-                        "restart": "Restart unavailable. Use the system power menu.",
+                        "restart": "Restart cancelled or blocked. Check open apps and administrator permissions.",
+                        "poweroff": "Power off cancelled or blocked. Check open apps and administrator permissions.",
                         "rollback": "Check the deployment status before retrying.",
                         "android": "Check Android support and permissions.",
                         "android-desktop": "Could not open the Android desktop.",
