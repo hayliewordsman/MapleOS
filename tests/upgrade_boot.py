@@ -28,7 +28,7 @@ if [[ -f /var/home/maplqa/persist ]]; then
     test -s /usr/share/applications/org.mapl.Fonts.desktop
     grep -qx 'keep this' /var/home/maplqa/persist
     test "$(stat -c %U /var/home/maplqa/persist)" = maplqa
-    bootc status --json | python3 -c 'import json,sys; s=json.load(sys.stdin)["status"]; assert s["booted"]["image"]["imageDigest"] == "sha256:2e024f38e4f0baaf6999403023e328e994bf2fca2758685071175f3a88a0e914" and s["rollback"] and not s["staged"]'
+    bootc status --json | python3 -c 'import json,sys; s=json.load(sys.stdin)["status"]; assert s["booted"]["image"]["imageDigest"] == "sha256:be88fba69f36f70dbc437a13a96126663d90e800e200a9d1f452c2cba2efc8fb" and s["rollback"] and not s["staged"]'
     echo PASSED-REBOOT
     systemctl poweroff
 else
@@ -55,7 +55,7 @@ result = work("check", "1/1.0.0-beta.5")
 print(result, file=sys.stderr)
 data = json.loads(result)
 assert data == offer(tag, 1, "1.0.0-beta.5")
-assert data["digest"] == "sha256:2e024f38e4f0baaf6999403023e328e994bf2fca2758685071175f3a88a0e914"
+assert data["digest"] == "sha256:be88fba69f36f70dbc437a13a96126663d90e800e200a9d1f452c2cba2efc8fb"
 print(data["token"])
 PYTHON
     /usr/libexec/maplos-admin stage 1 v1.0.0-beta.6 "$(cat /run/offer-token)"
