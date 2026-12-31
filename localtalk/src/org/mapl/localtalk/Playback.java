@@ -17,6 +17,14 @@ final class Playback {
     private boolean ready,playing;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
 
+    // UUID paths are immutable. Keep art and both labels together across row recycling.
+    final android.util.LruCache<String,Metadata> tracks=
+            new android.util.LruCache<String,Metadata>(512*1024) {
+        protected int sizeOf(String key,Metadata value) {
+            return 512+(value.image==null ? 0 : value.image.getByteCount());
+        }
+    };
+
     Playback(Main activity) { app=activity; }
 
     static boolean handles(String mime) {
@@ -275,6 +283,12 @@ final class Playback {
             item=null;
             cover.setImageDrawable(null);
         }
+        void render(Metadata result,boolean photo) {
+            if (result.image!=null) cover.setImageBitmap(result.image);
+            else if (photo) cover.setImageResource(R.drawable.leaf);
+            if (result.title!=null && !result.title.isEmpty()) title.setText(result.title);
+            if (result.artist!=null && !result.artist.isEmpty()) artist.setText(result.artist);
+        }
         void bind(Main.Item row) {
             boolean same=item!=null && item.path.equals(row.path);
             item=row;
@@ -293,23 +307,28 @@ final class Playback {
             title.setText(row.label);
             artist.setText("unknown artist");
             sync();
+            Metadata cached=audio ? tracks.get(row.path) : null;
+            if (cached!=null) { render(cached,false); return; }
             Attachment.previews.execute(()->{
+                // Recheck after waiting for the single preview worker.
                 Main.Item current=item;
                 if (current==null || !current.path.equals(row.path)) return;
-                Metadata result=new Metadata();
-                try {
-                    File src=Storage.find(app,row.path);
-                    if (photo) result.image=Attachment.image(src,240);
-                    else result.read(src,audio);
-                } catch (IOException | RuntimeException | OutOfMemoryError unsupported) {
-                    // Filename and tap controls still work without artwork.
+                Metadata loaded=audio ? tracks.get(row.path) : null;
+                if (loaded==null) {
+                    loaded=new Metadata();
+                    try {
+                        File src=Storage.find(app,row.path);
+                        if (photo) loaded.image=Attachment.image(src,240);
+                        else loaded.read(src,audio);
+                        if (audio) tracks.put(row.path,loaded);
+                    } catch (IOException | RuntimeException | OutOfMemoryError unsupported) {
+                        // Leave transient failures uncached.
+                    }
                 }
+                final Metadata result=loaded;
                 app.handler.post(()->{
                     if (app.isDestroyed() || item==null || !item.path.equals(row.path)) return;
-                    if (result.image!=null) cover.setImageBitmap(result.image);
-                    else if (photo) cover.setImageResource(R.drawable.leaf);
-                    if (result.title!=null && !result.title.isEmpty()) title.setText(result.title);
-                    if (result.artist!=null && !result.artist.isEmpty()) artist.setText(result.artist);
+                    render(result,photo);
                 });
             });
         }
@@ -323,8 +342,8 @@ final class Playback {
             try {
                 reader.setDataSource(src.getPath());
                 if (audio) {
-                    title=reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
-                    artist=reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+                    title=AudioTags.clean(reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE));
+                    artist=AudioTags.clean(reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST));
                     byte[] art=reader.getEmbeddedPicture();
                     if (art==null) return;
                     BitmapFactory.Options opt=new BitmapFactory.Options();

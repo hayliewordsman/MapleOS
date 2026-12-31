@@ -43,7 +43,12 @@ public class Main extends Activity {
     TextView down;
     boolean locked, verifying;
     final ArrayList<Uri> shares=new ArrayList<Uri>();
-    Uri picked;
+    Uri picked,photoPick;
+    ImageView profilePreview,chatPhoto;
+    TextView removePhoto;
+    byte[] profileDraft;
+    String editName,editIp;
+    boolean editHost;
     final Runnable launch=()->route(HOME);
     final Typeface[] fonts=new Typeface[7];
     Store store;
@@ -246,6 +251,13 @@ public class Main extends Activity {
         draft=null;
         closeList();
         screen=configured() ? next : SETTINGS;
+        if (screen!=SETTINGS) {
+            profileDraft=null;
+            profilePreview=null;
+            removePhoto=null;
+            editName=null;
+        }
+        chatPhoto=null;
         root=box(true);
         root.setBackgroundColor(PAPER);
         root.setFocusableInTouchMode(true);
@@ -282,6 +294,12 @@ public class Main extends Activity {
         nav.setContentDescription(screen==HOME ? "menu" : "back");
         bar.addView(nav,dp(44),dp(44));
         gap(bar,10);
+        if (screen==CHAT) {
+            chatPhoto=new ImageView(this);
+            chatPhoto.setOnClickListener(v->open(MEDIA));
+            bar.addView(chatPhoto,dp(40),dp(40));
+            gap(bar,6);
+        }
         LinearLayout heading=box(true);
         TextView title=text(screen==HOME ? "conversations" : screen==PEOPLE ? (shares.isEmpty() ? "new chat" : "send to") :
                 screen==PINS ? "pinned messages" :
@@ -496,23 +514,14 @@ public class Main extends Activity {
         form.addView(text("originals use Android/data/org.mapl.localtalk/files/attachments on the SD card. other apps may read them. if the card is unavailable, new files use internal storage.",4,14,MUTED));
         gap(form,8);
         form.addView(button("clear cache",v->{
-            LinearLayout info=panel("clear internal cache?",false);
-            info.addView(text("move internal attachments to the SD card. each file is verified before the internal copy is removed. chats and downloads are kept. files on the card are outside the app lock.",4,15,MUTED));
+            LinearLayout info=panel("clear attachment cache?",false);
+            info.addView(text("permanently delete sent and received files from this tablet’s localtalk folder on the SD card and internal storage. they won’t download again. chats, pending sends and copies in downloads stay.",4,15,MUTED));
             gap(info,10);
-            option(info,"move files & clear cache",()->{
-                v.setEnabled(false);
-                ((TextView)v).setText("moving files…");
-                new Thread(()->{
-                    String report=Storage.clearInternal(store);
-                    runOnUiThread(()->{
-                        v.setEnabled(true);
-                        ((TextView)v).setText("clear cache");
-                        toast(report);
-                    });
-                }).start();
-            });
+            option(info,"delete local files",()->cleanFiles((TextView)v,true));
             option(info,"cancel",()->{});
         }));
+        gap(form,8);
+        form.addView(button("move internal files to SD card",v->cleanFiles((TextView)v,false)));
         CheckBox save=checkBox();
         save.setText("save new files to downloads");
         save.setTypeface(fonts[5]);
@@ -773,6 +782,66 @@ public class Main extends Activity {
         } catch (SocketException ignored) {}
         return result;
     }
+    void cleanFiles(TextView button,boolean clear) {
+        CharSequence label=button.getText();
+        button.setEnabled(false);
+        button.setText(clear ? "clearing…" : "moving…");
+        new Thread(()->{
+            String report=clear ? Storage.clear(store) : Storage.clearInternal(store);
+            if (clear) playback.tracks.evictAll();
+            Session.changed();
+            runOnUiThread(()->{
+                button.setEnabled(true);
+                button.setText(label);
+                toast(report);
+            });
+        }).start();
+    }
+
+    boolean displayPhoto(ImageView view,Bitmap bitmap) {
+        view.setImageBitmap(bitmap);
+        view.setVisibility(bitmap==null ? View.GONE : View.VISIBLE);
+        return bitmap!=null;
+    }
+
+    void previewPhoto(byte[] bytes) {
+        profileDraft=bytes;
+        removePhoto.setVisibility(displayPhoto(profilePreview,Store.decodePhoto(bytes)) ? View.VISIBLE : View.GONE);
+    }
+
+    void cropPhoto(Uri uri) {
+        int attempt=epoch;
+        new Thread(()->{
+            try {
+                validate(uri);
+                Bitmap source=PhotoCrop.load(getContentResolver(),uri);
+                runOnUiThread(()->{
+                    if (attempt!=epoch || screen!=SETTINGS || locked || isDestroyed()) return;
+                    LinearLayout body=panel("crop photo",false);
+                    PhotoCrop crop=new PhotoCrop(this,source);
+                    int size=Math.min(dp(256),Math.min(getResources().getDisplayMetrics().widthPixels-dp(44),
+                            Math.max(dp(124),getResources().getDisplayMetrics().heightPixels-dp(234))));
+                    body.setGravity(Gravity.CENTER_HORIZONTAL);
+                    body.addView(crop,size,size);
+                    LinearLayout controls=box(false);
+                    controls.setGravity(Gravity.CENTER);
+                    controls.addView(button("−",v->crop.zoom(.8f)));
+                    controls.addView(text("  drag to position  ",4,14,MUTED));
+                    controls.addView(button("+",v->crop.zoom(1.25f)));
+                    body.addView(controls);
+                    option(body,"use photo",()->{
+                        byte[] photo=crop.jpeg();
+                        if (photo!=null) previewPhoto(photo);
+                        else toast("could not save photo");
+                    });
+                    option(body,"cancel",()->{});
+                });
+            } catch (Exception | OutOfMemoryError failed) {
+                runOnUiThread(()->toast("could not read photo"));
+            }
+        }).start();
+    }
+
     void setup() {
         ScrollView scroll=new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
@@ -801,6 +870,32 @@ public class Main extends Activity {
             ip.setVisibility(host.isChecked() ? View.GONE : View.VISIBLE);
             info.setText(host.isChecked() ? "this tablet’s local addresses"+addresses() : "host address  ·  use the NetShare+ gateway");
         };
+        if (editName!=null) {
+            name.setText(editName);
+            ip.setText(editIp);
+            host.setChecked(editHost);
+            editName=null;
+        }
+        LinearLayout photos=box(false);
+        profilePreview=new ImageView(this);
+        photos.addView(profilePreview,dp(56),dp(56));
+        gap(photos,6);
+        photos.addView(button("choose photo",v->{
+            try {
+                editName=name.getText().toString();
+                editIp=ip.getText().toString();
+                editHost=host.isChecked();
+                startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                        .addCategory(Intent.CATEGORY_OPENABLE),2);
+            } catch (ActivityNotFoundException unavailable) { toast("no file picker installed"); }
+        }));
+        gap(photos,6);
+        removePhoto=button("remove",v->previewPhoto(new byte[0]));
+        photos.addView(removePhoto);
+        previewPhoto(profileDraft==null ? store.photo(store.self) : profileDraft);
+        form.addView(photos,2);
+        form.addView(text("everyone on the network can see your photo with a 0.5 or newer app and host.",4,13,MUTED),3);
+        form.addView(new View(this),4,new LinearLayout.LayoutParams(1,dp(12)));
         toggle.run();
         host.setOnCheckedChangeListener((v,checked)->toggle.run());
         gap(form,16);
@@ -811,6 +906,7 @@ public class Main extends Activity {
             if (who.isEmpty()) { toast("enter your name"); return; }
             if (!host.isChecked() && !privateAddress(address)) { toast("enter a private IPv4 address"); return; }
             boolean first=!configured();
+            store.setPhoto(store.self,profileDraft);
             store.prefs.edit().putString("name",who).putString("ip",address)
                     .putBoolean("host",host.isChecked()).putBoolean("paused",false).commit();
             startService(new Intent(this,Session.class).putExtra("restart",true));
@@ -1036,6 +1132,10 @@ public class Main extends Activity {
 
     protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
+        if (request==2 && result==RESULT_OK && data!=null) {
+            photoPick=data.getData();
+            finishPick();
+        }
         if (request==1 && result==RESULT_OK && data!=null) {
             picked=data.getData();
             finishPick();
@@ -1043,6 +1143,10 @@ public class Main extends Activity {
     }
 
     void finishPick() {
+        if (resumed && !locked && photoPick!=null && screen==SETTINGS) {
+            cropPhoto(photoPick);
+            photoPick=null;
+        }
         if (!resumed || locked || picked==null || picking.isEmpty()) return;
         transfer(picking,Collections.singletonList(picked));
         picked=null;
@@ -1193,6 +1297,7 @@ public class Main extends Activity {
 
     void refresh() {
         if (!resumed || locked || list==null) return;
+        if (chatPhoto!=null) displayPhoto(chatPhoto,store.thumbnail(peer));
         connection.setText(screen==CHAT ? (Session.typing.contains(peer) ? "typing…" : Session.online.containsKey(peer) ? "active" : "offline")+"  ·  view attachments" :
             (screen==MEDIA || screen==PINS) ? contact : Session.status);
         int first=list.getFirstVisiblePosition(), top=list.getChildCount()>0 ? list.getChildAt(0).getTop() : 0;
@@ -1296,7 +1401,9 @@ public class Main extends Activity {
         TextView icon=text(screen==MEDIA ? kind(item) : initial,6,screen==MEDIA ? 13 : 21,INK);
         icon.setGravity(Gravity.CENTER);
         icon.setBackground(shape(active ? ROSE : PALE,22));
-        row.addView(icon,dp(44),dp(44));
+        ImageView avatar=new ImageView(this);
+        boolean hasPhoto=screen!=MEDIA && displayPhoto(avatar,store.thumbnail(item.id));
+        row.addView(hasPhoto ? avatar : icon,dp(44),dp(44));
         gap(row,12);
         LinearLayout details=box(true);
         TextView name=text(title,5,18,INK);

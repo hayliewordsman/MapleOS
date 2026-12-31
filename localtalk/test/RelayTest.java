@@ -32,6 +32,26 @@ public class RelayTest {
                 return writers;
             } finally { poll.close(); }
         }
+        long revision;
+        Map<String,byte[]> photos(byte[] own) throws IOException {
+            Link poll=connect(PROFILES);
+            try {
+                poll.out.writeUTF("");
+                writePhoto(poll.out,own);
+                poll.out.writeLong(revision);
+                poll.out.flush();
+                revision=poll.in.readLong();
+                Map<String,byte[]> changed=new HashMap<String,byte[]>();
+                String id;
+                while (!(id=poll.in.readUTF()).isEmpty()) {
+                    poll.in.readUTF();
+                    poll.in.readBoolean();
+                    byte[] data=readPhoto(poll.in);
+                    if (data!=null) changed.put(id,data);
+                }
+                return changed;
+            } finally { poll.close(); }
+        }
         void send(Tablet to,int op,int bytes,String mid) throws IOException {
             Link upload=connect(op);
             upload.out.writeUTF(to.id);
@@ -77,6 +97,14 @@ public class RelayTest {
         new Thread(relay::serve).start();
         try {
             Tablet a=new Tablet("ade"),b=new Tablet("ben"),c=new Tablet("cai");
+            byte[] image={1,2,3};
+            check(a.photos(image).isEmpty());
+            check(Arrays.equals(b.photos(new byte[0]).get(a.id),image));
+            check(b.photos(null).isEmpty());
+            check(a.photos(null).get(b.id).length==0);
+            check(a.photos(null).isEmpty());
+            try { c.photos(new byte[PHOTO_LIMIT+1]); throw new AssertionError(); }
+            catch (IOException rejected) {}
             Link list=a.connect(LIST);
             list.out.flush();
             Set<String> roster=new HashSet<String>();

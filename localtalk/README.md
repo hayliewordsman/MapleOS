@@ -4,17 +4,17 @@ A standalone Android 4.2.2 (API 17) application. No Google Play services,
 root access, internet account, or changes to the maplOS shell are required.
 The APK and debug key stay outside Git. There is no release workflow.
 
-## Updating from 0.1, 0.2 or 0.3
+## Updating from 0.1 through 0.4
 
-Install 0.4 (version code 4) over the existing installation. Keep app data intact.
+Install 0.5 (version code 5) over the existing installation. Keep app data intact.
 Android requires the same package and signing key. If Android rejects
 the signature, obtain the correctly signed update before continuing.
 Uninstalling removes private messages and attachments.
 
-The package stays `org.mapl.localtalk`. Version 0.4 uses the same database as
-0.2 and 0.3 and retains the 0.1 migration. Existing conversations, pending sends,
+The package stays `org.mapl.localtalk`. Version 0.5 adds a photo table to the existing database from
+0.2 through 0.4 and retains the 0.1 migration. Existing conversations, pending sends,
 profile, PIN and files stay in place. Messages, attachments and receipts
-use `localtalk/1` across all four versions. Hosts can update independently.
+use `localtalk/1` across all five versions. Hosts can update independently.
 
 Typing indicators need 0.3 or later on both tablets and the host. The sender polls
 with the intended contact ID for a few seconds after editing. Drafts stay
@@ -22,6 +22,19 @@ on the sender's device. The host returns the typing flag only to that contact
 and expires stale signals within five seconds of the last update. An older
 host falls back to ordinary presence without indicators. Presence polling
 continues during uploads and retries temporary failures.
+
+## New in 0.5
+
+- In **profile & network**, choose a photo, drag to frame it, adjust the zoom
+  and tap **use photo**, then **save & connect**. Only a 96 × 96 JPEG is shared.
+  Everyone on the network with a compatible client can see and retain it.
+  Removal is shared when devices next connect to a compatible host.
+  Photo exchange needs 0.5 or later on both devices and the host. The optional
+  roster request falls back to typing indicators or basic presence on older hosts.
+- Audio previews keep the title, artist and cover together in a bounded cache.
+  The player strips trailing Rockchip `rkutf8` markers from displayed tags.
+- **Clear cache** now deletes local attachments after confirmation. Save
+  anything you want to keep to Downloads first.
 
 ## New in 0.4
 
@@ -52,11 +65,13 @@ internal. Actual storage partitions depend on the device.
 
 Older files and files received while the card is unavailable use the internal
 files directory, normally `/data/data/org.mapl.localtalk/files/`. In **app
-settings**, **clear cache** moves internal originals to the card, comparing
-the bytes before removing each internal copy. If a move fails, the internal
-copy stays in place. This operation leaves messages, pending sends, settings
-and exported copies alone. Viewing a moved file reads directly from the card.
-Localtalk does not re-download missing files.
+settings**, **move internal files to SD card** verifies each copy before
+removing the internal original. **Clear cache** permanently removes attachment
+files from both locations, including orphaned copies. Pending sends and
+active writes are protected. The chat keeps a placeholder for each cleared
+attachment. Profile photos, exported copies and other devices are unaffected.
+Localtalk does not re-download missing files. If the card is unavailable,
+run the action again after mounting it.
 
 Long-press any attachment, including one from an old
 chat, and choose **save to downloads**. On the primary shared storage the
@@ -138,7 +153,8 @@ Run the standalone three-tablet protocol test with the relay port free:
 
 ```sh
 mkdir -p build/test
-javac -d build/test src/org/mapl/localtalk/Relay.java test/RelayTest.java
+javac -d build/test src/org/mapl/localtalk/{Relay,AudioTags}.java test/{Relay,AudioTags}Test.java
+java -cp build/test org.mapl.localtalk.AudioTagsTest
 java -Xmx8m -cp build/test org.mapl.localtalk.RelayTest
 ```
 

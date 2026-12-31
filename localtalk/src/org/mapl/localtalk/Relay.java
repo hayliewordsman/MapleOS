@@ -8,7 +8,32 @@ import java.util.concurrent.*;
 /** Host keeps one inbound channel per tablet. Uploads are streamed, never spooled. */
 final class Relay implements Closeable {
     static final int PORT = 41752, MAX = 32 * 1024 * 1024;
-    static final int REGISTER = 1, LIST = 2, SEND = 3, READ = 4, PRESENCE = 5;
+    static final int REGISTER = 1, LIST = 2, SEND = 3, READ = 4, PRESENCE = 5, PROFILES = 6;
+    static final int PHOTO_LIMIT=16384;
+    private volatile long revision;
+
+    // -1 leaves the cached photo intact. Zero clears it. Positive lengths carry a JPEG.
+    static byte[] readPhoto(DataInputStream in) throws IOException {
+        int length=in.readInt();
+        if (length==-1) return null;
+        check(length>=0 && length<=PHOTO_LIMIT);
+        byte[] bytes=new byte[length];
+        in.readFully(bytes);
+        return bytes;
+    }
+
+    static void writePhoto(DataOutputStream out,byte[] bytes) throws IOException {
+        out.writeInt(bytes==null ? -1 : bytes.length);
+        if (bytes!=null) out.write(bytes);
+    }
+
+    private synchronized void publishPhoto(Link user,byte[] bytes) throws IOException {
+        if (bytes==null) return;
+        check(user.photo==null);
+        user.photo=bytes;
+        user.revision=revision+1;
+        revision=user.revision;
+    }
     static final String VERSION = "localtalk/1";
     final ServerSocket server;
     final ConcurrentMap<String,Link> users = new ConcurrentHashMap<String,Link>();
@@ -47,6 +72,8 @@ final class Relay implements Closeable {
         final DataInputStream in;
         final DataOutputStream out;
         String name, token;
+        byte[] photo;
+        volatile long revision;
         volatile String typingTo = "";
         volatile long typingAt;
         boolean typingFor(String id) {
@@ -141,18 +168,25 @@ final class Relay implements Closeable {
             Link sender = users.get(who);
             check(sender != null && sender.token.equals(token));
             sender.touched = System.nanoTime();
-            if (op == LIST || op == PRESENCE) {
-                if (op == PRESENCE) {
+            if (op == LIST || op == PRESENCE || op == PROFILES) {
+                if (op != LIST) {
                     String target = in.readUTF();
                     sender.typingTo = target.isEmpty() ? "" : id(target);
                     sender.typingAt = System.nanoTime();
+                }
+                long since=0;
+                if (op==PROFILES) {
+                    publishPhoto(sender,readPhoto(in));
+                    since=in.readLong();
+                    out.writeLong(revision);
                 }
                 for (Map.Entry<String,Link> entry : users.entrySet()) {
                     if (who.equals(entry.getKey())) continue;
                     out.writeUTF(entry.getKey());
                     Link member = entry.getValue();
                     out.writeUTF(member.name);
-                    if (op == PRESENCE) out.writeBoolean(member.typingFor(who));
+                    if (op != LIST) out.writeBoolean(member.typingFor(who));
+                    if (op==PROFILES) writePhoto(out,member.revision>since ? member.photo : null);
                 }
                 out.writeUTF("");
             } else {

@@ -4,6 +4,9 @@ import android.content.*;
 import android.database.Cursor;
 import android.database.sqlite.*;
 import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.LruCache;
 import android.provider.OpenableColumns;
 import java.io.*;
 import java.util.*;
@@ -27,6 +30,8 @@ final class Store extends SQLiteOpenHelper {
         self = prefs.getString("id", UUID.randomUUID().toString());
         prefs.edit().putString("id", self).commit();
         db = getWritableDatabase();
+        db.execSQL("CREATE TABLE IF NOT EXISTS avatars(id TEXT PRIMARY KEY, photo BLOB)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS attachments ON msg(path)");
         db.execSQL("PRAGMA cache_size=96");
     }
 
@@ -61,6 +66,44 @@ final class Store extends SQLiteOpenHelper {
     }
 
     Cursor query(String sql, String... args) { return db.rawQuery(sql, args); }
+
+    byte[] photo(String id) {
+        Cursor c=query("SELECT photo FROM avatars WHERE id=?",id);
+        try { return c.moveToFirst() ? c.getBlob(0) : new byte[0]; }
+        finally { c.close(); }
+    }
+
+    private final LruCache<String,Bitmap> thumbnails=new LruCache<String,Bitmap>(8);
+
+    static Bitmap decodePhoto(byte[] bytes) {
+        if (bytes.length==0) return null;
+        BitmapFactory.Options options=new BitmapFactory.Options();
+        options.inPreferredConfig=Bitmap.Config.RGB_565;
+        return BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
+    }
+
+    synchronized Bitmap thumbnail(String id) {
+        Bitmap bitmap=thumbnails.get(id);
+        if (bitmap==null) {
+            bitmap=decodePhoto(photo(id));
+            if (bitmap!=null) thumbnails.put(id,bitmap);
+        }
+        return bitmap;
+    }
+
+    synchronized boolean setPhoto(String id,byte[] bytes) {
+        if (Arrays.equals(photo(id),bytes)) return false;
+        if (bytes.length==0) db.delete("avatars","id=?",new String[]{id});
+        else {
+            BitmapFactory.Options bounds=new BitmapFactory.Options();
+            bounds.inJustDecodeBounds=true;
+            BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
+            if (!"image/jpeg".equals(bounds.outMimeType) || bounds.outWidth!=96 || bounds.outHeight!=96) return false;
+            db.execSQL("INSERT OR REPLACE INTO avatars VALUES(?,?)",new Object[]{id,bytes});
+        }
+        thumbnails.remove(id);
+        return true;
+    }
 
     void person(String id, String name) {
         db.execSQL("INSERT OR REPLACE INTO people VALUES(?,?)", new Object[]{id,name});
@@ -126,7 +169,7 @@ final class Store extends SQLiteOpenHelper {
             add(peer, UUID.randomUUID().toString(), true, "", label, mime, file.getName());
             saved = true;
             exportIfRequested(file.getName(),label,mime);
-        } finally { if (!saved) file.delete(); }
+        } finally { Storage.finished(file); if (!saved) file.delete(); }
     }
 
     int receive(DataInputStream in) throws IOException {
@@ -163,7 +206,7 @@ final class Store extends SQLiteOpenHelper {
                 try { Alerts.update(this,true); } catch (RuntimeException unavailable) { /* Delivery still succeeded. */ }
             }
             return 1;
-        } finally { if (!saved && file != null) file.delete(); }
+        } finally { Storage.finished(file); if (!saved && file != null) file.delete(); }
     }
 
     boolean transmit(String ip, String token, String peer, boolean receipt) throws IOException {

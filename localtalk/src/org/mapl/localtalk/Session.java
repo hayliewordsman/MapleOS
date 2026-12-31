@@ -71,20 +71,38 @@ public class Session extends Service {
     }
 
     // Legacy relays close an unknown request without touching the registered inbox.
-    private Map<String,String> poll(String ip,String token,boolean extended,Set<String> writers) throws IOException {
+    private static final class Roster {
+        int op=Relay.PROFILES;
+        long revision;
+        boolean first=true;
+    }
+
+    private Map<String,String> poll(String ip,String token,Roster roster,Set<String> writers) throws IOException {
         Map<String,String> people=new LinkedHashMap<String,String>();
-        Relay.Link list=Relay.Link.connect(ip,extended ? Relay.PRESENCE : Relay.LIST,store.self,token);
+        boolean extended=roster.op!=Relay.LIST;
+        Relay.Link list=Relay.Link.connect(ip,roster.op,store.self,token);
         try {
             list.socket.setSoTimeout(5500);
             if (extended) list.out.writeUTF(System.nanoTime()-lastEdit < 3500000000L ? target : "");
+            boolean photos=roster.op==Relay.PROFILES;
+            if (photos) {
+                Relay.writePhoto(list.out,roster.first ? store.photo(store.self) : null);
+                list.out.writeLong(roster.revision);
+            }
             list.out.flush();
+            long version=photos ? list.in.readLong() : 0;
             String key;
             while (!(key=list.in.readUTF()).isEmpty()) {
                 String person=list.in.readUTF();
                 Relay.check(people.size()<24 && person.length()<=32);
                 people.put(Relay.id(key),person);
                 if (extended && list.in.readBoolean()) writers.add(key);
+                if (photos) {
+                    byte[] bytes=Relay.readPhoto(list.in);
+                    if (bytes!=null && !key.equals(store.self) && store.setPhoto(key,bytes)) changed();
+                }
             }
+            roster.revision=version;
             return people;
         } finally { list.close(); }
     }
@@ -151,21 +169,24 @@ public class Session extends Service {
                         } finally { link.close(); }
                     }
                 }).start();
-                boolean extended=true, first=true;
+                Roster roster=new Roster();
                 int failures=0;
                 while (gen==generation && !link.socket.isClosed()) {
                     Set<String> writers=new HashSet<String>();
                     Map<String,String> people;
                     try {
-                        people=poll(ip,token,extended,writers);
+                        people=poll(ip,token,roster,writers);
                     } catch (IOException failed) {
-                        if (first && extended) { extended=false; continue; }
+                        if (roster.first && roster.op!=Relay.LIST) {
+                            roster.op=roster.op==Relay.PROFILES ? Relay.PRESENCE : Relay.LIST;
+                            continue;
+                        }
                         if (++failures>=3) throw failed;
                         Thread.sleep(600);
                         continue;
                     }
                     lastSuccess=System.nanoTime();
-                    first=false;
+                    roster.first=false;
                     failures=0;
                     if (gen!=generation) return;
                     for (String id:people.keySet()) {
@@ -173,7 +194,7 @@ public class Session extends Service {
                     }
                     if (!typing.equals(writers)) { typing=writers; changed(); }
                     publish(gen,(host ? "hosting" : "connected")+"  ·  "+people.size()+" active",people);
-                    synchronized (wake) { wake.wait(extended ? 1250 : 2500); }
+                    synchronized (wake) { wake.wait(roster.op==Relay.LIST ? 2500 : 1250); }
                 }
             } catch (InterruptedException done) { return; }
             catch (Exception unavailable) {

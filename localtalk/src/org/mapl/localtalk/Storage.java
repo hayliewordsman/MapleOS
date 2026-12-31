@@ -5,6 +5,7 @@ import android.database.Cursor;
 import java.io.*;
 import java.util.UUID;
 import java.util.Arrays;
+import java.util.HashSet;
 
 /** Message rows hold a UUID, independent of the volume containing its bytes. */
 final class Storage {
@@ -19,7 +20,50 @@ final class Storage {
         } catch (IOException | SecurityException unavailable) { return null; }
     }
 
-    static File create(Context context) throws IOException {
+    private static final HashSet<String> writing=new HashSet<String>();
+
+    static synchronized File create(Context context) throws IOException {
+        File file=allocate(context);
+        writing.add(file.getName());
+        return file;
+    }
+
+    static synchronized void finished(File file) {
+        if (file!=null) writing.remove(file.getName());
+    }
+
+    static synchronized String clear(Store store) {
+        File card=external(store.context);
+        HashSet<String> keep=new HashSet<String>(writing);
+        Cursor pending=store.query("SELECT path FROM msg WHERE mine=1 AND state=0 AND path<>''");
+        try { while (pending.moveToNext()) keep.add(pending.getString(0)); }
+        finally { pending.close(); }
+        int removed=0,failed=0;
+        long bytes=0;
+        for (File dir:new File[]{store.context.getFilesDir(),card}) {
+            if (dir==null) continue;
+            File[] files=dir.listFiles();
+            if (files==null) { failed++; continue; }
+            for (File file:files) {
+                String path=file.getName();
+                if (keep.contains(path) || !file.isFile()) continue;
+                if (dir!=card || !path.matches("move-[0-9]+[.]tmp")) {
+                    try { Relay.id(path); } catch (IOException unrelated) { continue; }
+                }
+                long size=file.length();
+                if (!file.delete()) { failed++; continue; }
+                removed++;
+                bytes+=size;
+                store.db.execSQL("UPDATE msg SET body='attachment cleared · '||label,"+
+                        "path='',label='',mime='' WHERE path=?",new Object[]{path});
+            }
+        }
+        if (card!=null) card.delete(); // Only succeeds when empty.
+        return removed+" files cleared · "+android.text.format.Formatter.formatFileSize(store.context,bytes)+
+                (card==null ? " · SD card unavailable" : "")+(failed==0 ? "" : " · some files kept");
+    }
+
+    private static File allocate(Context context) throws IOException {
         String name=UUID.randomUUID().toString();
         File dir=external(context);
         if (dir!=null) {
