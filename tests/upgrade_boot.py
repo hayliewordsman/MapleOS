@@ -1,4 +1,4 @@
-"""Test Beta 5 to Beta 6 OTA with a disposable account, virtual disk and NAT."""
+"""Test Beta 6 to Beta 7 OTA with a disposable account, virtual disk and NAT."""
 from pathlib import Path
 import re
 import subprocess
@@ -18,7 +18,10 @@ bootc status
 style=/usr/share/mapleos/MapleUI/Style.qml
 grep 'property string version:' "$style"
 if [[ -f /var/home/maplqa/persist ]]; then
-    grep -qF '1.0.0-beta.6"' "$style"
+    grep -qF '1.0.0-beta.7"' "$style"
+    test -x /usr/bin/busctl
+    test -s /usr/share/mapleos/MapleUI/icons/power.svg
+    grep -q confirmPower /usr/share/mapleos/Preview.qml
     test -x /usr/libexec/mapl-remote-admin
     test -s /usr/share/mapleos/RemoteSettings.qml
     test -s /usr/share/mapleos/ethernet.py
@@ -28,21 +31,21 @@ if [[ -f /var/home/maplqa/persist ]]; then
     test -s /usr/share/applications/org.mapl.Fonts.desktop
     grep -qx 'keep this' /var/home/maplqa/persist
     test "$(stat -c %U /var/home/maplqa/persist)" = maplqa
-    bootc status --json | python3 -c 'import json,sys; s=json.load(sys.stdin)["status"]; assert s["booted"]["image"]["imageDigest"] == "sha256:be88fba69f36f70dbc437a13a96126663d90e800e200a9d1f452c2cba2efc8fb" and s["rollback"] and not s["staged"]'
+    bootc status --json | python3 -c 'import json,sys; s=json.load(sys.stdin)["status"]; assert s["booted"]["image"]["imageDigest"] == "sha256:890c318cf275c1a1e7a6859a5e650d09dc2a52e807fec9d723c72ff70bfcf08f" and s["rollback"] and not s["staged"]'
     echo PASSED-REBOOT
     systemctl poweroff
 else
-    grep -qF '1.0.0-beta.5"' "$style"
+    grep -qF '1.0.0-beta.6"' "$style"
     runuser -u maplqa -- sh -c 'echo "keep this" > /var/home/maplqa/persist'
     df -h /var/tmp /sysroot
     # The unprivileged Settings check and privileged staging helper are both
-    # the original versions installed from the public Beta 5 ISO.
+    # the original versions installed from the public Beta 6 ISO.
     cd /usr/share/mapleos
     runuser -u maplqa -- python3 - <<'PYTHON' >/run/offer-token
 import json, sys, time, urllib.request
 from software import work
 from updates import ASSETS, offer
-tag = "v1.0.0-beta.6"
+tag = "v1.0.0-beta.7"
 for _ in range(45):
     try:
         with urllib.request.urlopen(ASSETS + "/" + tag + "/maplOS-update-x86_64.json", timeout=10):
@@ -51,14 +54,14 @@ for _ in range(45):
         time.sleep(45)
 else:
     raise RuntimeError("No public update yet")
-result = work("check", "1/1.0.0-beta.5")
+result = work("check", "1/1.0.0-beta.6")
 print(result, file=sys.stderr)
 data = json.loads(result)
-assert data == offer(tag, 1, "1.0.0-beta.5")
-assert data["digest"] == "sha256:be88fba69f36f70dbc437a13a96126663d90e800e200a9d1f452c2cba2efc8fb"
+assert data == offer(tag, 1, "1.0.0-beta.6")
+assert data["digest"] == "sha256:890c318cf275c1a1e7a6859a5e650d09dc2a52e807fec9d723c72ff70bfcf08f"
 print(data["token"])
 PYTHON
-    /usr/libexec/maplos-admin stage 1 v1.0.0-beta.6 "$(cat /run/offer-token)"
+    /usr/libexec/maplos-admin stage 1 v1.0.0-beta.7 "$(cat /run/offer-token)"
     bootc status
     echo PASSED-STAGE
     systemctl reboot

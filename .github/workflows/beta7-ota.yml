@@ -1,8 +1,8 @@
-name: Beta 5 to Beta 6 public OTA
+name: Beta 6 to Beta 7 public OTA
 on:
   push:
-    branches: [qa/beta6-ota]
-    paths: ['tests/upgrade_boot.py', '.github/workflows/beta6-ota.yml']
+    branches: [qa/beta7-ota]
+    paths: ['tests/upgrade_boot.py', '.github/workflows/beta7-ota.yml']
 permissions:
   contents: read
   actions: read
@@ -22,22 +22,22 @@ jobs:
           df -h /
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-gui ovmf tesseract-ocr tesseract-ocr-eng imagemagick xorriso
-      - name: Use the published Beta 5 media
+      - name: Use the published Beta 6 media
         run: |
           set -euo pipefail
           for part in 00 01 02; do
-            curl -fLsS --retry 3 "https://github.com/hayliewordsman/MapleOS/releases/download/v1.0.0-beta.5/maplOS_v1.0.0_beta5_x86_64.iso.part$part" -o "part$part" &
+            curl -fLsS --retry 3 "https://github.com/hayliewordsman/MapleOS/releases/download/v1.0.0-beta.6/maplOS_v1.0.0_beta6_x86_64.iso.part$part" -o "part$part" &
           done
           wait
-          cat part00 part01 part02 > beta5.iso
-          echo "bfad6c95c3f96a10e1c63d27bc3f38db99fa0259596a0f6c897929938377351c  beta5.iso" | sha256sum -c -
+          cat part00 part01 part02 > beta6.iso
+          echo "789be9632e48fa8c4a0a39053e5639eae56f2e9be1c12a7d7ee2ee6f19951678  beta6.iso" | sha256sum -c -
           unlink part00
           unlink part01
           unlink part02
       - name: Check signed update from Settings, reboot, user data and rollback availability
         run: |
           df -h /
-          sudo python3 tests/upgrade_boot.py beta5.iso
+          sudo python3 tests/upgrade_boot.py beta6.iso
       - uses: actions/upload-artifact@v4
         if: always()
         with:
