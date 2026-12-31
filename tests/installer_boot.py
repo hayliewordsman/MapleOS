@@ -45,6 +45,8 @@ def boot(arch, iso, require_mapl=False):
         try:
             deadline = time.monotonic() + 210
             last = ""
+            seen = set()
+            menu_capture = False
             while time.monotonic() < deadline:
                 time.sleep(2)
                 if vm.poll() is not None:
@@ -63,14 +65,31 @@ def boot(arch, iso, require_mapl=False):
                 time.sleep(0.3)
                 if not capture.is_file():
                     continue
-                subprocess.run(["convert", capture, "boot-screen.png"], check=True)
-                last = subprocess.check_output(
-                    ["tesseract", "boot-screen.png", "stdout", "--psm", "6"],
-                    text=True, stderr=subprocess.DEVNULL)
-                if re.search(menu, last, re.I):
-                    print(last[:500])
-                    print(f"PASS {arch} reached the installer boot menu")
-                    return
+                # GRUB changes its countdown while we read the screen. Keep
+                # each frame still and try multiple scales before it disappears.
+                png = Path(tmp) / "frame.png"
+                subprocess.run(["convert", capture, png], check=True)
+                for mode, filters in (("6", []), ("11", ["-negate", "-resize", "200%"]),
+                                      ("6", ["-negate", "-resize", "300%", "-threshold", "55%"])):
+                    image = subprocess.check_output(["convert", png, *filters, "png:-"])
+                    last = subprocess.check_output(
+                        ["tesseract", "stdin", "stdout", "--psm", mode],
+                        input=image, stderr=subprocess.DEVNULL).decode(errors="replace")
+                    if re.search(menu, last, re.I):
+                        shutil.copyfile(png, "boot-screen.png")
+                        print(last[:500])
+                        print(f"PASS {arch} reached the installer boot menu")
+                        return
+                    for line in last.splitlines():
+                        if re.search(r"install|beta|grub", line, re.I) and line not in seen:
+                            if len(seen) < 16:
+                                print("Candidate menu line", repr(line[:160]), flush=True)
+                                if not menu_capture and "beta" in line.lower():
+                                    shutil.copyfile(png, "boot-screen.png")
+                                    menu_capture = True
+                            seen.add(line)
+                if not menu_capture:
+                    shutil.copyfile(png, "boot-screen.png")
             raise AssertionError("No installer menu detected: " + last[:500])
         finally:
             vm.terminate()
