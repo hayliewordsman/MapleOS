@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  mUI legacy SystemUI colour overlay (Light maple default)
+  Eliminates stock Android 4.2.2 black/Holo-Blue bars & notification shade.
+-->
+<resources>
+    <color name="system_bar_background_opaque">#fff8f1</color>
+    <color name="system_bar_background_semi_transparent">#e8fff8f1</color>
+    <color name="notification_panel_solid_background">#f6efe7</color>
+    <color name="status_bar_recents_app_label_color">#30201c</color>
+    <color name="notification_list_shadow_top">#252b1814</color>
+    <color name="batterymeter_frame_color">#644f48</color>
+    <color name="batterymeter_charge_color">#475f37</color>
+    <color name="qs_tile_background_light">#f0e5db</color>
+    <color name="qs_tile_background_active_light">#973f29</color>
+    <color name="qs_tile_text_light">#30201c</color>
+    <color name="qs_tile_text_active_light">#fffaf4</color>
+    <color name="qs_tile_background_dark">#392e2d</color>
+    <color name="qs_tile_background_active_dark">#e49b82</color>
+    <color name="qs_tile_text_dark">#f5eae0</color>
+    <color name="qs_tile_text_active_dark">#191617</color>
+</resources>

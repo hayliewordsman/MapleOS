@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e4eedb"/>
+      <stop offset="100%" stop-color="#cde0be"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="32" fill="url(#bg)" stroke="#9db68a" stroke-width="2.5"/>
+  <rect x="7" y="7" width="114" height="114" rx="31" fill="url(#sheen)"/>
+  
+            <!-- Companion LocalTalk icon: leaf + Wi-Fi inside speech bubble -->
+            <path d="M26 30 H102 A14 14 0 0 1 116 44 V80 A14 14 0 0 1 102 94 H54 L34 110 V94 H26 A14 14 0 0 1 12 80 V44 A14 14 0 0 1 26 30 Z"
+                  fill="#35532c" opacity="0.14"/>
+            <path d="M28 28 H100 A14 14 0 0 1 114 42 V78 A14 14 0 0 1 100 92 H54 L34 108 V92 H28 A14 14 0 0 1 14 78 V42 A14 14 0 0 1 28 28 Z"
+                  fill="#fffaf4" stroke="#475f37" stroke-width="4.5" stroke-linejoin="round"/>
+            <path d="M46 47 C56 38, 72 38, 82 47" fill="none" stroke="#475f37" stroke-width="4.5" stroke-linecap="round"/>
+            <g transform="translate(46, 51) scale(0.9)">
+              <path fill="#973f29" d="M20 2l4 9 5-3-2 13 6-6 1 4 5-1-3 7 2 1-11 6-6-2 1 8h-3l.5-8-7 2L2 26l3-2-4-7 6 2 1-4 6 6-2-13 5 3z"/>
+              <path fill="#fffaf4" d="M20 11l1 13 8-4-8 7-1 5-1-5-8-7 8 4z"/>
+            </g>
+            
+</svg>

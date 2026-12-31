@@ -1,0 +1,48 @@
+# system.prop for mUI legacy 0.1 on JPay JP5S (Rockchip RK3188 + RK616)
+
+# Tablet Wi-Fi only (no radio / phone / SMS)
+ro.carrier=wifi-only
+ro.radio.noril=yes
+ro.telephony.disable-call=true
+
+# Multi-user support (up to 4 users, selector on boot + Quick Settings)
+fw.max_users=4
+fw.show_multiuserui=1
+persist.sys.mapl.boot_user_picker=true
+
+# mUI legacy default appearance & Canadian English locale
+persist.sys.mapl.theme=light
+persist.sys.language=en
+persist.sys.country=CA
+ro.product.locale.language=en
+ro.product.locale.region=CA
+ro.com.android.dateformat=yyyy-MM-dd
+
+# Display & Rockchip RK3188 SurfaceFlinger tuning (preserved from JP5S build.prop)
+ro.sf.lcd_density=213
+ro.sf.lcdc_composer=0
+ro.sf.fakerotation=true
+sys.wallpaper.rgb565=0
+sf.power.control=2073600
+ro.rk.systembar.tabletUI=false
+ro.rk.screenoff_time=120000
+
+# Networking & Wi-Fi Direct (mapl share & LocalTalk)
+wifi.interface=wlan0
+wifi.supplicant_scan_interval=15
+ro.tether.denied=false
+persist.sys.mapl.share.ssid=mapl-share
+persist.sys.mapl.share.pass=mapl2026
+
+# Dalvik VM heap sizing (JP5S 1 GB RAM)
+dalvik.vm.heapstartsize=8m
+dalvik.vm.heapgrowthlimit=64m
+dalvik.vm.heapsize=384m
+dalvik.vm.heaptargetutilization=0.75
+dalvik.vm.heapminfree=512k
+dalvik.vm.heapmaxfree=8m
+dalvik.vm.jniopts=warnonly
+
+# Enable ADB on development builds
+persist.sys.usb.config=mtp,adb
+ro.adb.secure=0

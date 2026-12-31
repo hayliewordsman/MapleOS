@@ -1,0 +1,40 @@
+From: mUI legacy <mui-legacy@maplos.org>
+Subject: [PATCH 4/4] SystemUI: add Light/Dark maple & mapl share Quick Settings tiles
+
+Wires the systemwide Light/Dark maple colour scheme toggle and mapl share
+shortcut alongside the native multi-user switcher in Quick Settings.
+
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/QuickSettings.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/QuickSettings.java
+@@ -412,6 +412,35 @@ public class QuickSettings {
+         // Always include the tablet multi-user tile in mUI legacy
+         addUserTile(parent, inflater);
++
++        // Light/Dark maple systemwide theme toggle tile
++        QuickSettingsBasicTile maplThemeTile = new QuickSettingsBasicTile(mContext);
++        final Runnable syncMaplTile = new Runnable() {
++            @Override public void run() {
++                boolean dark = "dark".equals(
++                        android.os.SystemProperties.get("persist.sys.mapl.theme", "light"));
++                maplThemeTile.setText(mContext.getString(dark
++                        ? R.string.quick_settings_mapl_theme_dark
++                        : R.string.quick_settings_mapl_theme_light));
++            }
++        };
++        syncMaplTile.run();
++        maplThemeTile.setOnClickListener(new View.OnClickListener() {
++            @Override public void onClick(View v) {
++                boolean dark = "dark".equals(
++                        android.os.SystemProperties.get("persist.sys.mapl.theme", "light"));
++                String next = dark ? "light" : "dark";
++                android.os.SystemProperties.set("persist.sys.mapl.theme", next);
++                android.provider.Settings.System.putString(
++                        mContext.getContentResolver(), "mapl_theme_mode", next);
++                Intent intent = new Intent("org.maplos.mui.ACTION_THEME_CHANGED");
++                intent.putExtra("mode", next);
++                mContext.sendBroadcast(intent);
++                syncMaplTile.run();
++            }
++        });
++        parent.addView(maplThemeTile);
+     }

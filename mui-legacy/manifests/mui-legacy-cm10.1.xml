@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  mUI legacy 0.1 local manifest for LineageOS / CyanogenMod 10.1 (Android 4.2.2_r1.2, API 17)
+  Base sync:
+    repo init -u https://github.com/LineageOS/android.git -b cm-10.1
+    cp mui-legacy/manifests/mui-legacy-cm10.1.xml .repo/local_manifests/
+    repo sync -j$(nproc)
+-->
+<manifest>
+  <!-- Remove telephony, SMS, Holo apps, and Chromium/AOSP WebKit Browser -->
+  <remove-project name="LineageOS/android_packages_apps_Phone" />
+  <remove-project name="LineageOS/android_packages_apps_Mms" />
+  <remove-project name="LineageOS/android_packages_apps_Browser" />
+  <remove-project name="LineageOS/android_packages_apps_Email" />
+  <remove-project name="LineageOS/android_packages_apps_Exchange" />
+  <remove-project name="LineageOS/android_packages_apps_Apollo" />
+  <remove-project name="LineageOS/android_packages_apps_Gallery2" />
+  <remove-project name="LineageOS/android_packages_apps_Trebuchet" />
+  <remove-project name="LineageOS/android_packages_apps_DeskClock" />
+  <remove-project name="LineageOS/android_packages_apps_Calculator" />
+  <remove-project name="LineageOS/android_packages_apps_Settings" />
+  <remove-project name="LineageOS/android_packages_apps_CMFileManager" />
+  <remove-project name="LineageOS/android_packages_apps_Torch" />
+  <remove-project name="LineageOS/android_packages_apps_CellBroadcastReceiver" />
+  <remove-project name="LineageOS/android_packages_apps_Stk" />
+
+  <!--
+    Local checkout paths (symlinked into the CM 10.1 build tree by
+    mui-legacy/tools/link_into_cm101.sh):
+      device/jpay/jp5s       -> MapleOS/mui-legacy/device/jpay/jp5s
+      vendor/mapl            -> MapleOS/mui-legacy/vendor/mapl
+      packages/apps/Mapl*    -> MapleOS/mui-legacy/apps/Mapl*
+      packages/apps/LocalTalk -> MapleOS/mui-legacy/apps/LocalTalk
+  -->
+</manifest>

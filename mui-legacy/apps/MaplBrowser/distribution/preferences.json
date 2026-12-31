@@ -1,0 +1,23 @@
+{
+  "Global": {
+    "id": "mapl-browser-legacy",
+    "version": 0.1,
+    "about": "mapl browser for mUI legacy (Firefox/Fennec 68.11.0 ESR Gecko 68 backend)"
+  },
+  "Preferences": {
+    "intl.accept_languages": "en-CA, en",
+    "browser.startup.homepage": "about:home",
+    "datareporting.healthreport.uploadEnabled": false,
+    "toolkit.telemetry.enabled": false,
+    "browser.search.suggest.enabled": true,
+    "privacy.trackingprotection.enabled": true,
+    "security.tls.version.min": 3,
+    "security.tls.version.max": 4,
+    "browser.display.background_color": "#fffaf4",
+    "browser.display.foreground_color": "#30201c",
+    "browser.anchor_color": "#973f29",
+    "browser.visited_color": "#762e1e",
+    "font.name.sans-serif.x-western": "DM Sans",
+    "font.name.serif.x-western": "Fraunces"
+  }
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Canadian English & lowercase app labels for SystemUI / Control Centre -->
+<resources>
+    <string name="quick_settings_mapl_theme_light">Light maple</string>
+    <string name="quick_settings_mapl_theme_dark">Dark maple</string>
+    <string name="quick_settings_mapl_share_label">mapl share</string>
+    <string name="quick_settings_user_label">Switch user</string>
+    <string name="quick_settings_settings_label">mapl settings</string>
+    <string name="status_bar_clear_all_button">Clear</string>
+    <string name="status_bar_no_notifications_title">No notifications</string>
+</resources>

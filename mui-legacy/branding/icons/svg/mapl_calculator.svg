@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f2e5d5"/>
+      <stop offset="100%" stop-color="#e2cdb3"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="32" fill="url(#bg)" stroke="#c2a684" stroke-width="2.5"/>
+  <rect x="7" y="7" width="114" height="114" rx="31" fill="url(#sheen)"/>
+  
+            <rect x="26" y="26" width="34" height="34" rx="10" fill="#fffaf4" stroke="#644f48" stroke-width="3.5"/>
+            <rect x="68" y="26" width="34" height="34" rx="10" fill="#fffaf4" stroke="#644f48" stroke-width="3.5"/>
+            <rect x="26" y="68" width="34" height="34" rx="10" fill="#fffaf4" stroke="#644f48" stroke-width="3.5"/>
+            <rect x="68" y="68" width="34" height="34" rx="10" fill="#973f29"/>
+            <path d="M43 35 V51 M35 43 H51" stroke="#30201c" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M77 43 H93" stroke="#30201c" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M37 79 L49 91 M49 79 L37 91" stroke="#30201c" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M77 80 H93 M77 90 H93" stroke="#fffaf4" stroke-width="4.5" stroke-linecap="round"/>
+            
+</svg>

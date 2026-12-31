@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#dce9f1"/>
+      <stop offset="100%" stop-color="#bfd5e5"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="32" fill="url(#bg)" stroke="#89a9c1" stroke-width="2.5"/>
+  <rect x="7" y="7" width="114" height="114" rx="31" fill="url(#sheen)"/>
+  
+            <!-- Remote desktop display + nested window + signal link -->
+            <rect x="22" y="28" width="84" height="58" rx="11" fill="#30201c" stroke="#305065" stroke-width="4.5"/>
+            <rect x="33" y="38" width="40" height="28" rx="5" fill="#fffaf4"/>
+            <rect x="55" y="48" width="40" height="28" rx="5" fill="#e49b82" stroke="#30201c" stroke-width="3"/>
+            <line x1="64" y1="86" x2="64" y2="99" stroke="#305065" stroke-width="6" stroke-linecap="round"/>
+            <line x1="44" y1="99" x2="84" y2="99" stroke="#305065" stroke-width="6" stroke-linecap="round"/>
+            
+</svg>

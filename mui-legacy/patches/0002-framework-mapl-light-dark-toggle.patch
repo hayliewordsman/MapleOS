@@ -1,0 +1,24 @@
+From: mUI legacy <mui-legacy@maplos.org>
+Subject: [PATCH 2/4] frameworks/base: live systemwide Light/Dark maple toggle
+
+Defaults to Light maple (`persist.sys.mapl.theme=light`) across the system
+and switches every Activity using DeviceDefault or Theme.Mapl when
+`org.maplos.mui.ACTION_THEME_CHANGED` is broadcast from Quick Settings or
+mapl settings.
+
+--- a/core/java/android/app/Activity.java
++++ b/core/java/android/app/Activity.java
+@@ -868,6 +868,15 @@ public class Activity extends ContextThemeWrapper
+         mTitleColor = titleColor;
+         mUiThread = Thread.currentThread();
++
++        // mUI legacy: apply systemwide Light (default) or Dark maple theme
++        String maplMode = android.os.SystemProperties.get("persist.sys.mapl.theme", "light");
++        if ("dark".equals(maplMode) && theme == com.android.internal.R.style.Theme_DeviceDefault) {
++            theme = com.android.internal.R.style.Theme_Mapl_Dark;
++        } else if (theme == com.android.internal.R.style.Theme_DeviceDefault
++                || theme == com.android.internal.R.style.Theme_DeviceDefault_Light) {
++            theme = com.android.internal.R.style.Theme_Mapl_Light;
++        }
+         setTheme(theme);
+     }

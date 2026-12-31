@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 4.2.2 system_fonts.xml for mUI legacy
+  Replaces system Roboto with static DM Sans and DroidSerif with static Fraunces.
+-->
+<familyset>
+    <family>
+        <nameset>
+            <name>sans-serif</name>
+            <name>arial</name>
+            <name>helvetica</name>
+            <name>tahoma</name>
+            <name>verdana</name>
+            <name>roboto</name>
+        </nameset>
+        <fileset>
+            <file>DMSans-Regular.ttf</file>
+            <file>DMSans-Bold.ttf</file>
+            <file>DMSans-Regular.ttf</file>
+            <file>DMSans-Bold.ttf</file>
+        </fileset>
+    </family>
+
+    <family>
+        <nameset>
+            <name>sans-serif-light</name>
+            <name>sans-serif-thin</name>
+            <name>sans-serif-medium</name>
+        </nameset>
+        <fileset>
+            <file>DMSans-Medium.ttf</file>
+            <file>DMSans-SemiBold.ttf</file>
+            <file>DMSans-Medium.ttf</file>
+            <file>DMSans-SemiBold.ttf</file>
+        </fileset>
+    </family>
+
+    <family>
+        <nameset>
+            <name>sans-serif-condensed</name>
+        </nameset>
+        <fileset>
+            <file>DMSans-Regular.ttf</file>
+            <file>DMSans-SemiBold.ttf</file>
+            <file>DMSans-Regular.ttf</file>
+            <file>DMSans-SemiBold.ttf</file>
+        </fileset>
+    </family>
+
+    <family>
+        <nameset>
+            <name>serif</name>
+            <name>times</name>
+            <name>times new roman</name>
+            <name>palatino</name>
+            <name>georgia</name>
+            <name>fraunces</name>
+        </nameset>
+        <fileset>
+            <file>Fraunces-Regular.ttf</file>
+            <file>Fraunces-SemiBold.ttf</file>
+            <file>Fraunces-Regular.ttf</file>
+            <file>Fraunces-Bold.ttf</file>
+        </fileset>
+    </family>
+
+    <family>
+        <nameset>
+            <name>Droid Sans</name>
+        </nameset>
+        <fileset>
+            <file>DMSans-Regular.ttf</file>
+            <file>DMSans-Bold.ttf</file>
+        </fileset>
+    </family>
+
+    <family>
+        <nameset>
+            <name>monospace</name>
+            <name>courier</name>
+            <name>courier new</name>
+            <name>monaco</name>
+        </nameset>
+        <fileset>
+            <file>DroidSansMono.ttf</file>
+        </fileset>
+    </family>
+</familyset>

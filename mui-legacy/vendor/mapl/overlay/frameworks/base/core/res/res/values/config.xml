@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- mUI legacy framework-res config overlay: tablet multi-user, no phone/SMS, Canadian defaults -->
+<resources>
+    <!-- Tablet-only: no cellular voice or SMS -->
+    <bool name="config_voice_capable">false</bool>
+    <bool name="config_sms_capable">false</bool>
+
+    <!-- Multi-user support (up to 4 users, selector on boot & Quick Settings) -->
+    <integer name="config_multiuserMaximumUsers">4</integer>
+    <bool name="config_enableMultiUserUI">true</bool>
+
+    <!-- Show navigation bar on tablet display (JP5S has physical back/vol/power + soft nav) -->
+    <bool name="config_showNavigationBar">true</bool>
+
+    <!-- Allow all four rotations (portrait-primary & landscape-friendly) -->
+    <bool name="config_allowAllRotations">true</bool>
+
+    <!-- Default light-mapl system theme flag -->
+    <string name="config_maplDefaultTheme" translatable="false">light</string>
+</resources>

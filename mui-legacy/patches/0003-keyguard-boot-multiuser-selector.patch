@@ -1,0 +1,19 @@
+From: mUI legacy <mui-legacy@maplos.org>
+Subject: [PATCH 3/4] keyguard: show multi-user selector immediately on boot
+
+Enables the Android 4.2.2 tablet multi-user switcher on boot when
+`persist.sys.mapl.boot_user_picker=true`, styled in mapl typography and colours.
+
+--- a/policy/src/com/android/internal/policy/impl/keyguard/KeyguardHostView.java
++++ b/policy/src/com/android/internal/policy/impl/keyguard/KeyguardHostView.java
+@@ -264,7 +264,9 @@ public class KeyguardHostView extends KeyguardViewBase {
+     private void enableUserSelectorIfNecessary() {
+         UserManager um = (UserManager) mContext.getSystemService(Context.USER_SERVICE);
+         if (um == null) return;
+-        if (um.getUsers(true).size() <= 1) return;
++        boolean forceBootPicker = android.os.SystemProperties.getBoolean(
++                "persist.sys.mapl.boot_user_picker", true);
++        if (!forceBootPicker && um.getUsers(true).size() <= 1) return;
+         View multiUserView = findViewById(R.id.keyguard_user_selector);
+         if (multiUserView != null) {
+             multiUserView.setVisibility(View.VISIBLE);

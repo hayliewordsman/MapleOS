@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Canadian English (en-CA) system strings for mUI legacy
+  Follows MapleOS sentence-case and Canadian spelling conventions:
+  colour, centre, behaviour, personalise, organise, synchronise, licence, favourite.
+-->
+<resources>
+    <string name="mapl_os_name">mUI legacy</string>
+    <string name="mapl_from_label">from mapl</string>
+    <string name="mapl_theme_light">Light maple</string>
+    <string name="mapl_theme_dark">Dark maple</string>
+    <string name="mapl_colour_scheme">Colour scheme</string>
+    <string name="mapl_control_centre">Control Centre</string>
+    <string name="mapl_user_selector_title">Choose a user</string>
+    <string name="mapl_user_selector_subtitle">Select a profile to continue to mUI legacy</string>
+    <string name="mapl_add_user">Add user</string>
+    <string name="mapl_switch_user">Switch user</string>
+    <string name="mapl_guest_user">Guest</string>
+    <string name="mapl_owner_user">Owner</string>
+    <string name="mapl_synchronise">Synchronise</string>
+    <string name="mapl_personalise">Personalise</string>
+    <string name="mapl_organise">Organise</string>
+    <string name="mapl_behaviour">Behaviour</string>
+    <string name="mapl_licence">Licence</string>
+    <string name="mapl_favourites">Favourites</string>
+</resources>

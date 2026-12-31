@@ -1,0 +1,19 @@
+From: mUI legacy <mui-legacy@maplos.org>
+Subject: [PATCH 1/4] bootanimation: clear framebuffer with dark-mapl #30201c
+
+Matches muilegacyfrommapl.png background (#30201c) so portrait-primary
+800x1280 bootanimation.zip blends seamlessly on landscape displays
+(1280x800 and 1024x600) with zero black pillarboxes.
+
+--- a/cmds/bootanimation/BootAnimation.cpp
++++ b/cmds/bootanimation/BootAnimation.cpp
+@@ -472,7 +472,8 @@ bool BootAnimation::movie()
+     glEnable(GL_TEXTURE_2D);
+     glTexEnvx(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
+     glColor4f(1.0f, 1.0f, 1.0f, 1.0f);
+-    glClearColor(0, 0, 0, 1);
++    // mUI legacy dark-mapl background (#30201c)
++    glClearColor(48.0f / 255.0f, 32.0f / 255.0f, 28.0f / 255.0f, 1.0f);
+ 
+     const size_t pcount = animation.parts.size();
+     nsecs_t frameDuration = s2ns(1) / animation.fps;

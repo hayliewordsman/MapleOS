@@ -1,0 +1,12 @@
+# Android 4.2.2 fstab for JPay JP5S (Rockchip RK3188 rk30board)
+# Verify exact /dev/block/mtd/by-name/* vs /dev/block/platform/emmc/by-name/*
+# against your working jailbroken JP5S dump before flashing.
+
+/dev/block/mtd/by-name/system    /system    ext4    ro,noatime,nodiratime                  wait
+/dev/block/mtd/by-name/userdata  /data      ext4    noatime,nosuid,nodev,nomblk_io_submit  wait,check
+/dev/block/mtd/by-name/cache     /cache     ext4    noatime,nosuid,nodev,nomblk_io_submit  wait,check
+/dev/block/mtd/by-name/metadata  /metadata  ext4    noatime,nosuid,nodev                   wait,check
+/dev/block/mtd/by-name/misc      /misc      emmc    defaults                               defaults
+/dev/block/mtd/by-name/boot      /boot      emmc    defaults                               defaults
+/dev/block/mtd/by-name/recovery  /recovery  emmc    defaults                               defaults
+/dev/block/mtd/by-name/kernel    /kernel    emmc    defaults                               defaults

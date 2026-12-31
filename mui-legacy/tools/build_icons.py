@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""Generate unique mapl-themed app icons (SVG + multi-DPI Android PNGs) and showcase.
+
+Follows mUI legacy product guidelines:
+- Wordmark: `mapl` in Fraunces SemiBold + lowercase `productname` in DM Sans Medium
+- Cohesive MapleOS rounded-squircle tiles with warm Canadian autumn palette
+- `mapl share`: maple leaf with Wi-Fi waves (NO speech bubble)
+- `localtalk`: companion leaf-in-speech-bubble with Wi-Fi waves
+"""
+
+from pathlib import Path
+import subprocess
+from PIL import Image, ImageDraw, ImageFont
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+BRAND_DIR = REPO_ROOT / "mui-legacy" / "branding"
+SVG_DIR = BRAND_DIR / "icons" / "svg"
+RES_DIR = BRAND_DIR / "icons" / "android"
+FONTS_DIR = REPO_ROOT / "mui-legacy" / "vendor" / "mapl" / "fonts"
+
+# Standard Android 4.2.2 launcher icon DPI buckets
+DPIS = {
+    "drawable-mdpi": 48,
+    "drawable-hdpi": 72,
+    "drawable-xhdpi": 96,
+    "drawable-xxhdpi": 144,
+}
+
+# Reusable miniature maple leaf path (centered roughly in 0..40)
+LEAF_PATH = "M20 2l4 9 5-3-2 13 6-6 1 4 5-1-3 7 2 1-11 6-6-2 1 8h-3l.5-8-7 2L2 26l3-2-4-7 6 2 1-4 6 6-2-13 5 3z"
+VEIN_PATH = "M20 11l1 13 8-4-8 7-1 5-1-5-8-7 8 4z"
+
+
+def tile_svg(bg_top: str, bg_bot: str, border: str, inner: str) -> str:
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{bg_top}"/>
+      <stop offset="100%" stop-color="{bg_bot}"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="32" fill="url(#bg)" stroke="{border}" stroke-width="2.5"/>
+  <rect x="7" y="7" width="114" height="114" rx="31" fill="url(#sheen)"/>
+  {inner}
+</svg>
+"""
+
+
+# Unique SVG icons for every built-in mUI legacy app
+APPS = [
+    (
+        "mapl_share",
+        "mapl",
+        "share",
+        "MaplShare",
+        tile_svg(
+            "#f8dfd2",
+            "#ecc4b1",
+            "#d59b82",
+            f"""
+            <!-- Wi-Fi waves radiating above maple leaf (NO speech bubble) -->
+            <path d="M36 47 C51 32, 77 32, 92 47" fill="none" stroke="#973f29" stroke-width="6.5" stroke-linecap="round"/>
+            <path d="M47 59 C56 50, 72 50, 81 59" fill="none" stroke="#973f29" stroke-width="6.5" stroke-linecap="round"/>
+            <g transform="translate(36, 56) scale(1.4)">
+              <path fill="#973f29" d="{LEAF_PATH}"/>
+              <path fill="#f5eae0" d="{VEIN_PATH}"/>
+            </g>
+            """,
+        ),
+    ),
+    (
+        "localtalk",
+        "local",
+        "talk",
+        "LocalTalk",
+        tile_svg(
+            "#e4eedb",
+            "#cde0be",
+            "#9db68a",
+            f"""
+            <!-- Companion LocalTalk icon: leaf + Wi-Fi inside speech bubble -->
+            <path d="M26 30 H102 A14 14 0 0 1 116 44 V80 A14 14 0 0 1 102 94 H54 L34 110 V94 H26 A14 14 0 0 1 12 80 V44 A14 14 0 0 1 26 30 Z"
+                  fill="#35532c" opacity="0.14"/>
+            <path d="M28 28 H100 A14 14 0 0 1 114 42 V78 A14 14 0 0 1 100 92 H54 L34 108 V92 H28 A14 14 0 0 1 14 78 V42 A14 14 0 0 1 28 28 Z"
+                  fill="#fffaf4" stroke="#475f37" stroke-width="4.5" stroke-linejoin="round"/>
+            <path d="M46 47 C56 38, 72 38, 82 47" fill="none" stroke="#475f37" stroke-width="4.5" stroke-linecap="round"/>
+            <g transform="translate(46, 51) scale(0.9)">
+              <path fill="#973f29" d="{LEAF_PATH}"/>
+              <path fill="#fffaf4" d="{VEIN_PATH}"/>
+            </g>
+            """,
+        ),
+    ),
+    (
+        "mapl_browser",
+        "mapl",
+        "browser",
+        "MaplBrowser",
+        tile_svg(
+            "#fae2d4",
+            "#e8bda9",
+            "#cf9379",
+            f"""
+            <!-- Gecko/Firefox-inspired warm compass globe with subtle maple leaf tail -->
+            <circle cx="64" cy="64" r="37" fill="#fffaf4" stroke="#973f29" stroke-width="5.5"/>
+            <ellipse cx="64" cy="64" rx="18" ry="37" fill="none" stroke="#c97b5f" stroke-width="3.5"/>
+            <line x1="27" y1="64" x2="101" y2="64" stroke="#c97b5f" stroke-width="3.5"/>
+            <polygon points="86,42 68,70 42,86 60,58" fill="#973f29"/>
+            <circle cx="64" cy="64" r="5" fill="#fffaf4"/>
+            <g transform="translate(77, 74) scale(0.62)">
+              <path fill="#e49b82" stroke="#973f29" stroke-width="2" d="{LEAF_PATH}"/>
+            </g>
+            """,
+        ),
+    ),
+    (
+        "mapl_notes",
+        "mapl",
+        "notes",
+        "MaplNotes",
+        tile_svg(
+            "#f7ead5",
+            "#ead4b0",
+            "#cfa974",
+            f"""
+            <!-- Paper page with terracotta spine, ruled lines & Fraunces heading accent -->
+            <rect x="30" y="24" width="68" height="80" rx="12" fill="#fffaf4" stroke="#775019" stroke-width="4.5"/>
+            <rect x="30" y="24" width="14" height="80" rx="6" fill="#973f29"/>
+            <line x1="54" y1="45" x2="86" y2="45" stroke="#775019" stroke-width="5" stroke-linecap="round"/>
+            <line x1="54" y1="60" x2="86" y2="60" stroke="#c4a688" stroke-width="4" stroke-linecap="round"/>
+            <line x1="54" y1="74" x2="78" y2="74" stroke="#c4a688" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="56" cy="89" r="3.5" fill="#475f37"/>
+            <line x1="65" y1="89" x2="84" y2="89" stroke="#475f37" stroke-width="4" stroke-linecap="round"/>
+            """,
+        ),
+    ),
+    (
+        "mapl_office",
+        "mapl",
+        "office",
+        "MaplOffice",
+        tile_svg(
+            "#dde9f1",
+            "#c2d8e8",
+            "#8db0c7",
+            """
+            <!-- Layered document & spreadsheet sheet -->
+            <rect x="26" y="26" width="56" height="72" rx="10" fill="#fffaf4" stroke="#305065" stroke-width="4"/>
+            <rect x="46" y="34" width="56" height="68" rx="10" fill="#fffaf4" stroke="#305065" stroke-width="4.5"/>
+            <rect x="56" y="45" width="36" height="10" rx="3" fill="#973f29"/>
+            <rect x="56" y="62" width="16" height="12" rx="2" fill="#dce9f1" stroke="#305065" stroke-width="2.5"/>
+            <rect x="76" y="62" width="16" height="12" rx="2" fill="#dce9f1" stroke="#305065" stroke-width="2.5"/>
+            <rect x="56" y="78" width="16" height="12" rx="2" fill="#f3d6c8" stroke="#305065" stroke-width="2.5"/>
+            <rect x="76" y="78" width="16" height="12" rx="2" fill="#dce9f1" stroke="#305065" stroke-width="2.5"/>
+            """,
+        ),
+    ),
+    (
+        "mapl_music",
+        "mapl",
+        "music",
+        "MaplMusic",
+        tile_svg(
+            "#e4eedb",
+            "#c9dcb9",
+            "#97b183",
+            """
+            <!-- Warm acoustic headphones + treble dot -->
+            <path d="M32 70 V62 A32 32 0 0 1 96 62 V70" fill="none" stroke="#35532c" stroke-width="8" stroke-linecap="round"/>
+            <rect x="26" y="64" width="18" height="32" rx="9" fill="#973f29"/>
+            <rect x="84" y="64" width="18" height="32" rx="9" fill="#973f29"/>
+            <path d="M54 78 V56 L74 51 V73" fill="none" stroke="#35532c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="50" cy="80" r="6" fill="#35532c"/>
+            <circle cx="70" cy="75" r="6" fill="#35532c"/>
+            """,
+        ),
+    ),
+    (
+        "mapl_files",
+        "mapl",
+        "files",
+        "MaplFiles",
+        tile_svg(
+            "#f4e6cf",
+            "#e5cda6",
+            "#c6a36e",
+            f"""
+            <!-- Warm Canadian birch folder with embossed leaf -->
+            <path d="M22 40 A10 10 0 0 1 32 30 H54 L63 40 H96 A10 10 0 0 1 106 50 V88 A10 10 0 0 1 96 98 H32 A10 10 0 0 1 22 88 Z"
+                  fill="#973f29"/>
+            <rect x="22" y="46" width="84" height="52" rx="10" fill="#fffaf4" stroke="#775019" stroke-width="4.5"/>
+            <g transform="translate(49, 57) scale(0.75)">
+              <path fill="#e49b82" d="{LEAF_PATH}"/>
+              <path fill="#775019" d="{VEIN_PATH}"/>
+            </g>
+            """,
+        ),
+    ),
+    (
+        "mapl_terminal",
+        "mapl",
+        "terminal",
+        "MaplTerminal",
+        tile_svg(
+            "#3a2926",
+            "#211d1e",
+            "#5b3a34",
+            """
+            <!-- Dark espresso terminal prompt in warm maple & amber -->
+            <rect x="22" y="28" width="84" height="72" rx="12" fill="#191617" stroke="#e49b82" stroke-width="4"/>
+            <circle cx="35" cy="39" r="3.5" fill="#e49b82"/>
+            <circle cx="47" cy="39" r="3.5" fill="#dfb87d"/>
+            <circle cx="59" cy="39" r="3.5" fill="#b2c3a1"/>
+            <path d="M36 60 L52 72 L36 84" fill="none" stroke="#e49b82" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="60" y1="84" x2="86" y2="84" stroke="#f5eae0" stroke-width="6.5" stroke-linecap="round"/>
+            """,
+        ),
+    ),
+    (
+        "mapl_mail",
+        "mapl",
+        "mail",
+        "MaplMail",
+        tile_svg(
+            "#eedff1",
+            "#dac1e0",
+            "#b38fb9",
+            f"""
+            <!-- Warm envelope with terracotta maple seal -->
+            <rect x="22" y="34" width="84" height="60" rx="12" fill="#fffaf4" stroke="#5d3860" stroke-width="4.5"/>
+            <path d="M26 40 L64 68 L102 40" fill="none" stroke="#5d3860" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="64" cy="68" r="14" fill="#973f29"/>
+            <g transform="translate(54, 58) scale(0.5)">
+              <path fill="#fffaf4" d="{LEAF_PATH}"/>
+            </g>
+            """,
+        ),
+    ),
+    (
+        "mapl_vnc",
+        "mapl",
+        "vnc",
+        "MaplVnc",
+        tile_svg(
+            "#dce9f1",
+            "#bfd5e5",
+            "#89a9c1",
+            """
+            <!-- Remote desktop display + nested window + signal link -->
+            <rect x="22" y="28" width="84" height="58" rx="11" fill="#30201c" stroke="#305065" stroke-width="4.5"/>
+            <rect x="33" y="38" width="40" height="28" rx="5" fill="#fffaf4"/>
+            <rect x="55" y="48" width="40" height="28" rx="5" fill="#e49b82" stroke="#30201c" stroke-width="3"/>
+            <line x1="64" y1="86" x2="64" y2="99" stroke="#305065" stroke-width="6" stroke-linecap="round"/>
+            <line x1="44" y1="99" x2="84" y2="99" stroke="#305065" stroke-width="6" stroke-linecap="round"/>
+            """,
+        ),
+    ),
+    (
+        "mapl_settings",
+        "mapl",
+        "settings",
+        "MaplSettings",
+        tile_svg(
+            "#f0e3da",
+            "#dfcabd",
+            "#bba091",
+            """
+            <!-- Tactile precision sliders in maple tones -->
+            <line x1="30" y1="42" x2="98" y2="42" stroke="#644f48" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="52" cy="42" r="10" fill="#973f29" stroke="#fffaf4" stroke-width="3.5"/>
+            <line x1="30" y1="64" x2="98" y2="64" stroke="#644f48" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="80" cy="64" r="10" fill="#475f37" stroke="#fffaf4" stroke-width="3.5"/>
+            <line x1="30" y1="86" x2="98" y2="86" stroke="#644f48" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="46" cy="86" r="10" fill="#775019" stroke="#fffaf4" stroke-width="3.5"/>
+            """,
+        ),
+    ),
+    (
+        "mapl_clock",
+        "mapl",
+        "clock",
+        "MaplClock",
+        tile_svg(
+            "#f5eae0",
+            "#e5d3c4",
+            "#c3a996",
+            """
+            <circle cx="64" cy="64" r="38" fill="#fffaf4" stroke="#30201c" stroke-width="5"/>
+            <line x1="64" y1="64" x2="64" y2="40" stroke="#30201c" stroke-width="5.5" stroke-linecap="round"/>
+            <line x1="64" y1="64" x2="82" y2="72" stroke="#973f29" stroke-width="5.5" stroke-linecap="round"/>
+            <circle cx="64" cy="64" r="5" fill="#973f29"/>
+            """,
+        ),
+    ),
+    (
+        "mapl_calculator",
+        "mapl",
+        "calculator",
+        "MaplCalculator",
+        tile_svg(
+            "#f2e5d5",
+            "#e2cdb3",
+            "#c2a684",
+            """
+            <rect x="26" y="26" width="34" height="34" rx="10" fill="#fffaf4" stroke="#644f48" stroke-width="3.5"/>
+            <rect x="68" y="26" width="34" height="34" rx="10" fill="#fffaf4" stroke="#644f48" stroke-width="3.5"/>
+            <rect x="26" y="68" width="34" height="34" rx="10" fill="#fffaf4" stroke="#644f48" stroke-width="3.5"/>
+            <rect x="68" y="68" width="34" height="34" rx="10" fill="#973f29"/>
+            <path d="M43 35 V51 M35 43 H51" stroke="#30201c" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M77 43 H93" stroke="#30201c" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M37 79 L49 91 M49 79 L37 91" stroke="#30201c" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M77 80 H93 M77 90 H93" stroke="#fffaf4" stroke-width="4.5" stroke-linecap="round"/>
+            """,
+        ),
+    ),
+    (
+        "mapl_gallery",
+        "mapl",
+        "gallery",
+        "MaplGallery",
+        tile_svg(
+            "#e6ecde",
+            "#cdd9be",
+            "#9bb087",
+            """
+            <!-- Stylized North Shore mountain & warm sun -->
+            <rect x="24" y="28" width="80" height="72" rx="14" fill="#fffaf4" stroke="#475f37" stroke-width="4.5"/>
+            <circle cx="84" cy="48" r="9" fill="#e49b82"/>
+            <path d="M28 88 L52 56 L70 76 L82 64 L100 88 Z" fill="#475f37"/>
+            <path d="M28 96 V86 L52 68 L74 86 L100 78 V96 Z" fill="#973f29" opacity="0.85"/>
+            """,
+        ),
+    ),
+    (
+        "mui_launcher",
+        "mUI",
+        "legacy",
+        "MaplLauncher",
+        tile_svg(
+            "#3d2a25",
+            "#241916",
+            "#6b473e",
+            f"""
+            <g transform="translate(26, 26) scale(1.9)">
+              <path fill="#e49b82" d="{LEAF_PATH}"/>
+              <path fill="#30201c" d="{VEIN_PATH}"/>
+            </g>
+            """,
+        ),
+    ),
+]
+
+
+def rasterize(svg_path: Path, png_path: Path, size: int) -> None:
+    png_path.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["rsvg-convert", "-w", str(size), "-h", str(size), str(svg_path), "-o", str(png_path)],
+        check=True,
+    )
+
+
+def build_showcase() -> None:
+    cols = 5
+    rows = (len(APPS) + cols - 1) // cols
+    cell_w, cell_h = 220, 210
+    pad = 36
+    header_h = 90
+    w = pad * 2 + cols * cell_w
+    h = pad * 2 + header_h + rows * cell_h
+
+    canvas = Image.new("RGB", (w, h), (246, 239, 231))  # #f6efe7 light mapl canvas
+    draw = ImageDraw.Draw(canvas)
+
+    f_title_serif = ImageFont.truetype(str(FONTS_DIR / "Fraunces-SemiBold.ttf"), 32)
+    f_title_sans = ImageFont.truetype(str(FONTS_DIR / "DMSans-Medium.ttf"), 32)
+    f_sub = ImageFont.truetype(str(FONTS_DIR / "DMSans-Regular.ttf"), 17)
+    f_stem = ImageFont.truetype(str(FONTS_DIR / "Fraunces-SemiBold.ttf"), 20)
+    f_prod = ImageFont.truetype(str(FONTS_DIR / "DMSans-Medium.ttf"), 20)
+
+    ink = (48, 32, 28)
+    muted = (100, 79, 72)
+
+    # Header
+    draw.text((pad, pad), "m", font=f_title_serif, fill=ink)
+    m_w = draw.textlength("m", font=f_title_serif)
+    draw.text((pad + m_w, pad), "UI legacy  —  app icons & product wordmarks", font=f_title_sans, fill=ink)
+    draw.text(
+        (pad, pad + 44),
+        "Wordmark rule: mapl (Fraunces SemiBold) + productname (DM Sans Medium)  ·  Light maple default",
+        font=f_sub,
+        fill=muted,
+    )
+
+    for idx, (slug, stem, prod, _app_dir, _svg) in enumerate(APPS):
+        r, c = divmod(idx, cols)
+        x0 = pad + c * cell_w
+        y0 = pad + header_h + r * cell_h
+        # Soft card
+        draw.rounded_rectangle(
+            [x0 + 8, y0 + 8, x0 + cell_w - 8, y0 + cell_h - 8],
+            radius=20,
+            fill=(255, 250, 244),
+            outline=(234, 218, 206),
+            width=2,
+        )
+        icon_png = RES_DIR / slug / "drawable-xxhdpi" / "ic_launcher.png"
+        icon = Image.open(icon_png).convert("RGBA").resize((112, 112), Image.Resampling.LANCZOS)
+        canvas.paste(icon, (x0 + (cell_w - 112) // 2, y0 + 24), icon)
+
+        # Render two-font product wordmark centered under icon
+        if slug == "mui_launcher":
+            disp_stem, disp_prod = "m", "UI legacy"
+        elif slug == "localtalk":
+            disp_stem, disp_prod = "local", "talk"
+        else:
+            disp_stem, disp_prod = stem + " ", prod
+        stem_w = draw.textlength(disp_stem, font=f_stem)
+        prod_w = draw.textlength(disp_prod, font=f_prod)
+        tx = x0 + (cell_w - (stem_w + prod_w)) / 2
+        ty = y0 + 152
+        draw.text((tx, ty), disp_stem, font=f_stem, fill=ink)
+        draw.text((tx + stem_w, ty + 2), disp_prod, font=f_prod, fill=ink)
+
+    out = BRAND_DIR / "icon-showcase.png"
+    canvas.save(out)
+    print(f"Saved icon showcase to {out}")
+
+
+def main() -> None:
+    SVG_DIR.mkdir(parents=True, exist_ok=True)
+    for slug, _stem, _prod, app_dir, svg_text in APPS:
+        svg_path = SVG_DIR / f"{slug}.svg"
+        svg_path.write_text(svg_text.strip() + "\n", encoding="utf-8")
+        for dpi_name, px in DPIS.items():
+            # Save in central branding directory
+            rasterize(svg_path, RES_DIR / slug / dpi_name / "ic_launcher.png", px)
+            # Also copy into each app's res/ directory
+            app_res = REPO_ROOT / "mui-legacy" / "apps" / app_dir / "res" / dpi_name / "ic_launcher.png"
+            rasterize(svg_path, app_res, px)
+        print(f"Rasterized {slug} ({len(DPIS)} DPIs)")
+    build_showcase()
+
+
+if __name__ == "__main__":
+    main()

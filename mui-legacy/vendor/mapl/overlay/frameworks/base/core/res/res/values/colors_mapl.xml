@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  mUI legacy framework-res colour overlay
+  Exact palette parity with MapleOS shell/MapleUI/Style.qml.
+  Default systemwide palette: Light maple (#fffaf4 / #f6efe7 / #973f29).
+  Overrides every legacy cyan/blue accent token so zero stock cyan leaks anywhere.
+-->
+<resources>
+    <!-- Light maple palette (default systemwide) -->
+    <color name="mapl_light_surface">#fffaf4</color>
+    <color name="mapl_light_canvas">#f6efe7</color>
+    <color name="mapl_light_panel">#fff8f1</color>
+    <color name="mapl_light_paper">#fffaf4</color>
+    <color name="mapl_light_raised">#f0e5db</color>
+    <color name="mapl_light_hover">#eadace</color>
+    <color name="mapl_light_field">#f5ece4</color>
+    <color name="mapl_light_rule">#252b1814</color>
+    <color name="mapl_light_selected">#f3d6c8</color>
+    <color name="mapl_light_ink">#30201c</color>
+    <color name="mapl_light_muted">#644f48</color>
+    <color name="mapl_light_accent">#973f29</color>
+    <color name="mapl_light_accent_text">#762e1e</color>
+    <color name="mapl_light_focus">#8b341f</color>
+    <color name="mapl_light_amber">#775019</color>
+    <color name="mapl_light_sage">#475f37</color>
+
+    <!-- Dark maple palette (systemwide toggle) -->
+    <color name="mapl_dark_surface">#211d1e</color>
+    <color name="mapl_dark_canvas">#191617</color>
+    <color name="mapl_dark_panel">#272122</color>
+    <color name="mapl_dark_paper">#221e1f</color>
+    <color name="mapl_dark_raised">#392e2d</color>
+    <color name="mapl_dark_hover">#493a37</color>
+    <color name="mapl_dark_field">#302829</color>
+    <color name="mapl_dark_rule">#1cffffff</color>
+    <color name="mapl_dark_selected">#5b3a34</color>
+    <color name="mapl_dark_ink">#f5eae0</color>
+    <color name="mapl_dark_muted">#cfbdb2</color>
+    <color name="mapl_dark_accent">#e49b82</color>
+    <color name="mapl_dark_accent_text">#ffd0bd</color>
+    <color name="mapl_dark_focus">#ffd49b</color>
+    <color name="mapl_dark_amber">#dfb87d</color>
+    <color name="mapl_dark_sage">#b2c3a1</color>
+
+    <!-- Brand boot dark-mapl espresso -->
+    <color name="mapl_boot_bg">#30201c</color>
+
+    <!-- Replace all AOSP 4.2.2 legacy framework accent/surface tokens with mapl tokens -->
+    <color name="holo_blue_light">@color/mapl_light_accent</color>
+    <color name="holo_blue_dark">@color/mapl_light_accent_text</color>
+    <color name="holo_blue_bright">@color/mapl_dark_accent</color>
+    <color name="holo_green_light">@color/mapl_light_sage</color>
+    <color name="holo_green_dark">@color/mapl_light_sage</color>
+    <color name="holo_orange_light">@color/mapl_light_amber</color>
+    <color name="holo_orange_dark">@color/mapl_light_amber</color>
+    <color name="holo_red_light">@color/mapl_light_accent</color>
+    <color name="holo_red_dark">@color/mapl_light_focus</color>
+    <color name="holo_purple">#5d3860</color>
+
+    <color name="background_holo_light">@color/mapl_light_canvas</color>
+    <color name="background_holo_dark">@color/mapl_dark_canvas</color>
+    <color name="bright_foreground_holo_light">@color/mapl_light_ink</color>
+    <color name="bright_foreground_holo_dark">@color/mapl_dark_ink</color>
+    <color name="dim_foreground_holo_light">@color/mapl_light_muted</color>
+    <color name="dim_foreground_holo_dark">@color/mapl_dark_muted</color>
+    <color name="hint_foreground_holo_light">@color/mapl_light_muted</color>
+    <color name="hint_foreground_holo_dark">@color/mapl_dark_muted</color>
+    <color name="highlighted_text_holo_light">@color/mapl_light_selected</color>
+    <color name="highlighted_text_holo_dark">@color/mapl_dark_selected</color>
+    <color name="link_text_holo_light">@color/mapl_light_accent</color>
+    <color name="link_text_holo_dark">@color/mapl_dark_accent</color>
+</resources>

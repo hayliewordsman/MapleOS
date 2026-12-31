@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  mUI legacy SystemUI Quick Settings configuration
+  Includes: User switcher, Light/Dark maple toggle, Wi-Fi, Bluetooth, mapl share,
+  Brightness, Auto-rotate, Sound/Mute, and Settings. No cellular/mobile-data tile.
+-->
+<resources>
+    <bool name="config_recents_interface_for_tablets">true</bool>
+    <bool name="config_hspa_data_distinguishable">false</bool>
+    <string name="quick_settings_tiles_default" translatable="false">user,mapl_theme,wifi,bluetooth,mapl_share,brightness,rotation,volume,settings</string>
+</resources>

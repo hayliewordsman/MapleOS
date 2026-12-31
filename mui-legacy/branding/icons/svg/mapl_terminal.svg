@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a2926"/>
+      <stop offset="100%" stop-color="#211d1e"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="32" fill="url(#bg)" stroke="#5b3a34" stroke-width="2.5"/>
+  <rect x="7" y="7" width="114" height="114" rx="31" fill="url(#sheen)"/>
+  
+            <!-- Dark espresso terminal prompt in warm maple & amber -->
+            <rect x="22" y="28" width="84" height="72" rx="12" fill="#191617" stroke="#e49b82" stroke-width="4"/>
+            <circle cx="35" cy="39" r="3.5" fill="#e49b82"/>
+            <circle cx="47" cy="39" r="3.5" fill="#dfb87d"/>
+            <circle cx="59" cy="39" r="3.5" fill="#b2c3a1"/>
+            <path d="M36 60 L52 72 L36 84" fill="none" stroke="#e49b82" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="60" y1="84" x2="86" y2="84" stroke="#f5eae0" stroke-width="6.5" stroke-linecap="round"/>
+            
+</svg>
