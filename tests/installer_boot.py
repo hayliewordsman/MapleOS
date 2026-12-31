@@ -28,6 +28,18 @@ def boot(arch, iso, require_mapl=False):
     if not iso.is_file() or "," in str(iso):
         raise ValueError("Expected one regular ISO file")
     with tempfile.TemporaryDirectory() as tmp:
+        if require_mapl:
+            # The small GRUB font makes Tesseract read a final 7 as '?'.
+            # Verify the exact label independently on the finished ISO before
+            # accepting that single ambiguous glyph in a live boot frame.
+            cfg = Path(tmp) / "grub.cfg"
+            subprocess.run(["xorriso", "-osirrox", "on", "-indev", iso, "-extract",
+                            "/EFI/BOOT/grub.cfg", cfg], check=True)
+            if not re.search(r"(?im)^\s*menuentry\s+['\"]install maplos " +
+                             re.escape(version) + r"""['"\s]""", cfg.read_text()):
+                raise AssertionError("Missing exact installer version in the ISO boot menu")
+            if version.endswith("7"):
+                menu = menu.replace("7(?=", r"[7?](?=")
         shutil.copyfile(nvram, f"{tmp}/vars.fd")
         monitor = f"{tmp}/monitor"
         capture = Path(tmp) / "screen.ppm"
