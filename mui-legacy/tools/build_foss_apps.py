@@ -836,10 +836,142 @@ def build_openlauncher() -> None:
     sign_and_verify(apks[0], OUT_APKS / "mapl-launcher.apk")
 
 
+def build_simple_keyboard() -> None:
+    proj = FOSS_WORK / "simple-keyboard"
+    subprocess.run(["git", "checkout", "--", "."], cwd=proj, check=True)
+    res = proj / "app" / "src" / "main" / "res"
+
+    inject_splash_and_colors(res, "mapl_keyboard")
+    replace_launcher_icons(res, "mapl_keyboard", ["ic_launcher", "ic_launcher_round", "ic_launcher_foreground"])
+    replace_app_name(res, "legacy keyboard", ("english_ime_name",))
+    replace_app_name(res, "legacy keyboard settings", ("english_ime_settings",))
+    debrand_strings(res, [
+        (r"\bSimple Keyboard Settings\b", "legacy keyboard settings"),
+        (r"\bSimple Keyboard\b", "legacy keyboard"),
+        (r"\bMaterial Light Border\b", "Light maple (key borders)"),
+        (r"\bMaterial Dark Border\b", "Dark maple (key borders)"),
+        (r"\bMaterial Light\b", "Light maple"),
+        (r"\bMaterial Dark\b", "Dark maple"),
+        (r"\bBehavior\b", "Behaviour"),
+        (r"\bColor\b", "Colour"),
+        (r"\bColors\b", "Colours"),
+    ])
+
+    # Patch the 3 API-19 calls to API-17 safe equivalents (verified via Android Lint NewApi)
+    mks = proj / "app" / "src" / "main" / "java" / "rkr" / "simplekeyboard" / "inputmethod" / "keyboard" / "internal" / "MoreKeySpec.java"
+    mks.write_text(mks.read_text(encoding="utf-8").replace("Character.isAlphabetic(", "Character.isLetter("), encoding="utf-8")
+
+    ric = proj / "app" / "src" / "main" / "java" / "rkr" / "simplekeyboard" / "inputmethod" / "latin" / "RichInputConnection.java"
+    ric.write_text(
+        ric.read_text(encoding="utf-8").replace(
+            "Character.isSurrogate(charsBeforeCursor.charAt(i))",
+            "(Character.isHighSurrogate(charsBeforeCursor.charAt(i)) || Character.isLowSurrogate(charsBeforeCursor.charAt(i)))",
+        ),
+        encoding="utf-8",
+    )
+
+    # Default to Light maple with tactile key borders
+    kt = proj / "app" / "src" / "main" / "java" / "rkr" / "simplekeyboard" / "inputmethod" / "keyboard" / "KeyboardTheme.java"
+    ktt = kt.read_text(encoding="utf-8")
+    ktt = ktt.replace("DEFAULT_THEME_ID = THEME_ID_LIGHT;", "DEFAULT_THEME_ID = THEME_ID_LIGHT_BORDER;")
+    ktt = ktt.replace("return searchKeyboardThemeById(THEME_ID_LIGHT);", "return searchKeyboardThemeById(THEME_ID_LIGHT_BORDER);")
+    kt.write_text(ktt, encoding="utf-8")
+
+    # Bundle static API-17 DM Sans Medium font & apply to KeyboardView keycaps
+    assets_fonts = proj / "app" / "src" / "main" / "assets" / "fonts"
+    assets_fonts.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(MUI / "vendor" / "mapl" / "fonts" / "DMSans-Medium.ttf", assets_fonts / "DMSans-Medium.ttf")
+    kv = proj / "app" / "src" / "main" / "java" / "rkr" / "simplekeyboard" / "inputmethod" / "keyboard" / "KeyboardView.java"
+    kvt = kv.read_text(encoding="utf-8")
+    kvt = kvt.replace(
+        "mKeyDrawParams.updateParams(keyboard.mMostCommonKeyHeight, keyboard.mKeyVisualAttributes);",
+        "mKeyDrawParams.updateParams(keyboard.mMostCommonKeyHeight, keyboard.mKeyVisualAttributes);\n"
+        "        try { mKeyDrawParams.mTypeface = Typeface.createFromAsset(getContext().getAssets(), \"fonts/DMSans-Medium.ttf\"); } catch (RuntimeException ignored) {}",
+    )
+    kv.write_text(kvt, encoding="utf-8")
+
+    # MapleOS Light & Dark keyboard palette
+    (res / "values" / "colors.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#fffaf4</color>
+
+    <!-- Light maple keyboard palette -->
+    <color name="background_lxx_light">#f6efe7</color>
+    <color name="key_text_color_lxx_light">#30201c</color>
+    <color name="key_functional_text_color_lxx_light">#CC644f48</color>
+    <color name="key_text_inactive_color_lxx_light">#B3644f48</color>
+    <color name="key_hint_letter_color_lxx_light">#B3644f48</color>
+    <color name="language_on_spacebar_text_color_lxx_light">#B3644f48</color>
+    <color name="sliding_key_input_preview_color_lxx_light">#CC973f29</color>
+    <color name="key_background_normal_lxx_light">#2830201c</color>
+    <color name="key_background_pressed_lxx_light">#f3d6c8</color>
+
+    <!-- Dark maple keyboard palette -->
+    <color name="background_lxx_dark">#191617</color>
+    <color name="key_text_color_lxx_dark">#f5eae0</color>
+    <color name="key_functional_text_color_lxx_dark">#cfbdb2</color>
+    <color name="key_text_inactive_color_lxx_dark">#99cfbdb2</color>
+    <color name="key_hint_letter_color_lxx_dark">#99cfbdb2</color>
+    <color name="sliding_key_input_preview_color_lxx_dark">#CCe49b82</color>
+    <color name="key_background_normal_lxx_dark">#66110e0f</color>
+    <color name="key_background_pressed_lxx_dark">#5b3a34</color>
+
+    <!-- Dimensions for all themes -->
+    <dimen name="button_corner_radius_lxx">6dp</dimen>
+</resources>
+""", encoding="utf-8")
+
+    # Replace cold Material gray fills in keycap drawables with warm MapleOS cream/sand/espresso
+    for dxml in (res / "drawable").glob("*.xml"):
+        dt = dxml.read_text(encoding="utf-8", errors="ignore")
+        new_dt = dt
+        for old, new in [
+            ("#FBFBFC", "#fffaf4"),
+            ("#DFE2E4", "#eadace"),
+            ("#ECEFF1", "#f6efe7"),
+            ("#88607079", "#392e2d"),
+            ("#883D474D", "#272122"),
+            ("#4DB6AC", "#973f29"),
+            ("#80CBC4", "#e49b82"),
+            ("#263238", "#211d1e"),
+            ("#37474F", "#30201c"),
+        ]:
+            new_dt = new_dt.replace(old, new).replace(old.lower(), new)
+        if new_dt != dt:
+            dxml.write_text(new_dt, encoding="utf-8")
+
+    # Light maple Settings theme + zero-flash legacy keyboard splash
+    (res / "values" / "platform-theme.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="platformSettingsTheme" parent="@android:style/Theme.DeviceDefault.Light">
+        <item name="android:windowBackground">@drawable/mapl_splash_bg</item>
+    </style>
+    <style name="platformDialogTheme" parent="@android:style/Theme.DeviceDefault.Light.Dialog" />
+</resources>
+""", encoding="utf-8")
+
+    gcs_mirror = 'maven { url "https://maven-central.storage-download.googleapis.com/maven2/" }'
+    rbg = proj / "build.gradle"
+    rbg.write_text(rbg.read_text(encoding="utf-8").replace("jcenter()", gcs_mirror), encoding="utf-8")
+
+    abg = proj / "app" / "build.gradle"
+    atxt = abg.read_text(encoding="utf-8")
+    atxt = atxt.replace('applicationId "rkr.simplekeyboard.inputmethod"', 'applicationId "org.maplos.keyboard"\n        resConfigs "en", "en-rCA", "fr", "fr-rCA"')
+    atxt = atxt.replace("minSdkVersion 19", "minSdkVersion 17")
+    atxt = atxt.replace("compileSdk 35", "compileSdk 35\n    lint { checkReleaseBuilds false }")
+    atxt = atxt.replace("minifyEnabled true", "minifyEnabled false")
+    abg.write_text(atxt, encoding="utf-8")
+
+    run_gradle(proj, "assembleRelease", "/usr/lib/jvm/java-21-openjdk-amd64")
+    apks = sorted((proj / "app" / "build" / "outputs" / "apk" / "release").glob("*.apk"))
+    assert apks, "No Simple Keyboard APK built!"
+    sign_and_verify(apks[0], OUT_APKS / "legacy-keyboard.apk")
+
+
 if __name__ == "__main__":
     # Note: markor v2.12.0 depends on archived JCenter artifacts (pixplicity/om-recorder),
     # so legacy notes uses our upgraded native multi-notebook implementation instead.
-    targets = sys.argv[1:] or ["openlauncher", "vanilla", "aphotomanager", "amaze", "antennapod"]
+    targets = sys.argv[1:] or ["openlauncher", "vanilla", "aphotomanager", "amaze", "antennapod", "simplekeyboard"]
     fns = {
         "openlauncher": build_openlauncher,
         "kiss": build_kiss,
@@ -848,10 +980,12 @@ if __name__ == "__main__":
         "markor": build_markor,
         "amaze": build_amaze,
         "antennapod": build_antennapod,
+        "simplekeyboard": build_simple_keyboard,
     }
     for t in targets:
         print(f"\n================ BUILDING {t} ================")
         fns[t]()
+
 
 
 

@@ -67,7 +67,7 @@ APPS=(
     "MaplNotes:legacy-notes:"
     "MaplClock:legacy-clock:"
     "MaplCalculator:legacy-calculator:"
-    "MaplKeyboard:legacy-keyboard:"
+    "MaplKeyboard:legacy-keyboard:legacy-keyboard.apk"
     "MaplSettings:legacy-settings:"
     "MaplShare:legacy-share:"
     "MaplTerminal:legacy-terminal:"
@@ -169,17 +169,17 @@ Included ready-to-install APKs (in apks/, all signed & verified for API 17):
    3. legacy-gallery.apk              — legacy gallery (APhotoManager, folderized albums, de-branded)
    4. legacy-files.apk                — legacy files (Amaze File Manager v3.8.4, warm maple drawer banner, de-branded)
    5. legacy-podcasts.apk             — legacy podcasts (AntennaPod 2.4.1 free flavor, de-branded)
+   6. legacy-keyboard.apk             — legacy keyboard (AOSP LatinIME / simple-keyboard v5.34, API-17 backport, DM Sans keycaps, Light/Dark maple)
 
   mapl office legacy mobile suite (low-RAM OpenDocument suite):
-   6. mapl-office-writer-legacy.apk   — mapl office writer legacy (.odt/.txt/.html, rich text, Undo/Redo, Find & Replace)
-   7. mapl-office-calc-legacy.apk     — mapl office calc legacy (.ods/.csv, formula engine SUM/AVG/MIN/MAX/IF, formats, sort)
-   8. mapl-office-impress-legacy.apk  — mapl office impress legacy (.odp/HTML deck editor, 4 themes/layouts, Present mode)
+   7. mapl-office-writer-legacy.apk   — mapl office writer legacy (.odt/.txt/.html, rich text, Undo/Redo, Find & Replace)
+   8. mapl-office-calc-legacy.apk     — mapl office calc legacy (.ods/.csv, formula engine SUM/AVG/MIN/MAX/IF, formats, sort)
+   9. mapl-office-impress-legacy.apk  — mapl office impress legacy (.odp/HTML deck editor, 4 themes/layouts, Present mode)
 
   Native mUI legacy apps & utilities:
-   9. legacy-notes.apk                — legacy notes (multi-note, notebooks, search, pin, undo/redo, .md export)
-  10. legacy-clock.apk                — legacy clock (Alarms + World Clock + Stopwatch w/ laps + Timer)
-  11. legacy-calculator.apk           — legacy calculator (scientific expression parser + history)
-  12. legacy-keyboard.apk             — legacy keyboard (DM Sans IME, Light/Dark maple, Canadian accents)
+  10. legacy-notes.apk                — legacy notes (multi-note, notebooks, search, pin, undo/redo, .md export)
+  11. legacy-clock.apk                — legacy clock (Alarms + World Clock + Stopwatch w/ laps + Timer)
+  12. legacy-calculator.apk           — legacy calculator (scientific expression parser + history)
   13. legacy-settings.apk             — legacy settings (sideload-safe; keep stock Settings installed)
   14. legacy-share.apk                — legacy share (Wi-Fi Direct hotspot + proxy + SSID/password tool)
   15. localtalk-0.5.apk               — localtalk v0.5 (splash screen, zero Holo, zero NetShare)
