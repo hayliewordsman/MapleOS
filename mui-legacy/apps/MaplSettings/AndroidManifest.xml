@@ -17,7 +17,7 @@
     <application
         android:label="mapl settings"
         android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.Light">
+        android:theme="@style/MaplSplashTheme">
         <activity
             android:name=".MaplSettingsActivity"
             android:label="mapl settings">

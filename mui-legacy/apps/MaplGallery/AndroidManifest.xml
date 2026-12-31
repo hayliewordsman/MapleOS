@@ -6,7 +6,7 @@
     <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <application android:label="mapl gallery" android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.Light">
+        android:theme="@style/MaplSplashTheme">
         <activity android:name=".MaplGalleryActivity" android:label="mapl gallery">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

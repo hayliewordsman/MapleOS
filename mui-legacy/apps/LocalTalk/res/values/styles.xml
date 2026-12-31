@@ -1,8 +1,8 @@
 <resources>
     <color name="paper">#fffaf4</color>
     <style name="MaplTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
-        <item name="android:windowDisablePreview">true</item>
-        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:windowDisablePreview">false</item>
+        <item name="android:windowBackground">@drawable/mapl_splash_bg</item>
         <item name="android:textColorHighlight">#e49b82</item>
         <item name="android:editTextStyle">@style/MaplEditor</item>
         <item name="android:colorPressedHighlight">#66a76756</item>

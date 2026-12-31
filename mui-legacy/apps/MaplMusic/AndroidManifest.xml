@@ -8,7 +8,7 @@
     <application
         android:label="mapl music"
         android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.Light">
+        android:theme="@style/MaplSplashTheme">
         <activity android:name=".MaplMusicActivity" android:label="mapl music">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

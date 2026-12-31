@@ -9,7 +9,7 @@
     <application
         android:label="mapl terminal"
         android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.Light">
+        android:theme="@style/MaplSplashTheme">
         <activity android:name=".MaplTerminalActivity" android:label="mapl terminal">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

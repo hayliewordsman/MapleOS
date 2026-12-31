@@ -14,7 +14,7 @@
     <application
         android:label="mapl share"
         android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.Light">
+        android:theme="@style/MaplSplashTheme">
         <activity
             android:name=".MaplShareActivity"
             android:label="mapl share"

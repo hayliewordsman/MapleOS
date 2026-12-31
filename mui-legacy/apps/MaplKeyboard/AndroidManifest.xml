@@ -9,7 +9,7 @@
     <application
         android:label="mapl keyboard"
         android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.Light">
+        android:theme="@style/MaplSplashTheme">
 
         <service
             android:name=".MaplKeyboardService"

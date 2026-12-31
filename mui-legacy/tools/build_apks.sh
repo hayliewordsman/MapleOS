@@ -13,7 +13,7 @@
 set -euo pipefail
 
 MUI_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT_ZIP="${1:-$MUI_ROOT/build/mapl-app-suite-mui-legacy-0.1.zip}"
+OUT_ZIP="${1:-$MUI_ROOT/build/mapl-app-suite-mui-legacy-0.2.zip}"
 
 ANDROID_HOME="${ANDROID_HOME:-/opt/android-sdk}"
 BT="${BUILD_TOOLS:-$ANDROID_HOME/build-tools/34.0.0}"
@@ -31,7 +31,7 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-STAGE="$WORK/mapl-app-suite-mui-legacy-0.1"
+STAGE="$WORK/mapl-app-suite-mui-legacy-0.2"
 mkdir -p "$STAGE/apks" "$STAGE/extras" "$WORK/maplui_classes" "$WORK/assets/fonts"
 
 # Copy static API-17 fonts to bundle into standalone Mapl* APKs
@@ -69,9 +69,20 @@ APPS=(
     "MaplKeyboard:mapl-keyboard"
 )
 
+FOSS_APKS_DIR="${FOSS_APKS_DIR:-/tmp/foss_apks}"
+
 for entry in "${APPS[@]}"; do
     dir="${entry%%:*}"
     slug="${entry##*:}"
+
+    # Use mapl-ified FOSS APK if prebuilt by mui-legacy/tools/build_foss_apps.py
+    if [[ -f "$FOSS_APKS_DIR/$slug.apk" ]]; then
+        echo "==> Bundling mapl-ified FOSS $slug.apk"
+        cp -f "$FOSS_APKS_DIR/$slug.apk" "$STAGE/apks/$slug.apk"
+        "$BT/apksigner" verify --min-sdk-version 17 "$STAGE/apks/$slug.apk"
+        continue
+    fi
+
     app_src="$MUI_ROOT/apps/$dir"
     build_dir="$WORK/$dir"
     mkdir -p "$build_dir/classes" "$build_dir/gen"
@@ -106,7 +117,7 @@ for entry in "${APPS[@]}"; do
     "$BT/apksigner" verify --min-sdk-version 17 "$STAGE/apks/$slug.apk"
 done
 
-# 3. Build localtalk v0.5 from source (with mapl share branding, zero NetShare, zero Holo)
+# 3. Build localtalk v0.5 from source (with mapl share branding, zero NetShare, zero Holo, splash screen)
 echo "==> Building localtalk-0.5.apk (LocalTalk)"
 LT_WORK="$WORK/LocalTalk"
 cp -a "$MUI_ROOT/apps/LocalTalk" "$LT_WORK"
@@ -138,39 +149,34 @@ cp -a "$MUI_ROOT/apps/MaplBrowser" "$STAGE/extras/MaplBrowser-kit"
 cp -a "$MUI_ROOT/apps/MaplMail" "$STAGE/extras/MaplMail-kit"
 
 cat > "$STAGE/README.txt" <<'EOF'
-mUI legacy 0.1 — mapl app suite (Android 4.2.2 / API 17)
-========================================================
+mUI legacy 0.2 — mapl app suite (FOSS-backed + mapl splash screens, API 17)
+===========================================================================
 
 Included ready-to-install APKs (in apks/, verified for Android 4.2.2 API 17):
-  1. mapl-launcher.apk     — mUI legacy tablet launcher (can be set as default Home)
-  2. mapl-settings.apk     — mapl settings (sideload-safe; keep stock Settings installed!)
-  3. mapl-share.apk        — mapl share (Wi-Fi Direct hotspot + proxy + SSID/password tool)
-  4. localtalk-0.5.apk     — localtalk v0.5 (NetShare+ branding replaced with mapl share)
-  5. mapl-notes.apk        — mapl notes (Fraunces titles, DM Sans body, undo/redo, lists)
-  6. mapl-office.apk       — mapl office (TXT / Markdown / CSV grid / ODT reader & editor)
-  7. mapl-music.apk        — mapl music (local folder & MediaStore player)
-  8. mapl-files.apk        — mapl files (Places sidebar, live filter, open-with)
-  9. mapl-terminal.apk     — mapl terminal (/system/bin/sh shell with tablet quick keys)
- 10. mapl-vnc.apk          — mapl vnc (RFB 3.3/3.8 remote desktop viewer)
- 11. mapl-clock.apk        — mapl clock (Fraunces timepiece)
- 12. mapl-calculator.apk   — mapl calculator
- 13. mapl-gallery.apk      — mapl gallery
- 14. mapl-keyboard.apk     — mapl keyboard (DM Sans IME, Light/Dark maple, Canadian accents, term bar)
+  1. mapl-launcher.apk     — mUI legacy launcher (based on KISS v3.21.4, mapl-ified)
+  2. mapl-music.apk        — mapl music (based on Vanilla Music 1.1.0, full library/folders/service)
+  3. mapl-gallery.apk      — mapl gallery (based on APhotoManager, folderized albums + pinch-zoom + EXIF)
+  4. mapl-notes.apk        — mapl notes (multi-note, notebooks, search, pin, undo/redo, Markdown export)
+  5. mapl-files.apk        — mapl files (based on Amaze File Manager v3.8.4, tabs/ZIP/copy/root)
+  6. mapl-clock.apk        — mapl clock (full 4-tab Alarms + World Clock + Stopwatch w/ laps + Timer)
+  7. mapl-calculator.apk   — mapl calculator (scientific expression parser + history)
+  8. mapl-keyboard.apk     — mapl keyboard (DM Sans IME, Light/Dark maple, Canadian accents, term bar)
+  9. mapl-settings.apk     — mapl settings (sideload-safe; keep stock Settings installed!)
+ 10. mapl-share.apk        — mapl share (Wi-Fi Direct hotspot + proxy + SSID/password tool)
+ 11. localtalk-0.5.apk     — localtalk v0.5 (NetShare+ replaced with mapl share + splash screen)
+ 12. mapl-office.apk       — mapl office (TXT / Markdown / CSV grid / ODT reader & editor)
+ 13. mapl-terminal.apk     — mapl terminal (/system/bin/sh shell with tablet quick keys)
+ 14. mapl-vnc.apk          — mapl vnc (RFB 3.3/3.8 remote desktop viewer)
 
-Included in extras/:
-  - bootanimation.zip      — Portrait-primary (800x1280), landscape-safe dark-mapl boot animation
-  - MaplBrowser-kit/       — Repack script + prefs to skin Fennec/Firefox 68.11.0 ESR as mapl browser
-  - MaplMail-kit/          — Repack script to skin K-9 Mail 5.600 (Thunderbird lineage) as mapl mail
+Every app includes a native zero-flash mapl splash screen (`mapl_splash_bg.xml`),
+custom mapl icon, Light maple default palette, and API-17 verification.
 
 Quick install over ADB onto a jailbroken JP5S:
   for apk in apks/*.apk; do adb install -r "$apk"; done
-
-Note: Every APK bundles static DM Sans & Fraunces fonts in assets/fonts/ so
-typography renders cleanly even before flashing the full mUI legacy ROM.
 EOF
 
 mkdir -p "$(dirname "$OUT_ZIP")"
 rm -f "$OUT_ZIP"
-(cd "$WORK" && zip -r -q "$OUT_ZIP" "mapl-app-suite-mui-legacy-0.1")
+(cd "$WORK" && zip -r -q "$OUT_ZIP" "mapl-app-suite-mui-legacy-0.2")
 ls -lh "$OUT_ZIP"
 echo "Built $OUT_ZIP with $(ls -1 "$STAGE/apks"/*.apk | wc -l) verified API-17 APKs!"

@@ -9,7 +9,7 @@
     <application
         android:label="mapl vnc"
         android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.Light">
+        android:theme="@style/MaplSplashTheme">
         <activity android:name=".MaplVncActivity" android:label="mapl vnc">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

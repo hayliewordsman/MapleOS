@@ -7,7 +7,7 @@
     <application
         android:label="mUI legacy"
         android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.Light">
+        android:theme="@style/MaplSplashTheme">
         <activity
             android:name=".MaplLauncherActivity"
             android:label="mUI legacy"

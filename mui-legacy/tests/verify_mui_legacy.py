@@ -164,10 +164,28 @@ def test_rom_configuration() -> None:
     print("PASS ROM config (Light default, multi-user, no Phone/SMS, Canadian English)")
 
 
+def test_splashes() -> None:
+    for app in EXPECTED_APPS + ["LocalTalk"]:
+        res = MUI / "apps" / app / "res"
+        bg = res / "drawable" / "mapl_splash_bg.xml"
+        mark = res / "drawable-nodpi" / "mapl_splash_mark.png"
+        assert bg.is_file(), f"Missing splash drawable: {bg}"
+        assert mark.is_file(), f"Missing splash mark PNG: {mark}"
+        assert "mapl_splash_mark" in bg.read_text(encoding="utf-8")
+        if app == "LocalTalk":
+            st = (res / "values" / "styles.xml").read_text(encoding="utf-8")
+            assert "@drawable/mapl_splash_bg" in st, "LocalTalk styles.xml missing mapl_splash_bg"
+        else:
+            st = (res / "values" / "styles_mapl_splash.xml").read_text(encoding="utf-8")
+            assert "MaplSplashTheme" in st and "@drawable/mapl_splash_bg" in st
+    print(f"PASS zero-flash mapl splash screens across all {len(EXPECTED_APPS) + 1} apps")
+
+
 def main() -> None:
     test_static_fonts()
     test_bootanimation()
     test_icons()
+    test_splashes()
     test_no_holo_and_no_netshare()
     test_manifests_and_lowercase()
     test_rom_configuration()
@@ -176,3 +194,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
