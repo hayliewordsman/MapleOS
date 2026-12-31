@@ -57,43 +57,36 @@ APPS = [
         "mapl",
         "share",
         "MaplShare",
-        tile_svg(
-            "#f8dfd2",
-            "#ecc4b1",
-            "#d59b82",
-            f"""
-            <!-- Wi-Fi waves radiating above maple leaf (NO speech bubble) -->
-            <path d="M36 47 C51 32, 77 32, 92 47" fill="none" stroke="#973f29" stroke-width="6.5" stroke-linecap="round"/>
-            <path d="M47 59 C56 50, 72 50, 81 59" fill="none" stroke="#973f29" stroke-width="6.5" stroke-linecap="round"/>
-            <g transform="translate(36, 56) scale(1.4)">
-              <path fill="#973f29" d="{LEAF_PATH}"/>
-              <path fill="#f5eae0" d="{VEIN_PATH}"/>
-            </g>
-            """,
-        ),
+        f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Exact localtalk leaf + Lucide Wi-Fi without the speech bubble -->
+  <path transform="translate(6 4) scale(2.4)" fill="#a76756" d="{LEAF_PATH}"/>
+  <path transform="translate(8 6) scale(2.3)" fill="#e49b82" d="{LEAF_PATH}"/>
+  <g transform="translate(34.5 38) scale(1.62)" fill="none" stroke="#fffaf4" stroke-width="2.4" stroke-linecap="round">
+    <path d="M12 20h.01" />
+    <path d="M2 8.82a15 15 0 0 1 20 0" />
+    <path d="M5 12.859a10 10 0 0 1 14 0" />
+    <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+  </g>
+</svg>
+""",
     ),
     (
         "localtalk",
         "local",
         "talk",
         "LocalTalk",
-        tile_svg(
-            "#e4eedb",
-            "#cde0be",
-            "#9db68a",
-            f"""
-            <!-- Companion LocalTalk icon: leaf + Wi-Fi inside speech bubble -->
-            <path d="M26 30 H102 A14 14 0 0 1 116 44 V80 A14 14 0 0 1 102 94 H54 L34 110 V94 H26 A14 14 0 0 1 12 80 V44 A14 14 0 0 1 26 30 Z"
-                  fill="#35532c" opacity="0.14"/>
-            <path d="M28 28 H100 A14 14 0 0 1 114 42 V78 A14 14 0 0 1 100 92 H54 L34 108 V92 H28 A14 14 0 0 1 14 78 V42 A14 14 0 0 1 28 28 Z"
-                  fill="#fffaf4" stroke="#475f37" stroke-width="4.5" stroke-linejoin="round"/>
-            <path d="M46 47 C56 38, 72 38, 82 47" fill="none" stroke="#475f37" stroke-width="4.5" stroke-linecap="round"/>
-            <g transform="translate(46, 51) scale(0.9)">
-              <path fill="#973f29" d="{LEAF_PATH}"/>
-              <path fill="#fffaf4" d="{VEIN_PATH}"/>
-            </g>
-            """,
-        ),
+        f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <!-- Official localtalk v0.5 leaf-wifi bubble from feature/localtalk -->
+  <path fill="#a76756" d="M29 7H79Q104 7 104 32V63Q104 88 79 88H47L21 103Q16 105 18 99L21 87Q4 84 4 63V32Q4 7 29 7Z"/>
+  <path transform="translate(11 5) scale(2.15)" fill="#e49b82" d="{LEAF_PATH}"/>
+  <g transform="translate(35.4 33) scale(1.55)" fill="none" stroke="#fffaf4" stroke-width="2.3" stroke-linecap="round">
+    <path d="M12 20h.01" />
+    <path d="M2 8.82a15 15 0 0 1 20 0" />
+    <path d="M5 12.859a10 10 0 0 1 14 0" />
+    <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+  </g>
+</svg>
+""",
     ),
     (
         "mapl_browser",
@@ -438,9 +431,10 @@ def main() -> None:
         for dpi_name, px in DPIS.items():
             # Save in central branding directory
             rasterize(svg_path, RES_DIR / slug / dpi_name / "ic_launcher.png", px)
-            # Also copy into each app's res/ directory
-            app_res = REPO_ROOT / "mui-legacy" / "apps" / app_dir / "res" / dpi_name / "ic_launcher.png"
-            rasterize(svg_path, app_res, px)
+            # Also copy into each app's res/ directory (LocalTalk uses native drawable-nodpi/localtalk.png)
+            if app_dir != "LocalTalk":
+                app_res = REPO_ROOT / "mui-legacy" / "apps" / app_dir / "res" / dpi_name / "ic_launcher.png"
+                rasterize(svg_path, app_res, px)
         print(f"Rasterized {slug} ({len(DPIS)} DPIs)")
     build_showcase()
 

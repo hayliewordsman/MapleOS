@@ -94,20 +94,22 @@ def test_icons() -> None:
     svg_dir = MUI / "branding" / "icons" / "svg"
     svgs = list(svg_dir.glob("*.svg"))
     assert len(svgs) >= 15, f"Expected >= 15 SVG icons, found {len(svgs)}"
-    for app in EXPECTED_APPS + ["MaplBrowser", "MaplMail", "LocalTalk"]:
+    for app in EXPECTED_APPS + ["MaplBrowser", "MaplMail"]:
         for dpi in ("mdpi", "hdpi", "xhdpi", "xxhdpi"):
             icon = MUI / "apps" / app / "res" / f"drawable-{dpi}" / "ic_launcher.png"
             assert icon.is_file(), f"Missing icon: {icon}"
-    print(f"PASS app icons ({len(svgs)} SVGs + all 4 Android DPI buckets)")
+    assert (MUI / "apps" / "LocalTalk" / "res" / "drawable-nodpi" / "localtalk.png").is_file()
+    print(f"PASS app icons ({len(svgs)} SVGs + Android DPI buckets + native localtalk.png)")
 
 
 def test_no_holo_and_no_netshare() -> None:
     for path in (MUI / "apps").rglob("*"):
-        if not path.is_file() or path.suffix not in (".java", ".xml", ".mk"):
+        if not path.is_file() or path.suffix not in (".java", ".xml", ".mk", ".md"):
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        assert "Theme.Holo" not in text, f"Holo theme found in {path}"
-        assert "#33b5e5" not in text.lower(), f"Holo Blue #33b5e5 found in {path}"
+        if path.suffix != ".md":
+            assert "Theme.Holo" not in text, f"Holo theme found in {path}"
+            assert "#33b5e5" not in text.lower(), f"Holo Blue #33b5e5 found in {path}"
         if "MaplShare" in path.parts or "LocalTalk" in path.parts:
             assert "netshare" not in text.lower(), f"NetShare branding found in {path}"
     print("PASS zero Holo references in apps & zero NetShare branding in mapl share/localtalk")
@@ -115,7 +117,7 @@ def test_no_holo_and_no_netshare() -> None:
 
 def test_manifests_and_lowercase() -> None:
     ns = "{http://schemas.android.com/apk/res/android}"
-    for app in EXPECTED_APPS:
+    for app in EXPECTED_APPS + ["LocalTalk"]:
         mf = MUI / "apps" / app / "AndroidManifest.xml"
         assert mf.is_file(), f"Missing manifest: {mf}"
         root = ET.parse(mf).getroot()
@@ -127,11 +129,14 @@ def test_manifests_and_lowercase() -> None:
         label = app_el.attrib.get(f"{ns}label", "")
         if app == "MaplLauncher":
             assert label == "mUI legacy", f"Unexpected launcher label: {label}"
+        elif app == "LocalTalk":
+            assert label == "localtalk", f"Unexpected localtalk label: {label}"
+            assert root.attrib.get(f"{ns}versionName") == "0.5", "Expected localtalk v0.5"
         else:
             assert label.startswith("mapl ") and label == label.lower(), (
                 f"{mf} label must be lowercase 'mapl <product>': got {label!r}"
             )
-    print(f"PASS all {len(EXPECTED_APPS)} Android 4.2.2 manifests (API 17 + lowercase naming)")
+    print(f"PASS all {len(EXPECTED_APPS) + 1} Android 4.2.2 manifests (API 17 + lowercase naming)")
 
 
 def test_rom_configuration() -> None:

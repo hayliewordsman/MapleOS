@@ -1,0 +1,27 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.mapl.localtalk" android:versionCode="5" android:versionName="0.5">
+    <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="17"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/>
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+    <application android:label="localtalk" android:icon="@drawable/localtalk"
+        android:allowBackup="false" android:hardwareAccelerated="false"
+        android:theme="@style/MaplTheme">
+        <activity android:name=".Main" android:launchMode="singleTask" android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="*/*"/>
+            </intent-filter>
+        </activity>
+        <service android:name=".Session" android:exported="false"/>
+        <provider android:name=".Files" android:authorities="org.mapl.localtalk.files"
+            android:exported="false" android:grantUriPermissions="true"/>
+    </application>
+</manifest>

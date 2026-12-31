@@ -1,15 +1,12 @@
 LOCAL_PATH := $(call my-dir)
 
-# Prebuilt integration for `localtalk` (lowercase branding).
-# Bundle Codex's latest release APK using:
-#   ./mui-legacy/tools/bundle_localtalk.sh /path/to/localtalk-release.apk
-
-ifneq ($(wildcard $(LOCAL_PATH)/prebuilt/localtalk.apk),)
+# Builds localtalk v0.5 directly from source (with mapl share branding
+# and zero Holo styles).
 include $(CLEAR_VARS)
-LOCAL_MODULE := LocalTalk
-LOCAL_SRC_FILES := prebuilt/localtalk.apk
-LOCAL_MODULE_CLASS := APPS
-LOCAL_MODULE_SUFFIX := $(COMMON_ANDROID_PACKAGE_SUFFIX)
-LOCAL_CERTIFICATE := PRESIGNED
-include $(BUILD_PREBUILT)
-endif
+LOCAL_PACKAGE_NAME := LocalTalk
+LOCAL_SRC_FILES := $(call all-java-files-under, src)
+LOCAL_RESOURCE_DIR := $(LOCAL_PATH)/res
+LOCAL_ASSET_DIR := $(LOCAL_PATH)/assets
+LOCAL_CERTIFICATE := platform
+LOCAL_SDK_VERSION := 17
+include $(BUILD_PACKAGE)

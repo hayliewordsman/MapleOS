@@ -1,0 +1,19 @@
+<resources>
+    <color name="paper">#fffaf4</color>
+    <style name="MaplTheme" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:textColorHighlight">#e49b82</item>
+        <item name="android:editTextStyle">@style/MaplEditor</item>
+        <item name="android:colorPressedHighlight">#66a76756</item>
+        <item name="android:colorFocusedHighlight">#66e49b82</item>
+        <item name="android:colorActivatedHighlight">#66e49b82</item>
+        <item name="android:colorLongPressedHighlight">#66a76756</item>
+        <item name="android:textColorLink">#a76756</item>
+    </style>
+    <style name="MaplEditor" parent="@android:style/Widget.EditText">
+        <!-- Jelly Bean uses the current text paint for a null cursor drawable. -->
+        <item name="android:textCursorDrawable">@null</item>
+        <item name="android:background">@null</item>
+    </style>
+</resources>

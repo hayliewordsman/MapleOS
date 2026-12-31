@@ -38,7 +38,8 @@ API 17)** ROM geared for the jailbroken **JPay JP5S** (Rockchip RK3188 + RK616).
   - `mapl notes`, `mapl office`, `mapl music`, `mapl files`, `mapl terminal`
   - `mapl share` (Wi-Fi Direct sharing + HTTP/CONNECT proxy + built-in SSID/password tool,
     leaf+Wi-Fi icon, zero NetShare branding)
-  - `localtalk` bundling hook (`tools/bundle_localtalk.sh`)
+  - `localtalk` v0.5 built directly from source (`apps/LocalTalk/`, imported from
+    `feature/localtalk` with all NetShare+ strings replaced by `mapl share` and Holo removed)
   - `mapl vnc` (RFB 3.3/3.8 remote desktop viewer)
   - `mapl clock`, `mapl calculator`, `mapl gallery`
 
