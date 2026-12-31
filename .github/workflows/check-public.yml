@@ -1,7 +1,7 @@
-name: Public Beta 5 downloads and receivers
+name: Public Beta 6 downloads and receivers
 on:
   push:
-    branches: [qa/beta5-public]
+    branches: [qa/beta6-public]
     paths: ['.github/workflows/check-public.yml']
 permissions:
   contents: read
@@ -28,6 +28,11 @@ jobs:
           ref: 324ce573fce1b40317ce69d4e1bfc22666f33c8c
           path: beta4
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 4e2e9faa2f63c4580bbdf917651002c04e27961e
+          path: beta5
+          persist-credentials: false
       - name: Install the same pinned verifier as the published images
         run: |
           case "$(uname -m)" in
@@ -38,17 +43,17 @@ jobs:
           curl -fsSL --retry 3 -o cosign "https://github.com/sigstore/cosign/releases/download/v3.1.7/cosign-linux-$abi"
           echo "$sha  cosign" | sha256sum -c -
           sudo install -Dm755 cosign /usr/libexec/maplos-cosign
-      - name: Accept the public offer from Beta 2, 3 and 4
+      - name: Accept the public offer from Beta 2 through 5
         run: |
           set -eu
-          for v in 2 3 4; do
+          for v in 2 3 4 5; do
             PYTHONPATH="beta$v/image/atomic" python3 - "$v" <<'PY'
           import sys, updates, platform
           digest = {
-            'x86_64':'8ab14c2fff8ded651fb16455d6cd2cf09afee07e244e1b870e59f8a3cee2b7e9',
-            'aarch64':'92f026888850af53b082c7bd29fd721dd2fca6609aa8255db41b0ffe7c01cdd6'
+            'x86_64':'be88fba69f36f70dbc437a13a96126663d90e800e200a9d1f452c2cba2efc8fb',
+            'aarch64':'147eb57a1ce8b540b081b42d9633f0d1c996087bfd0251dde59233d5a5783b20'
           }
-          data=updates.offer('v1.0.0-beta.5',1,'1.0.0-beta.'+sys.argv[1])
+          data=updates.offer('v1.0.0-beta.6',1,'1.0.0-beta.'+sys.argv[1])
           assert data['digest']=='sha256:'+digest[platform.machine()]
           print('PASS Beta',sys.argv[1],data['arch'],data['tag'],data['digest'])
           PY
@@ -58,11 +63,11 @@ jobs:
         run: |
           set -euo pipefail
           case "$(uname -m)" in
-            x86_64) arch=x86_64; digest=bfad6c95c3f96a10e1c63d27bc3f38db99fa0259596a0f6c897929938377351c ;;
-            aarch64) arch=arm64; digest=099573afe54a4b65c0c8f6b44926822ee769c551e72c47c55841b5504bdf91f5 ;;
+            x86_64) arch=x86_64; digest=789be9632e48fa8c4a0a39053e5639eae56f2e9be1c12a7d7ee2ee6f19951678 ;;
+            aarch64) arch=arm64; digest=78f16d02c8ad7f98c78bf6af2855a799e0c7d57337f876d7ddcbbeeb3dfde243 ;;
           esac
-          base="https://github.com/hayliewordsman/MapleOS/releases/download/v1.0.0-beta.5"
-          iso="maplOS_v1.0.0_beta5_${arch}.iso"
+          base="https://github.com/hayliewordsman/MapleOS/releases/download/v1.0.0-beta.6"
+          iso="maplOS_v1.0.0_beta6_${arch}.iso"
           for suffix in sha256 part00 part01 part02; do
             curl -fLsS --retry 4 "$base/$iso.$suffix" -o "$iso.$suffix"
           done
