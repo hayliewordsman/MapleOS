@@ -140,7 +140,16 @@ def install(iso, base, *, rehearsal=False):
         raise AssertionError("No successful installation")
 
     check(iso, base, proceed)
-    with vm(base, "login", ["-boot", "c"]) as (_, send):
+    for action in ("restart","power"):
+        check_menu(base, action, password)
+
+
+def check_menu(base, action, password):
+    qmp = base / (action + ".sock")
+    opts = ["-boot", "c", "-device", "qemu-xhci", "-device", "usb-tablet",
+            "-qmp", f"unix:{qmp},server=on,wait=off"]
+    with vm(base, action, opts) as (guest, send):
+        rehearsal = False
         for _ in range(65):
             time.sleep(3)
             screen = shot(send, base, "login")
@@ -180,9 +189,65 @@ def install(iso, base, *, rehearsal=False):
                 print("PASS signed in to the desktop after offline installation", flush=True)
                 if not rehearsal:
                     assert "footbridge" not in text and "field notes" not in text
-                    desktop_checks(send, base)
+                    verify_power(qmp, guest, send, base, action)
                 return password
         raise AssertionError("No desktop after sign-in")
+
+
+def verify_power(qmp, guest, send, base, action):
+    import json, socket, csv, io
+    time.sleep(3)
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.settimeout(8)
+        sock.connect(str(qmp))
+        stream = sock.makefile("rb")
+        assert "QMP" in json.loads(stream.readline())
+
+        def issue(name, **args):
+            sock.sendall((json.dumps(dict(execute=name, arguments=args)) + chr(10)).encode())
+            while True:
+                message = json.loads(stream.readline())
+                if "event" not in message:
+                    assert "return" in message, message
+                    return message["return"]
+        issue("qmp_capabilities")
+        assert any(d["absolute"] for d in issue("query-mice"))
+        width, height = map(int, subprocess.check_output(["identify", "-format", "%w %h", EVIDENCE/"desktop.png"]).split())
+
+        def click(x, y):
+            issue("input-send-event", events=[dict(type="abs",data=dict(axis=axis,value=round(32767*v/n))) for axis,v,n in (("x",x,width),("y",y,height))])
+            time.sleep(.5)
+            for down in (True,False):
+                issue("input-send-event", events=[dict(type="btn",data=dict(button="left",down=down))])
+                time.sleep(.15)
+            time.sleep(1)
+
+        def locate(label, name, right=False):
+            shot(send, base, name)
+            for factor in (2, 3, 1):
+                image = subprocess.check_output(["convert", EVIDENCE/(name+".png"), "-negate", "-resize", str(factor*100)+"%", "png:-"])
+                words = subprocess.check_output(["tesseract", "stdin", "stdout", "--psm", "11", "tsv"],input=image,stderr=subprocess.DEVNULL).decode()
+                for word in csv.DictReader(io.StringIO(words), delimiter=chr(9), quoting=csv.QUOTE_NONE):
+                    x = (int(word["left"])+int(word["width"])/2)/factor
+                    y = (int(word["top"])+int(word["height"])/2)/factor
+                    if word["text"].lower()==label and abs(x-width/2) < 210 and (not right or x>width/2):
+                        return x, y
+            raise AssertionError("Could not locate "+label+" on "+name)
+        click(58, 19)
+        click(*locate(action, action+"-menu"))
+        click(*locate("cancel", action+"-cancel"))
+        assert guest.poll() is None
+        click(58, 19)
+        click(*locate(action, action+"-again"))
+        click(*locate(action, action+"-confirm", True))
+        for _ in range(30):
+            if guest.poll() is not None:
+                break
+            time.sleep(2)
+            if _ == 2 and guest.poll() is None:
+                shot(send,base,action+"-result")
+        assert guest.returncode == 0, "Power request did not finish"
+        print("PASS installed desktop cancel and confirm", action, flush=True)
 
 
 if __name__ == "__main__":
