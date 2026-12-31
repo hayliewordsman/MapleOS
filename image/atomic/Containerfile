@@ -17,7 +17,7 @@ COPY --from=compositor /out/mapl-sway /usr/libexec/mapl-sway
 COPY --from=compositor /out/LICENSE /usr/share/licenses/mapl-sway/LICENSE
 # Headless desktops have no login bus. Exercise the same private session
 # launcher used by start-session, including the daemon in the final image.
-RUN dbus-run-session -- /usr/libexec/mapl-sway --version
+RUN dbus-run-session -- /usr/libexec/mapl-sway --version && /usr/bin/busctl --version
 COPY image/atomic/thunderbird/ /usr/libexec/mapl-thunderbird/
 RUN python3 /usr/libexec/mapl-thunderbird/package.py / && test -x /usr/bin/thunderbird
 COPY image/atomic/android_bundle.py /usr/libexec/maplos-android-bundle.py

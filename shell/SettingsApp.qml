@@ -52,7 +52,16 @@ Surface {
         section = label
         if (!split) search.focus = false
     }
-    onPageChanged: if (page === "Apps" && live) refreshApps()
+    onPageChanged: {
+        if (page === "Apps" && live) refreshApps()
+        if (split) Qt.callLater(revealPage)
+    }
+    function revealPage() {
+        for (let i = 0; i < categoryRows.count; ++i) {
+            const row = categoryRows.itemAt(i)
+            if (row?.active) { row.reveal(); break }
+        }
+    }
     readonly property string page: section || (split ? "Appearance" : "")
     signal control(string key, int value)
     signal dismiss()
@@ -247,6 +256,7 @@ Surface {
                         text: "No matching settings"
                     }
                     Repeater {
+                        id: categoryRows
                         model: app.matches
                         Setting {
                             required property var modelData
@@ -256,7 +266,8 @@ Surface {
                             Layout.minimumHeight: implicitHeight
                             active: app.split && (text === app.page || (app.credits && text === "About maplOS"))
                             onClicked: app.select(text)
-                            onActiveFocusChanged: if (activeFocus) {
+                            onActiveFocusChanged: if (activeFocus) reveal()
+                            function reveal() {
                                 if (y < nav.contentY) nav.contentY = y
                                 else if (y + height > nav.contentY + nav.height)
                                     nav.contentY = y + height - nav.height
