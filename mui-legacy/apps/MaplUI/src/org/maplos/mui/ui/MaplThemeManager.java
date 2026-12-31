@@ -16,7 +16,7 @@ public final class MaplThemeManager {
     public static boolean isDark(Context ctx) {
         String val = Settings.System.getString(ctx.getContentResolver(), MaplStyle.SETTING_THEME);
         if (val == null || val.length() == 0) {
-            return false; // Light maple is the systemwide default
+            val = ctx.getSharedPreferences("mapl_theme", Context.MODE_PRIVATE).getString("mode", "light");
         }
         return "dark".equalsIgnoreCase(val);
     }

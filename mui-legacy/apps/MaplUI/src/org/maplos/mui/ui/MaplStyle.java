@@ -79,44 +79,57 @@ public final class MaplStyle {
     }
 
     public static MaplStyle of(Context ctx) {
+        initFonts(ctx);
         return new MaplStyle(MaplThemeManager.isDark(ctx));
     }
 
-    private static Typeface loadFont(String systemFile, Typeface fallback) {
-        File f = new File("/system/fonts/" + systemFile);
+    public static void initFonts(Context ctx) {
+        if (ctx == null) return;
+        if (sDmRegular == null) sDmRegular = loadFont(ctx, "DMSans-Regular.ttf", Typeface.SANS_SERIF);
+        if (sDmMedium == null) sDmMedium = loadFont(ctx, "DMSans-Medium.ttf", Typeface.SANS_SERIF);
+        if (sDmSemiBold == null) sDmSemiBold = loadFont(ctx, "DMSans-SemiBold.ttf", Typeface.DEFAULT_BOLD);
+        if (sFrauncesRegular == null) sFrauncesRegular = loadFont(ctx, "Fraunces-Regular.ttf", Typeface.SERIF);
+        if (sFrauncesSemiBold == null) sFrauncesSemiBold = loadFont(ctx, "Fraunces-SemiBold.ttf", Typeface.SERIF);
+    }
+
+    private static Typeface loadFont(Context ctx, String fileName, Typeface fallback) {
+        File f = new File("/system/fonts/" + fileName);
         if (f.exists() && f.canRead()) {
             try {
                 return Typeface.createFromFile(f);
-            } catch (RuntimeException ignored) {
-                return fallback;
-            }
+            } catch (RuntimeException ignored) {}
+        }
+        if (ctx != null) {
+            try {
+                return Typeface.createFromAsset(ctx.getAssets(), "fonts/" + fileName);
+            } catch (RuntimeException ignored) {}
         }
         return fallback;
     }
 
     public static Typeface dmRegular() {
-        if (sDmRegular == null) sDmRegular = loadFont("DMSans-Regular.ttf", Typeface.SANS_SERIF);
+        if (sDmRegular == null) sDmRegular = loadFont(null, "DMSans-Regular.ttf", Typeface.SANS_SERIF);
         return sDmRegular;
     }
 
     public static Typeface dmMedium() {
-        if (sDmMedium == null) sDmMedium = loadFont("DMSans-Medium.ttf", Typeface.SANS_SERIF);
+        if (sDmMedium == null) sDmMedium = loadFont(null, "DMSans-Medium.ttf", Typeface.SANS_SERIF);
         return sDmMedium;
     }
 
     public static Typeface dmSemiBold() {
-        if (sDmSemiBold == null) sDmSemiBold = loadFont("DMSans-SemiBold.ttf", Typeface.DEFAULT_BOLD);
+        if (sDmSemiBold == null) sDmSemiBold = loadFont(null, "DMSans-SemiBold.ttf", Typeface.DEFAULT_BOLD);
         return sDmSemiBold;
     }
 
     public static Typeface frauncesRegular() {
-        if (sFrauncesRegular == null) sFrauncesRegular = loadFont("Fraunces-Regular.ttf", Typeface.SERIF);
+        if (sFrauncesRegular == null) sFrauncesRegular = loadFont(null, "Fraunces-Regular.ttf", Typeface.SERIF);
         return sFrauncesRegular;
     }
 
     /** Required for `mapl` product wordmark stem (Fraunces SemiBold). */
     public static Typeface frauncesSemiBold() {
-        if (sFrauncesSemiBold == null) sFrauncesSemiBold = loadFont("Fraunces-SemiBold.ttf", Typeface.SERIF);
+        if (sFrauncesSemiBold == null) sFrauncesSemiBold = loadFont(null, "Fraunces-SemiBold.ttf", Typeface.SERIF);
         return sFrauncesSemiBold;
     }
 }

@@ -260,6 +260,22 @@ public class MaplSettingsActivity extends Activity {
             }
         });
         detailContainer.addView(shareBtn);
+
+        Button wifiPickerBtn = MaplUiKit.createPillButton(this, style, "Choose Wi-Fi network…", false);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        wlp.topMargin = MaplUiKit.dp(this, 10);
+        wifiPickerBtn.setLayoutParams(wlp);
+        wifiPickerBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+                } catch (Exception e) {
+                    Toast.makeText(MaplSettingsActivity.this, "Wi-Fi picker unavailable", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        detailContainer.addView(wifiPickerBtn);
     }
 
     private void renderSoundDisplay() {
